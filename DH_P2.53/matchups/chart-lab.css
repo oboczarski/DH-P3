@@ -385,7 +385,7 @@ body[data-page="matchups"] .trendLeague {
   border-radius:11px;
   background:linear-gradient(145deg,#111e35,#10172a 70%);
   & .trendLeagueHeader { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; padding:5px 7px; }
-  & .trendLeagueHeading { display:flex; align-items:center; gap:5px; }
+  & .trendLeagueHeading {display:flex;align-items:center;gap: 9px;}
   & .trendLeagueHeader h3 { margin:0; color:#e1eafd; font-size:11px; font-weight:650; }
   & .trendCounts { display:flex; flex-wrap:wrap; gap:5px; }
   & .trendCounts span {
@@ -401,19 +401,35 @@ body[data-page="matchups"] .trendLeague {
   & .declined { color:var(--trend-down); fill:var(--trend-down); }
   & .steady { color:var(--trend-steady); }
   & .unavailable { color:#adb9d4; }
-  & .trendList { max-height:170px; overflow:auto; scrollbar-width:thin; scrollbar-color:#63749b transparent; }
+  & .trendList { scrollbar-width:thin; scrollbar-color:#63749b transparent; }
   & .trendList:focus-visible { outline:2px solid #74efff; outline-offset:-2px; }
   & table { width:100%; border-spacing:0; font-size:10px; font-variant-numeric:tabular-nums; }
   & :is(th, td) {height: 20px;padding: 1px 10px;text-align: center;white-space:nowrap;}
   & th:first-child { text-align:left; }
-  & thead th { position:sticky; top:0; z-index:1; height:21px; color:#b5c5e5; background:#1a2740; font-size:10px; font-weight:650; }
+  & thead th { height:21px; color:#b5c5e5; background:#1a2740; font-size:10px; font-weight:650; cursor:pointer; }
+  & thead button {
+    position:relative;
+    width:100%;
+    min-height:18px;
+    padding:0;
+    border:0;
+    background:none;
+    color:inherit;
+    font:inherit;
+    text-align:inherit;
+    cursor:pointer;
+    text-align: center;
+  }
+  & thead button:hover { color:#eef5ff; }
+  & thead button:focus-visible { outline:2px solid #74efff; outline-offset:-1px; }
+  & .trendSortArrow { position:absolute; margin-inline-start:2px; color:#9acfff; }
   & tbody :is(th, td) { border-bottom:1px solid #aabbff13; }
   & tbody tr:nth-child(odd) { background:#ffffff04; }
   & tbody td { color:#aab9d5; }
   & .trendRecentValue { color:#e4edff; font-weight:650; }
-  & .trendRowTeam { display:flex; align-items:center; gap:5px; color:#dfebff; font-weight:650; }
+  & .trendRowTeam {display:flex;align-items:center;gap:5px;color:#dfebff;font-weight:650;place-self: center;}
   & .trendRowTeam img { width:15px; height:15px; object-fit:contain; }
-  & .trendRowChange { display:flex; align-items:center; justify-content:flex-end; gap:5px; }
+  & .trendRowChange {display:flex;align-items:center;justify-content: center;gap:5px;}
   & .trendRowChange strong { min-width:30px; color:inherit; font-weight:650; }
   & tr.improved .trendRowChange { color:var(--trend-up); }
   & tr.declined .trendRowChange { color:var(--trend-down); }
@@ -433,12 +449,34 @@ body[data-page="matchups"] .trendLeague {
   & tr.declined .trendMeter i { clip-path:inset(0 calc(50% - var(--trend-bar-width)) 0 50% round 14px); }
 }
 body[data-page="matchups"] .trendPanel > .trendLeague { margin-inline:10px; overflow:hidden; }
+/* Only the body scrolls. Use the same fixed column proportions and scrollbar
+   space in both sections so the frozen header stays aligned on all platforms. */
+body[data-page="matchups"] .trendInlineTable { display:block; }
+body[data-page="matchups"] .trendInlineTable :is(thead, tbody) {
+  display:block;
+  overflow-x:hidden;
+  scrollbar-width:thin;
+  scrollbar-gutter:stable;
+}
+body[data-page="matchups"] .trendInlineTable thead { position:relative; z-index:1; overflow-y:hidden; background:#1a2740; }
+body[data-page="matchups"] .trendInlineTable .trendList {
+  position:relative;
+  /* Clip row paint at fractional scrollport edges as well as whole pixels. */
+  clip-path:inset(0);
+  max-height:149px;
+  overflow-y:auto;
+}
+body[data-page="matchups"] .trendInlineTable tr { display:table; width:100%; table-layout:fixed; }
+body[data-page="matchups"] .trendInlineTable tr > :nth-child(1) { width:22%; }
+body[data-page="matchups"] .trendInlineTable tr > :nth-child(2) { width:18%; }
+body[data-page="matchups"] .trendInlineTable tr > :nth-child(3) { width:24%; }
+body[data-page="matchups"] .trendInlineTable tr > :nth-child(4) { width:36%; }
 
 body[data-page="matchups"] .trendLeague .trendIconButton {
   display:grid;
   place-items:center;
-  width:22px;
-  height:22px;
+  width: 20px;
+  height: 20px;
   padding:0;
   border:1px solid #aabbff38;
   border-radius:6px;
@@ -468,16 +506,30 @@ body[data-page="matchups"] .trendDialog {
 }
 body[data-page="matchups"] .trendDialog::backdrop { background:#050912b8; backdrop-filter:blur(5px); }
 body[data-page="matchups"] .trendDialogHeader {
-  display:flex;
-  align-items:flex-start;
-  justify-content:space-between;
-  flex-wrap:wrap;
-  gap:5px 10px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:3px 8px;
   margin-bottom:8px;
 }
 body[data-page="matchups"] .trendDialogHeader h2 { margin:0; font-size:16px; font-weight:650; }
-body[data-page="matchups"] .trendDialogHeader p { margin:1px 0 0; color:#adbdde; font-size:10px; }
-body[data-page="matchups"] .trendDialogActions { display:flex; align-items:center; gap:6px; margin-left:auto; }
+/* The dialog close button uses the shared icon treatment at a smaller size. */
+body[data-page="matchups"] .trendDialogHeader .trendIconButton {
+  width:18px;
+  height:18px;
+  transform:translate(3px, -5px);
+}
+/* Put scope and counts across the full width under the dialog title. */
+body[data-page="matchups"] .trendDialogMeta {
+  grid-column:1 / -1;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:3px 6px;
+}
+body[data-page="matchups"] .trendDialogMeta p { margin:0; color:#adbdde; font-size:10px; }
+body[data-page="matchups"] #trendDialogCounts { transform:translate(0px, -1px); }
 body[data-page="matchups"] .trendDialogTables {
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
@@ -492,11 +544,21 @@ body[data-page="matchups"] .trendDialogTables .trendMeter { width:min(100%,70px)
 @media (max-width:560px) {
   body[data-page="matchups"] .trendDialog { padding:7px; }
   body[data-page="matchups"] .trendDialogTables :is(th, td) { font-size:9px; padding-inline:2px; }
+  body[data-page="matchups"] .trendDialogTables thead button { font-size:8.5px; letter-spacing:-.02em; }
   body[data-page="matchups"] .trendDialogTables .trendRowTeam { gap:2px; }
   body[data-page="matchups"] .trendDialogTables .trendRowTeam img { width:12px; height:12px; }
   body[data-page="matchups"] .trendDialogTables .trendRowChange { gap:2px; }
   body[data-page="matchups"] .trendDialogTables .trendRowChange strong { min-width:22px; }
   body[data-page="matchups"] .trendDialogTables .trendMeter { height:7px; }
+}
+@media (max-width:380px) {
+  body[data-page="matchups"] .trendDialogMeta p { font-size:9px; }
+  body[data-page="matchups"] .trendDialogMeta .trendCounts { gap:3px; }
+  body[data-page="matchups"] .trendDialogMeta .trendCounts span { padding-inline:3px; }
+}
+@media (max-width:340px) {
+  body[data-page="matchups"] .trendDialogMeta .trendCounts span { padding-inline:2px; font-size:8.5px; }
+  body[data-page="matchups"] .trendDialogTables thead button { font-size:8px; }
 }
 @media (max-height:420px) {
   body[data-page="matchups"] .trendDialogTables :is(th, td) { height:17px; padding-block:0; }
@@ -507,13 +569,32 @@ body[data-page="matchups"] .trendDialogTables .trendMeter { width:min(100%,70px)
   body[data-page="matchups"] .trendDialogTables :is(th, td) { height:14px; line-height:1.15; }
   body[data-page="matchups"] .trendDialogTables .trendRowTeam img { width:12px; height:12px; }
 }
+@media (max-height:360px) and (width > 560px) {
+  body[data-page="matchups"] .trendDialogHeader { grid-template-columns:auto minmax(0,1fr) auto; }
+  body[data-page="matchups"] .trendDialogMeta { grid-column:2; grid-row:1; }
+  body[data-page="matchups"] .trendDialogHeader form { grid-column:3; grid-row:1; }
+}
 @media (width > 620px) {
   body[data-page="matchups"] [data-range-indicator] { top:15px; }
   body[data-page="matchups"] .trendPanel > .trendLeague { margin-inline:14px; }
   body[data-page="matchups"] .trendPanel .trendLeague :is(th, td) { padding-inline:9px; }
 }
 @media (width > 1100px) {
-  body[data-page="matchups"] .trendPanel .trendList { max-height:190px; }
+  /* Fill the space left by the fixed-size scatter in the paired desktop row.
+     Keep a compact base height so the full list cannot size the grid row. */
+  body[data-page="matchups"] .trendPanel,
+  body[data-page="matchups"] .trendPanel > .trendLeague,
+  body[data-page="matchups"] .trendPanel .trendInlineTable {
+    display:flex;
+    flex-direction:column;
+  }
+  body[data-page="matchups"] .trendPanel > .trendLeague,
+  body[data-page="matchups"] .trendPanel .trendInlineTable,
+  body[data-page="matchups"] .trendPanel .trendList { flex:1 0 auto; }
+  body[data-page="matchups"] .trendPanel .trendList {
+    height:169px;
+    max-height:none;
+  }
 }
 /* Keep both eyebrows and the overlay on one line on the narrowest phones.
    Apply the same caption geometry in both periods to prevent movement. */

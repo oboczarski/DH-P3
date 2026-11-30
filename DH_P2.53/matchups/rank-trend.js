@@ -19,9 +19,10 @@
     const dialog = document.getElementById("trendDialog");
     const dialogScope = document.getElementById("trendDialogScope");
     const dialogTables = document.getElementById("trendDialogTables");
+    const expandedTables = [...dialogTables.querySelectorAll("table")];
     const dialogCounts = document.getElementById("trendDialogCounts");
     const modeButtons = [...document.querySelectorAll("[data-trend-mode]")];
-    let position, mode = "rank", rows = [], tableRows = [];
+    let position, mode = "rank", rows = [], tableRows = [], sort = null;
     expand.disabled = !recent;
 
     const displayValue = value => {
@@ -60,15 +61,11 @@
     }
 
     function renderTable() {
-      if (!recent) {
-        counts.replaceChildren();
-        table.replaceChildren();
-        return;
-      }
+      if (!recent) return;
       const ranked = mode === "rank";
       const magnitude = Math.max(1, ...rows.map(row => Math.abs(row.change ?? 0)));
       const totals = { improved: 0, steady: 0, declined: 0 };
-      tableRows = rows.map(row => {
+      tableRows = sortedRows().map(row => {
         // Negative change represents a lower rank or fewer points allowed.
         // The centered track puts improvements on the left in both modes.
         const change = row.change;
@@ -77,32 +74,75 @@
         const amount = change === null ? "—" : (ranked ? Math.abs(change) : fmt(Math.abs(change), 1));
         const sign = change < 0 ? (ranked ? "↑ " : "−") : change > 0 ? (ranked ? "↓ " : "+") : "";
         const bar = change ? `<i style="--trend-bar-width:${Math.abs(change) / magnitude * 50}%"></i>` : "";
-        return `<tr class="${tone}">
-          <th scope="row"><span class="trendRowTeam" title="${TEAM_NAMES[row.team]}"><img src="${logoUrl(row.team)}" alt=""><span aria-label="${TEAM_NAMES[row.team]}">${row.team}</span></span></th>
-          <td>${displayValue(row.season)}</td><td class="trendRecentValue">${displayValue(row.recent)}</td>
-          <td><span class="trendRowChange"><span class="trendMeter" aria-hidden="true">${bar}</span><strong>${sign}${amount}</strong></span></td>
+        return `<tr class="${tone}" role="row">
+          <th scope="row" role="rowheader"><span class="trendRowTeam" title="${TEAM_NAMES[row.team]}"><img src="${logoUrl(row.team)}" alt=""><span aria-label="${TEAM_NAMES[row.team]}">${row.team}</span></span></th>
+          <td role="cell">${displayValue(row.season)}</td><td class="trendRecentValue" role="cell">${displayValue(row.recent)}</td>
+          <td role="cell"><span class="trendRowChange"><span class="trendMeter" aria-hidden="true">${bar}</span><strong>${sign}${amount}</strong></span></td>
         </tr>`;
       });
       counts.innerHTML = Object.entries(totals).map(([tone, count]) =>
         `<span class="${tone}"><strong>${count}</strong> ${tone}</span>`).join("");
-      table.innerHTML = leagueTable(tableRows, rangeLabel);
-      table.parentElement.scrollTop = 0;
+      fillTable(table, tableRows);
+      table.tBodies[0].scrollTop = 0;
       if (dialog.open) renderExpanded();
     }
 
-    function leagueTable(lines, recentLabel, compact = false) {
+    // The default list already follows the underlying FPA change (negative
+    // is improvement). Keep unavailable values below all real results.
+    function sortedRows() {
+      if (!sort) return rows;
+      const { key, step } = sort;
+      const direction = step === 1 ? 1 : -1;
+      return [...rows].sort((a, b) => {
+        if (key === "team") return direction * a.team.localeCompare(b.team);
+        const first = a[key], second = b[key];
+        if (!Number.isFinite(first)) return Number.isFinite(second) ? 1 : 0;
+        if (!Number.isFinite(second)) return -1;
+        return direction * (first - second);
+      });
+    }
+
+    function fillTable(target, lines, compact = false) {
       const changeLabel = mode === "rank" ? "Δ Rank" : compact ? "Δ Pts" : "Δ FPA/G";
-      return `<thead><tr><th scope="col" aria-label="Defense">${compact ? "DEF" : "Defense"}</th><th scope="col">Season</th><th scope="col">${recentLabel}</th><th scope="col">${changeLabel}</th></tr></thead><tbody>${lines.join("")}</tbody>`;
+      // Use the same completed-week range with one WK prefix in the popup.
+      const recentLabel = compact ? rangeLabel.replace("-WK", "-") : rangeLabel;
+      const columns = [["team", compact ? "DEF" : "Defense", "Defense"],
+        ["season", compact ? "SZN" : "Season", compact ? "SZN (regular season)" : "Season"],
+        ["recent", recentLabel, compact ? `${recentLabel} (recent)` : "Recent"], ["change", changeLabel, changeLabel]];
+      const order = sort ?? { key: "change", step: 1 };
+      const headers = columns.map(([key, label, name]) => {
+        const isSorted = order.key === key;
+        // Rank gains are displayed as positive places gained. Points show the
+        // signed change in FPA, where negative values represent improvement.
+        const ascending = (order.step === 1) !== (key === "change" && mode === "rank");
+        const ariaSort = isSorted ? ` aria-sort="${ascending ? "ascending" : "descending"}"` : "";
+        const arrow = isSorted ? `<span class="trendSortArrow" aria-hidden="true">${ascending ? "▴" : "▾"}</span>` : "";
+        return `<th scope="col" role="columnheader"${ariaSort}><button type="button" data-trend-sort="${key}" aria-label="Sort by ${name}">${label}${arrow}</button></th>`;
+      });
+      target.tHead.innerHTML = `<tr role="row">${headers.join("")}</tr>`;
+      target.tBodies[0].innerHTML = lines.join("");
     }
 
     // Two balanced tables show the entire league in one dialog, in the same
     // order and with the same values as the condensed panel.
     function renderExpanded() {
       const split = Math.ceil(tableRows.length / 2);
-      dialogScope.textContent = `${position} · ${mode === "rank" ? "FPA ranks" : "Points allowed per game"} · ${rangeLabel}`;
+      dialogScope.textContent = `${position} · ${mode === "rank" ? "FPA ranks" : "FPA/game"} · ${rangeLabel}`;
       dialogCounts.innerHTML = counts.innerHTML;
-      dialogTables.innerHTML = [tableRows.slice(0, split), tableRows.slice(split)]
-        .map((lines, index) => `<table aria-label="League movement, teams ${index * split + 1} through ${index * split + lines.length}">${leagueTable(lines, "Recent", true)}</table>`).join("");
+      fillTable(expandedTables[0], tableRows.slice(0, split), true);
+      fillTable(expandedTables[1], tableRows.slice(split), true);
+    }
+
+    // Start a new column at best-first. Since the default is already best
+    // change first, its header skips straight to the reverse on the first tap.
+    function sortFromHeader(event) {
+      const button = event.target.closest("th")?.querySelector("[data-trend-sort]");
+      if (!button) return;
+      const key = button.dataset.trendSort, target = button.closest("table");
+      const step = sort?.key === key ? sort.step + 1 : !sort && key === "change" ? 2 : 1;
+      sort = step === 3 ? null : { key, step };
+      renderTable();
+      target.querySelector(`[data-trend-sort="${key}"]`).focus({ preventScroll: true });
     }
 
     function render() {
@@ -131,6 +171,8 @@
       renderExpanded();
       dialog.showModal();
     });
+    table.addEventListener("click", sortFromHeader);
+    dialogTables.addEventListener("click", sortFromHeader);
     // The different eyebrow text must reserve the same space as the
     // reference so both control groups wrap at the same viewport width.
     const syncHeadingWidth = () => {

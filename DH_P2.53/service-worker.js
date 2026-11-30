@@ -174,7 +174,8 @@
 // real CSS-styled scoring chips together with their renderer and stylesheet.
 // Refresh Compare's table groups, rank gradients and permanent dark theme together.
 // Refresh the Matchups range controls, chart styles and rank trend renderer together.
-const CACHE_NAME = 'DH3.91-matchup-trends-parity';
+// Refresh the League Movement table markup, controls and dialog together.
+const CACHE_NAME = 'DH3.92-league-table-labels';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install
