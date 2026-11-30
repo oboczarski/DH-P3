@@ -2212,7 +2212,7 @@ body[data-page="datahub"] .dh-compare-season-name {
   /* The adjacent palette stop adds separation to the name text alone. */
   --season-name-tint: color-mix(in srgb, var(--season-accent) 70%, var(--season-high-mid, var(--season-accent)));
   color: color-mix(in srgb, var(--season-name-tint) 58%, #fff);
-  font-size: clamp(0.74rem, 4.75vw, 0.8rem);
+  font-size: clamp(0.7rem, 3.75vw, 0.5rem);
   font-weight: 500;
   line-height: 1;
   text-wrap-mode: nowrap;
@@ -2509,6 +2509,7 @@ body[data-page="datahub"] .dh-compare-stat-segment--gamelogs button > span:last-
   max-width: 100%;
   font-size: 9px;
   font-weight: 500;
+  text-transform: capitalize;
 }
 
 body[data-page="datahub"] .dh-compare-stat-segment--gamelogs .stats-table__group-header-icon {
@@ -2767,15 +2768,15 @@ body[data-page="datahub"] .dh-compare-spread__ceiling::before {
   inset-block-start: -2px;
   inset-inline-start: -3.5px;
 }
-body[data-page="datahub"] .dh-compare-spread__strip {position: relative;height: 48px;margin-inline: 9px;background: linear-gradient(#adbfdf34, #adbfdf34) center / 100% 1px no-repeat;}
+body[data-page="datahub"] .dh-compare-spread__strip {position: relative;height: 33px;margin-inline: 9px;background: linear-gradient(#adbfdf34, #adbfdf34) center / 100% 1px no-repeat;}
 body[data-page="datahub"] .dh-compare-spread__gridline {position: absolute;inset-block: 4px;border-left: 1px dotted #a2b9df25;}
-body[data-page="datahub"] .dh-compare-spread__band {position: absolute;top: 14px;height: 24px;border-radius: 8px;border: 1px solid var(--season-accent);background: var(--season-gradient);opacity: 0.3;}
+body[data-page="datahub"] .dh-compare-spread__band {position: absolute;top: 8px;height: 16px;border-radius: 4px;border: 0px solid var(--season-accent);background: var(--season-gradient);opacity: 0.7;}
 body[data-page="datahub"] .dh-compare-spread__median { position: absolute; inset-block: 7px; width: 1.5px; background: var(--season-light); transform: translateX(-50%); opacity: 0.82; }
-body[data-page="datahub"] .dh-compare-spread__point { position: absolute; top: calc(50% + 7px * var(--spread-lane)); width: 8px; height: 8px; border: 1px solid var(--season-light); border-radius: 50%; background: var(--season-gradient); box-shadow: 0 0 0 1px var(--compare-inset-fill); transform: translate(-50%, -50%); }
-body[data-page="datahub"] .dh-compare-spread__row[data-season-slot="1"] .dh-compare-spread__point { width: 7px; height: 7px; border-radius: 1px; transform: translate(-50%, -50%) rotate(45deg); }
+body[data-page="datahub"] .dh-compare-spread__point {position: absolute;top: calc(50% + 7px * var(--spread-lane));width: 7px;height: 7px;border: 0px solid var(--season-light);border-radius: 50%;background: var(--season-gradient);box-shadow: 0 0 0 1px var(--compare-inset-fill);transform: translate(-50%, -50%);}
+body[data-page="datahub"] .dh-compare-spread__row[data-season-slot="1"] .dh-compare-spread__point {width: 6px;height: 6px;border-radius: 0px;transform: translate(-50%, -50%) rotate(45deg);}
 body[data-page="datahub"] .dh-compare-spread__point[data-count] { outline: 1px solid var(--season-accent); outline-offset: 1px; }
-body[data-page="datahub"] .dh-compare-spread__axis { position: relative; height: 19px; margin-inline: 9px; border-top: 1px solid #adc5f041; }
-body[data-page="datahub"] .dh-compare-spread__axis span { position: absolute; top: 4px; color: var(--compare-muted); font-size: 0.62rem; transform: translateX(-50%); white-space: nowrap; }
+body[data-page="datahub"] .dh-compare-spread__axis {position: relative;height: 13px;margin-inline: 9px;border-top: 1px solid #adc5f041;}
+body[data-page="datahub"] .dh-compare-spread__axis span {position: absolute;top: 2px;color: var(--compare-muted);font-size: 0.62rem;transform: translateX(-50%);white-space: nowrap;}
 
 body[data-page="datahub"] .dh-compare-radars__grid { display: grid; gap: 8px; min-width: 0; }
 
