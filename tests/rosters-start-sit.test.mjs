@@ -30,7 +30,7 @@ function harness(season = '2026') {
     + slice('function getOpponentDefenseRank(', 'let tableCoreLoaderPromise')
     + slice('function buildRostersDecisionPlayer(input) {', 'async function openRostersDecisionComparison(')
     // Test the actual private renderers without expanding the production API.
-    + presentation.replace('overviewSections: OVERVIEW', 'overviewSections: OVERVIEW, startSitStatGroups, metricRow, statSections, measureStatPlots, sparkline, shortName, projectionMatchup, projectionState, timelineOption, sizeTrajectory, playerHero, radarRadius, performanceRadar, hudDial, ring, radarValue, comparisonName, comparisonMarkup, scoringLabelsFor, scoringLabelMarkup, directedDifference'), context);
+    + presentation.replace('overviewSections: OVERVIEW', 'overviewSections: OVERVIEW, startSitStatGroups, metricRow, statSections, measureStatPlots, sparkline, shortName, projectionMatchup, projectionState, timelineOption, sizeTrajectory, playerHero, radarRadius, performanceRadar, comparisonPalettes, spectrumStats, hudDial, ring, radarValue, comparisonName, comparisonMarkup, scoringLabelsFor, scoringLabelMarkup, directedDifference'), context);
   return context;
 }
 
@@ -550,7 +550,7 @@ test('radar overlays both players with stacked values, smaller ordinal ranks and
   assert.match(dimmed, /ss-radar-axis-value ss-side-0 ss-trailing/);
 });
 
-test('DM consistency HUD preserves recorded zero, unavailable values and all seven Game Logs progress bands', () => {
+test('ordinary Rosters comparison HUD preserves recorded zero, unavailable values and all seven Game Logs progress bands', () => {
   const { hudDial } = harness().window.RostersStartSit;
   const player = { name: 'Fixture', pos: 'RB', metrics: { csty_pct: { value: 0 }, ceiling: { value: 28, display: '28.0', rank: null } } };
   assert.match(hudDial(player), /data-dial-tone="pink" data-has-progress="false"/);
@@ -564,7 +564,7 @@ test('DM consistency HUD preserves recorded zero, unavailable values and all sev
   }
 });
 
-test('DM retains one consistency dial and a separate plain ceiling row', () => {
+test('ordinary Rosters comparison retains one consistency dial and a separate plain ceiling row', () => {
   const { ring } = harness().window.RostersStartSit;
   const player = { ...previewPlayer('ceiling'), metrics: { csty_pct: { value: 50 }, ceiling: { value: 28, display: '28.0', rank: 1 } } };
   const markup = ring(player, 0);
@@ -578,6 +578,133 @@ test('DM retains one consistency dial and a separate plain ceiling row', () => {
   assert.match(ring(player, 0), /<span>CEILING<\/span><b>0.0<\/b>/);
   player.metrics.ceiling = { value: null, display: '—', rank: null };
   assert.match(ring(player, 0), /<span>CEILING<\/span><b>—<\/b>/);
+});
+
+test('Start/Sit rail uses published ceiling and recorded CSV PPR even in a custom league', () => {
+  for (const season of ['2025', '2026']) {
+    const context = harness(season), { spectrumStats, comparisonMarkup } = context.window.RostersStartSit;
+    const state = context.state;
+    state[`rosters${season}GameLogs`].latestRecordedWeek = 9;
+    state.playerSeasonStats.one = { ceiling: 30.75 };
+    const weeks = [
+      { snp: 3, fpt_ppr: 0 }, { snp: 3, fpt_ppr: -2 }, { snp: 0, fpt_ppr: 0, proj: 'OUT' },
+      { snp: 3, fpt_ppr: 5 }, { snp: 3, fpt_ppr: 51 }, { snp: 5 }, { snp: 5, opponent: 'BYE', fpt_ppr: 90 },
+      { snp: 4, fpt_ppr: 100, __hasRecordedStats: false }, { snp: 4, fpt_ppr: 75 },
+    ];
+    weeks.forEach((line, i) => {
+      state.playerWeeklyStats[i + 1] = { one: line };
+      state.leagueMatchupStats[i + 1] = { one: 99 };
+    });
+    state.playerProjectionWeeks[9] = true;
+    const player = context.buildRostersDecisionPlayer({ id: 'one', pos: 'QB', name: 'Fixture' });
+    assert.equal(player.weekly[0].points, 99);
+    assert.deepEqual(Array.from(player.weekly, row => row.ppr), [0, -2, null, 5, 51, null, null, null, null]);
+    const stats = spectrumStats(player);
+    assert.deepEqual({ ...stats }, { floor: 1, median: 2.5, ceiling: 30.75, min: -2, max: 51 });
+    const other = context.buildRostersDecisionPlayer({ id: 'two', pos: 'QB', name: 'Other' });
+    const players = [player, other];
+    const markup = comparisonMarkup({ players, season, isStartSit: true }, players, 'weekly');
+    assert.equal((markup.match(/class="ss-spectrum-rail"/g) || []).length, 2);
+    assert.doesNotMatch(markup, /class="ss-ceiling"|CSTY% and CL · published season values|NaN/);
+    const rail = markup.match(/<svg class="ss-spectrum-rail"[^]*?<\/svg>/g);
+    for (const svg of rail) {
+      assert.deepEqual(Array.from(svg.matchAll(/class="ss-rail-tick"[^>]+>(\d+)</g), match => Number(match[1])), [0, 10, 20, 30, 40]);
+      assert.match(svg, /<rect x="10" y="39" width="200" height="10"/);
+    }
+    const stems = [...rail[0].matchAll(/<line x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)"/g)];
+    assert.equal(stems.length, 5);
+    for (const [, x1, y1, x2, y2] of stems) {
+      assert.equal(x1, x2);
+      assert.equal(Number(y2) - Number(y1), 6);
+    }
+    assert.match(rail[0], /<line x1="210"[^]*?<text class="ss-rail-extreme"[^>]+>MAX 51\.0\*<\/text>/);
+    assert.match(rail[0], /<line x1="10"[^]*?<text class="ss-rail-extreme"[^>]+>MIN -2\.0<\/text>/);
+    assert.match(rail[0], /max 51.0, maximum marker at 40 on the scale/);
+    assert.match(rail[1], /Other weekly PPR scores: floor unavailable, median unavailable, ceiling unavailable, min unavailable, max unavailable/);
+    for (const [score, pin] of [[35, 185], [40, 210]]) {
+      player.weekly[4].ppr = score;
+      const rendered = comparisonMarkup({ players, season, isStartSit: true }, players, 'weekly');
+      const max = rendered.match(/<g><line x1="([^"]+)"[^>]*\/><path[^>]*\/><text class="ss-rail-extreme"[^>]*>MAX ([^<]+)/);
+      assert.deepEqual(max.slice(1), [String(pin), score.toFixed(1)]);
+    }
+    player.metrics.ceiling.value = 44.6;
+    const cappedCeiling = comparisonMarkup({ players, season, isStartSit: true }, players, 'weekly');
+    assert.match(cappedCeiling, /<text class="ss-rail-key" x="210"[^>]+>CEILING<\/text><text class="ss-rail-value" x="210"[^>]+>44\.6<\/text>/);
+    for (const [scores, floor, median] of [[[0], null, 0], [[1, 5], null, 3], [[2, 2, 2], 2, 2]]) {
+      const rail = spectrumStats({ weekly: scores.map(ppr => ({ ppr })), metrics: {} });
+      assert.equal(rail.floor, floor);
+      assert.equal(rail.median, median);
+    }
+  }
+});
+
+test('rail counts a confirmed appearance with no offensive snaps and excludes inactive zeroes', () => {
+  const context = harness();
+  vm.runInContext(slice('function parseWeeklyStatsCsv(', 'function processRosterData('), context);
+  const archived = context.parseWeeklyStatsCsv('SLPR_ID,GM_P,SNP,FPT_PPR\none,1,0,-2\ntwo,0,0,0');
+  assert.equal(archived.one.__playedGame, true);
+  assert.equal(archived.two.__playedGame, false);
+  context.state.playerWeeklyStats = {
+    1: { one: { snp: 0, __hasRecordedStats: true, fpt_ppr: 0 } },
+    2: { one: { snp: 0, __hasRecordedStats: false, fpt_ppr: 0 } },
+    3: { one: archived.one }, 4: { one: archived.two },
+  };
+  const player = context.buildRostersDecisionPlayer({ id: 'one', pos: 'RB' });
+  assert.deepEqual(Array.from(player.weekly, row => row.ppr), [0, null, -2, null]);
+});
+
+test('Start/Sit selects positional palettes by pair and uses the same colors for chart, radar and rails', () => {
+  const context = harness();
+  const { comparisonPalettes, comparisonMarkup, timelineOption } = context.window.RostersStartSit;
+  const echarts = { graphic: { LinearGradient: class { constructor(...args) { this.args = args; } } } };
+  const palettes = {
+    QB: [['#FFA947','#FF916B','#FF666B','#F94095'], ['#5985FE','#7866FF','#D747FF','#FF0AA5']],
+    TE: [['rgba(115,244,255,.72)','rgba(91,127,255,.72)','rgba(219,109,255,.82)'], ['#FF666B','#FF94C2','#AD3EAC','#8838FF']],
+  };
+  for (const positions of [['QB','QB'], ['TE','TE'], ['RB','RB'], ['WR','WR'], ['QB','TE'], ['TE','QB']]) {
+    const players = positions.map((pos, i) => context.buildRostersDecisionPlayer({ id: String(i), pos, name: pos + i }));
+    const selected = comparisonPalettes(players, true);
+    if (positions[0] !== positions[1] || !palettes[positions[0]]) {
+      assert.equal(selected, comparisonPalettes(players, false));
+      continue;
+    }
+    const markup = comparisonMarkup({players, isStartSit:true}, players, 'weekly');
+    const chart = timelineOption(players, 'weekly', echarts, 320, selected);
+    if (positions[0] === 'QB') {
+      const offsets = chart.series.map(series => Array.from(series.lineStyle.color.args[4], stop => stop.offset));
+      assert.deepEqual(Array.from(offsets), [[0, .305, .611, .865], [0, .103, .498, .826]]);
+      assert.match(markup, /linear-gradient\(90deg,#5985FE 0%,#7866FF 10.3%,#D747FF 49.8%,#FF0AA5 82.6%\)/);
+    } else {
+      assert.equal(selected[0], comparisonPalettes(players, false)[1]);
+      assert.match(markup, /linear-gradient\(331deg,rgba\(115,244,255,.72\) 0%,rgba\(91,127,255,.72\) 52%,rgba\(219,109,255,.82\) 100%\)/);
+    }
+    palettes[positions[0]].forEach((colors, side) => {
+      assert.deepEqual(Array.from(chart.series[side].lineStyle.color.args[4], stop => stop.color), colors);
+      for (const id of [`ss-spectrum-${side}-fill`, `ss-radar-${side}-line`]) {
+        const gradient = markup.split(`id="${id}"`)[1].split('</linearGradient>')[0];
+        assert.deepEqual(Array.from(gradient.matchAll(/stop-color="([^"]+)"/g), match => match[1]), colors);
+      }
+    });
+  }
+});
+
+test('Start/Sit consistency fill reveals only the active gradient stops and strengthens the fourth', () => {
+  const { hudDial, comparisonPalettes } = harness().window.RostersStartSit;
+  const player = { pos: 'TE', metrics: { csty_pct: { value: null } } };
+  const palette = comparisonPalettes([player, player], true)[1];
+  for (const [value, count] of [[0, 2], [40, 2], [40.1, 3], [66.9, 3], [67, 4], [85, 4], [100, 4]]) {
+    player.metrics.csty_pct.value = value;
+    const markup = hudDial(player, palette);
+    const gradient = markup.split('--ss-dial-fill:')[1].split('"')[0];
+    palette.stops.forEach((color, i) => assert.equal(gradient.includes(color), i < count, `rate ${value} stop ${i + 1}`));
+    assert.ok(markup.includes(`data-has-progress="${value > 0}"`));
+    if (value >= 67) {
+      const fourth = Number(gradient.match(/#8838FF ([\d.]+)%/)[1]);
+      assert.ok(Math.abs(fourth - (value - 66.9) / 33.1 * 100) < .001);
+    }
+  }
+  player.metrics.csty_pct.value = null;
+  assert.match(hudDial(player, palette), /data-has-progress="false".*consistency rate: —/);
 });
 
 test('DM carries the edited cyan/blue/violet player B spectrum into scoring and radar', () => {

@@ -18,8 +18,43 @@
     { main: '#18ebdc', light: '#b7fff5', mid: '#00c6ef', deep: '#1264ff', muted: '#779ea8', rgb: '24,235,220',
       stops: ['#1264FF', '#118FFF', '#00C6EF', '#19EDDD'] },
     { main: '#b69aff', light: '#e6c4ff', mid: '#5b7fff', deep: '#db6dff', muted: '#9d99bb', rgb: '182,154,255',
-      stops: ['rgba(115,244,255,.72)', 'rgba(91,127,255,.72)', 'rgba(219,109,255,.82)'], offsets: [0, .52, 1] },
+      stops: ['rgba(115,244,255,.72)', 'rgba(91,127,255,.72)', 'rgba(219,109,255,.82)'], offsets: [0, .52, 1], angle: 331, reverseAngle: 151 },
   ];
+  // Match the visible portion of DataHub Compare's weekly QB FPTS gradients.
+  // Use its FPTS threshold spacing through the calibrated upper bound of 29.369.
+  // QB A starts at LOW (11.09); QB B starts at the blended color at 15.2,
+  // the low end of the Burrow comparison, where the line is already blue.
+  const positionalPalette = (stops, offsets) => ({
+    stops, offsets, main: stops[0], rgb: stops[0].slice(1).match(/../g).map(byte => parseInt(byte, 16)).join(','),
+  });
+  const START_SIT_PALETTES = {
+    QB: [
+      positionalPalette(['#FFA947', '#FF916B', '#FF666B', '#F94095'], [0, .305, .611, .865]),
+      positionalPalette(['#5985FE', '#7866FF', '#D747FF', '#FF0AA5'], [0, .103, .498, .826]),
+    ],
+    TE: [
+      COMPARISON_PALETTES[1], // Same three-stop spectrum as Gibbs on the right in the RB comparison.
+      positionalPalette(['#FF666B', '#FF94C2', '#AD3EAC', '#8838FF']),
+    ],
+  };
+  function comparisonPalettes(pair, isStartSit) {
+    const [first, second] = pair.map(player => player.basePos || player.pos);
+    return (isStartSit && first === second && START_SIT_PALETTES[first]) || COMPARISON_PALETTES;
+  }
+  // Feed the same side colors to CSS (including dynamically inserted stat rows)
+  // and the SVG/canvas charts. The default DM theme retains its authored angles.
+  function positionalStyle(palettes) {
+    if (palettes === COMPARISON_PALETTES) return '';
+    const properties = palettes.map((palette, side) => {
+      const { main, rgb, angle = 90, reverseAngle = angle } = palette;
+      const stops = comparisonGradientStops(palette);
+      const prefix = side === 0 ? '--ss-a' : '--ss-b';
+      const gradient = (degrees, stops) => `linear-gradient(${degrees}deg,${stops.map(({ color, offset }) => `${color} ${Number((100 * offset).toFixed(2))}%`).join(',')})`;
+      const reverse = stops.slice().reverse().map(({ color, offset }) => ({ color, offset: 1 - offset }));
+      return `${prefix}:${main};${prefix}-bright:color-mix(in srgb,${main},white 50%);${prefix}-mid:${stops[1].color};${prefix}-deep:${stops.at(-1).color};${prefix}-rgb:${rgb};${prefix}-spectrum:${gradient(angle, stops)};${prefix}-reverse:${gradient(reverseAngle, reverse)}`;
+    });
+    return ` data-ss-positional style="${properties.join(';')}"`;
+  }
   // Match the current Game Logs Performance axes and positional rank ceilings.
   // These are data definitions only; Start/Sit draws its own SVG presentation.
   const RADAR_CONFIG = {
@@ -253,7 +288,7 @@
     const { mount, players, season, onClose } = model;
     const pair = players.slice(0, 2);
     mount.setAttribute('aria-busy', 'true');
-    mount.innerHTML = `<div class="ss-dashboard ss-loading-dashboard" data-ss-theme="dm"><header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">START / SIT · PLAYER INTELLIGENCE</span><h1>Head to head<span class="ss-season-pill">${escape(season)}</span></h1></div></div><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-loading-close aria-label="Back to players" title="Back to players">${icon('close')}</button></header>
+    mount.innerHTML = `<div class="ss-dashboard ss-loading-dashboard" data-ss-theme="dm"${positionalStyle(comparisonPalettes(pair, model.isStartSit))}><header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">START / SIT · PLAYER INTELLIGENCE</span><h1>Head to head<span class="ss-season-pill">${escape(season)}</span></h1></div></div><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-loading-close aria-label="Back to players" title="Back to players">${icon('close')}</button></header>
       <div class="ss-dashboard-scroll ss-loading-stage"><div class="ss-loading-orbit" aria-hidden="true">${icon('layers')}</div><div class="ss-loading-copy" role="status" aria-live="polite"><span class="ss-eyebrow">YOUR COMPARISON IS TAKING SHAPE</span><h2>Bringing both players into focus.</h2><p>Preparing season stats, scoring history and matchup context.</p></div>
       <div class="ss-loading-pair">${pair.map((player, side) => `<article class="ss-loading-player ss-side-${side}">${logo(player.team)}<span>${escape(player.pos || player.basePos)}</span><strong>${escape(player.name || player.label)}</strong><div class="ss-loading-lines" aria-hidden="true"><i></i><i></i></div></article>`).join('')}<span class="ss-loading-versus" aria-hidden="true">VS</span></div>
       <div class="ss-loading-sections" aria-hidden="true">${[['chart', 'Scoring history'], ['layers', 'Season production'], ['shield', 'Matchup context']].map(([symbol, label]) => `<div>${icon(symbol)}<span>${label}</span><i></i></div>`).join('')}</div><span class="ss-loading-footnote">League scoring · ${escape(season)} season</span></div></div>`;
@@ -277,15 +312,36 @@
     }).catch(error => { chartPromise = null; throw error; });
     return chartPromise;
   }
-  // Start/Sit uses the Game Logs HUD layers and two-line label for each
-  // player's published consistency rate. Ceiling stays in its own text row.
-  function hudDial(player) {
+  // Reveal colors around the filled arc. The last section grows continuously
+  // from the third color at the 67% boundary to the full fourth color at 100%.
+  function dialStyle(stops, progress) {
+    const [first, second] = stops, last = stops.at(-1);
+    // The original player B spectrum has three stops. Sample its existing
+    // blue-to-violet segment for the extra dial step without changing its hue path.
+    const third = stops.length === 4 ? stops[2] : `color-mix(in srgb,${second},${last} 32%)`;
+    const colors = [first];
+    let end = second;
+    if (progress > .4) {
+      colors.push(`${second} .4turn`);
+      end = `color-mix(in srgb,${second},${third} ${Math.min(100, (progress - .4) / .269 * 100)}%)`;
+    }
+    if (progress >= .67) {
+      colors.push(`${third} .669turn`);
+      end = `color-mix(in srgb,${third},${last} ${(progress - .669) / .331 * 100}%)`;
+    }
+    colors.push(`${end} var(--arc-end)`, 'transparent var(--arc-end) 1turn');
+    return `;--dial-start:${first};--dial-end:${end};--dial-accent:${end};--ss-dial-fill:conic-gradient(${colors.join(',')})`;
+  }
+
+  // Both comparisons retain the Game Logs HUD layers and two-line rate label.
+  // Only the Start/Sit entry point supplies a side palette for the filled arc.
+  function hudDial(player, palette) {
     const value = number(player.metrics.csty_pct?.value);
     const progress = value === null ? null : Math.max(0, Math.min(1, value / 100));
     const tones = ['pink', 'magenta', 'violet', 'blue', 'cyan', 'teal', 'green'];
-    const tone = progress === null ? 'neutral' : tones[Math.min(6, Math.floor(progress * 7))];
+    const tone = progress === null ? 'neutral' : palette ? 'positional' : tones[Math.min(6, Math.floor(progress * 7))];
     const display = value === null ? '—' : `${fmt(value, Number.isInteger(value) ? 0 : 1)}%`;
-    return `<div class="progress-circle ss-hud-dial" data-dial-tone="${tone}" data-has-progress="${progress !== null && progress > 0}" style="--progress:${progress || 0}" role="img" aria-label="${escape(player.name)} consistency rate: ${display}" title="Arc = consistency percentage">
+    return `<div class="progress-circle ss-hud-dial" data-dial-tone="${tone}" data-has-progress="${progress !== null && progress > 0}" style="--progress:${progress || 0}${palette && progress !== null ? dialStyle(palette.stops, progress) : ''}" role="img" aria-label="${escape(player.name)} consistency rate: ${display}" title="Arc = consistency percentage">
       <span class="progress-dial-glow" aria-hidden="true"></span>
       <span class="progress-dial-arc" aria-hidden="true"></span>
       <span class="progress-dial-echo" aria-hidden="true"></span>
@@ -297,8 +353,86 @@
       </div>
     </div>`;
   }
-  function ring(player, side) {
-    return `<div class="ss-consistency-player ss-side-${side}"><strong><i></i>${escape(comparisonName(player))}</strong><div class="ss-dm-gauges">${hudDial(player)}</div><div class="ss-ceiling"><span>CEILING</span><b>${escape(player.metrics.ceiling?.display || '—')}</b><small>PPR pts</small></div></div>`;
+  // Like the published top-three ceiling, floor needs three recorded games.
+  // All five markers use PPR, including legitimate zero and negative games.
+  function spectrumStats(player) {
+    const scores = player.weekly.map(row => row.ppr).filter(Number.isFinite).sort((a, b) => a - b);
+    const n = scores.length;
+    return {
+      floor: n >= 3 ? (scores[0] + scores[1] + scores[2]) / 3 : null,
+      median: n ? (scores[Math.floor((n - 1) / 2)] + scores[Math.floor(n / 2)]) / 2 : null,
+      ceiling: number(player.metrics.ceiling?.value),
+      min: scores[0] ?? null, max: scores.at(-1) ?? null,
+    };
+  }
+
+  // Separate crowded callouts by moving the text alone. Their stems stay
+  // vertical at the score coordinates.
+  function spreadRailLabels(points, left, right, gap) {
+    const last = points.length - 1;
+    const forward = points.map((x, i) => Math.max(left + i * gap, Math.min(right - (last - i) * gap, x)));
+    const backward = forward.slice();
+    // Average both passes so a tight pair shares the displacement instead
+    // of moving every subsequent label away from its own marker.
+    for (let i = 1; i <= last; i++) forward[i] = Math.max(forward[i], forward[i - 1] + gap);
+    for (let i = last - 1; i >= 0; i--) backward[i] = Math.min(backward[i], backward[i + 1] - gap);
+    return forward.map((x, i) => (x + backward[i]) / 2);
+  }
+
+  // Compact port of Spectrum · Player Lab's spectrumRail: tinted callouts,
+  // hollow rings, a glowing interval, diamond extremes and a one-point ruler.
+  function spectrumRail(player, side, stats, palette) {
+    const id = `ss-spectrum-${side}`, left = 10, right = 210, y = 44, thickness = 10, limit = 40;
+    const stemLength = 6;
+    // Both rails keep the same ruler. Clamp plotted positions at the ends
+    // while preserving the recorded scores in the text and accessible label.
+    const x = score => left + Math.max(0, Math.min(limit, score)) * (right - left) / limit;
+    const keys = ['floor', 'median', 'ceiling'];
+    const positions = keys.map((key, i) => stats[key] === null ? 30 + 80 * i : x(stats[key]));
+    // The compact headings leave room for a slightly tighter separation.
+    // Text can overhang the ruler so a ceiling at 40 still sits over 40.
+    const labels = spreadRailLabels(positions, left, right, 39);
+    const colors = [palette.stops[0], palette.stops[1], palette.stops.at(-1)];
+    const defs = comparisonGradientStops(palette).map(({ offset, color }) => `<stop offset="${offset}" stop-color="${color}"/>`).join('');
+    const track = (start, end, fill) => `<rect x="${start}" y="${y - thickness / 2}" width="${end - start}" height="${thickness}" rx="${thickness / 2}" fill="${fill}"/>`;
+    const band = stats.floor !== null && stats.ceiling !== null && positions[2] > positions[0]
+      ? track(positions[0], positions[2], `url(#${id}-fill)`) : '';
+    const markers = keys.map((key, i) => {
+      const pin = positions[i], label = labels[i];
+      const color = `color-mix(in srgb,${colors[i]},white ${[26, 37, 30][i]}%)`;
+      const marker = stats[key] === null ? ''
+        : `<line x1="${pin}" y1="${y - 5 - stemLength}" x2="${pin}" y2="${y - 5}" stroke="${color}" stroke-width=".85"/><circle cx="${pin}" cy="${y}" r="4.5" fill="#131928" stroke="${color}" stroke-width="1.4"/><circle cx="${pin}" cy="${y}" r="1.7" fill="${color}"/>`;
+      return `<g><text class="ss-rail-key" x="${label}" y="9" fill="color-mix(in srgb,${color},white 74%)">${key.toUpperCase()}</text><text class="ss-rail-value" x="${label}" y="28" fill="${color}">${fmt(stats[key])}</text>${marker}</g>`;
+    }).join('');
+    const extremes = [stats.min, stats.max];
+    const extremeLabels = spreadRailLabels(extremes.map((score, i) => score === null ? [30, 190][i] : x(score)), left + 5, right - 5, 43);
+    const diamonds = extremes.map((score, i) => {
+      const label = extremeLabels[i], pin = x(score);
+      const capped = i === 1 && score > limit;
+      // Keep the diamond visible beside a ring at the same score, including
+      // a ceiling and a capped MAX that share the 40-point endpoint.
+      const overlaps = keys.some((key, j) => stats[key] !== null && Math.abs(positions[j] - pin) < 6);
+      const diamondY = y + (overlaps ? 5 : 0);
+      const marker = score === null ? ''
+        : `<line x1="${pin}" y1="${diamondY + 2}" x2="${pin}" y2="${diamondY + 2 + stemLength}" stroke="#aeb7ca" stroke-width=".75"/><path d="M${pin} ${diamondY - 2.3} l2.3 2.3 -2.3 2.3 -2.3 -2.3Z" fill="#222c40" stroke="#dbdfed" stroke-width=".85"/>`;
+      return `<g>${marker}<text class="ss-rail-extreme" x="${label}" y="66" fill="#d6dbeb">${i ? 'MAX' : 'MIN'} ${fmt(score)}${capped ? '*' : ''}</text></g>`;
+    }).join('');
+    const ticks = [];
+    for (let score = 0; score <= limit; score++) {
+      const major = score % 10 === 0, pin = x(score);
+      ticks.push(`<path d="M${pin} 71 v${major ? 6 : 3.5}" stroke="${major ? '#8793ad' : '#525f77'}" stroke-width=".75"/>`);
+      if (major) ticks.push(`<text class="ss-rail-tick" x="${pin}" y="86" fill="#b8bfce">${score}</text>`);
+    }
+    const description = Object.entries(stats).map(([key, value]) => `${key} ${value === null ? 'unavailable' : fmt(value)}`).join(', ');
+    const cappedDescription = stats.max > limit ? `, maximum marker at ${limit} on the scale` : '';
+    return `<svg class="ss-spectrum-rail" viewBox="0 -3 220 94" text-anchor="middle" role="img" aria-label="${escape(player.name)} weekly PPR scores: ${description}${cappedDescription}"><defs><linearGradient id="${id}-fill">${defs}</linearGradient><filter id="${id}-glow" x="-60%" width="220%" y="-150%" height="400%"><feGaussianBlur stdDeviation="2.5"/></filter></defs>
+      ${track(left, right, '#323c4f')}<g opacity=".44" filter="url(#${id}-glow)">${band}</g>${band}${markers}${diamonds}${ticks.join('')}</svg>`;
+  }
+
+  function ring(player, side, palette, stats) {
+    const detail = stats ? spectrumRail(player, side, stats, palette)
+      : `<div class="ss-ceiling"><span>CEILING</span><b>${escape(player.metrics.ceiling?.display || '—')}</b><small>PPR pts</small></div>`;
+    return `<div class="ss-consistency-player ss-side-${side}"><strong><i></i>${escape(comparisonName(player))}</strong><div class="ss-dm-gauges">${hudDial(player, palette)}</div>${detail}</div>`;
   }
   function getSections(players) {
     return players[0].pos === players[1].pos && players[0].sections.length ? players[0].sections : OVERVIEW;
@@ -510,7 +644,7 @@
       return [cx + Math.cos(angle) * distance, cy + Math.sin(angle) * distance];
     };
     const pointString = points => points.map(point => point.map(value => value.toFixed(2)).join(',')).join(' ');
-    const palettes = COMPARISON_PALETTES;
+    const palettes = comparisonPalettes(players, isStartSit);
     const definitions = palettes.map((palette, side) => {
       const stops = comparisonGradientStops(palette);
       return `<linearGradient id="ss-radar-${side}-line" x1="0" y1="1" x2="1" y2="0">${stops.map(stop => `<stop offset="${stop.offset}" stop-color="${stop.color}"/>`).join('')}</linearGradient><linearGradient id="ss-radar-${side}-area" x1="0" y1="1" x2=".85" y2="0">${stops.map(stop => `<stop offset="${stop.offset}" stop-color="${stop.color}" stop-opacity="${.04 + stop.offset * .2}"/>`).join('')}</linearGradient>`;
@@ -606,6 +740,8 @@
     }).join('')}</tbody></table></details></div></div>`;
   }
   function comparisonMarkup(model, pair, chartMode, groups = [], activeGroup = groups[0]) {
+    const palettes = comparisonPalettes(pair, model.isStartSit);
+    const rails = model.isStartSit ? pair.map(spectrumStats) : null;
     const sections = getSections(pair);
     const same = pair[0].pos === pair[1].pos;
     const metricCount = sections.reduce((sum, section) => sum + section.stats.length, 0);
@@ -616,12 +752,12 @@
     const selectedOptions = side => model.players.map(player => `<option value="${escape(player.id)}"${player.id === pair[side].id ? ' selected' : ''}>${escape(player.name)} · ${escape(player.pos)}</option>`).join('');
     const scoringViewport = model.isStartSit ? '' : ' tabindex="0" role="region" aria-label="Scoring Comparison; scroll horizontally for more weeks"';
     const rankGuide = model.isStartSit ? '' : '<span>Bar length = positional rank · longer is stronger</span>';
-    return `<div class="ss-dashboard" data-ss-theme="dm"${model.isStartSit ? ' data-ss-start-sit' : ''}><header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">START / SIT · COMPARISON</span><h1>Head to head<span class="ss-season-pill">${escape(model.season)}</span></h1></div></div><div class="ss-dashboard-actions"><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-close aria-label="Close player comparison">${icon('close')}</button></div></header>
+    return `<div class="ss-dashboard" data-ss-theme="dm"${model.isStartSit ? ' data-ss-start-sit' : ''}${positionalStyle(palettes)}><header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">START / SIT · COMPARISON</span><h1>Head to head<span class="ss-season-pill">${escape(model.season)}</span></h1></div></div><div class="ss-dashboard-actions"><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-close aria-label="Close player comparison">${icon('close')}</button></div></header>
       <div class="ss-dashboard-scroll"><div class="ss-comparison-pickers"><label class="ss-side-0"><span>A</span><select aria-label="First comparison player" data-ss-pick="0">${selectedOptions(0)}</select>${icon('down')}</label><button class="ss-swap ss-icon-button" type="button" data-ss-swap aria-label="Swap compared players">${icon('swap')}</button><label class="ss-side-1"><span>B</span><select aria-label="Second comparison player" data-ss-pick="1">${selectedOptions(1)}</select>${icon('down')}</label></div>
       <div class="ss-hero"><div class="ss-hero-orbit" aria-hidden="true"></div>${pair.map((player, side) => playerHero(player, side, model.week)).join('')}<span class="ss-hero-vs" aria-hidden="true">VS</span></div>
       <div class="ss-projection-insight">${icon('pulse')}<span>${number(pair[0].projection) !== null && number(pair[1].projection) !== null ? Math.abs(pair[0].projection - pair[1].projection) < .05 ? 'Level projections for this week' : `<b class="ss-side-${pair[0].projection > pair[1].projection ? 0 : 1}">${escape(comparisonName(pair[pair[0].projection > pair[1].projection ? 0 : 1]))}</b> projects <strong>${fmt(Math.abs(pair[0].projection - pair[1].projection))}</strong> points higher` : 'Compare season production while projections are unavailable'}</span><span class="ss-micro-label">WK ${model.week || '—'} OUTLOOK</span></div>
       <div class="ss-analytics-grid"><section class="ss-panel ss-timeline"><header class="ss-panel-header"><div>${icon('chart')}<h3>Scoring Comparison</h3></div><div class="ss-chart-toggle" role="group" aria-label="Scoring chart view"><button type="button" data-ss-chart="weekly" aria-pressed="${chartMode === 'weekly'}">Weekly</button><button type="button" data-ss-chart="cumulative" aria-pressed="${chartMode === 'cumulative'}">Cumulative</button></div></header><div class="ss-chart-legend">${pair.map((player, side) => `<span class="ss-side-${side}"><i></i>${escape(comparisonName(player))}</span>`).join('')}<span>LEAGUE PTS</span></div><div class="ss-timeline-viewport"${scoringViewport}><div class="ss-timeline-chart" role="img" aria-label="${chartMode === 'weekly' ? 'Weekly' : 'Cumulative'} fantasy points for ${escape(pair.map(player => player.name).join(' and '))}"></div></div><div class="ss-chart-caption"><span>Recorded games only</span><span>Unplayed weeks show status</span></div>${weeklyTable(pair)}</section>
-      <section class="ss-panel ss-reliability"><header class="ss-panel-header"><div>${icon('shield')}<h3>Consistency & ceiling</h3></div><span class="ss-micro-label">PPR BASELINE</span></header><div class="ss-consistency-rings">${pair.map((player, side) => ring(player, side)).join('')}</div><p class="ss-panel-note">CSTY% and CL · published season values</p></section>${production(pair)}</div>
+      <section class="ss-panel ss-reliability"><header class="ss-panel-header"><div>${icon('shield')}<h3>Consistency & ceiling</h3></div><span class="ss-micro-label">PPR BASELINE</span></header><div class="ss-consistency-rings">${pair.map((player, side) => ring(player, side, rails && palettes[side], rails?.[side])).join('')}</div>${rails ? '' : '<p class="ss-panel-note">CSTY% and CL · published season values</p>'}</section>${production(pair)}</div>
       ${detailHeading}<div class="ss-stat-contract"><span>${same ? `${escape(pair[0].pos)} · Game Logs season stats` : 'Mixed positions · Data Hub Overview'}</span>${rankGuide}</div>
       ${detailPanels}
       <section class="ss-panel ss-performance" id="ss-section-radar" aria-label="Performance radar"><header class="ss-panel-header"><div>${icon('target')}<h3>Performance radar</h3></div><span class="ss-micro-label">${same ? `${escape(pair[0].pos)} · HEAD TO HEAD` : 'SHARED POSITION METRICS'}</span></header><div class="ss-radar-legend">${pair.map((player, side) => `<span class="ss-side-${side}"><i>${side === 0 ? '●' : '◆'}</i>${escape(comparisonName(player))}</span>`).join('')}<small>OUTWARD = STRONGER RANK</small></div><div class="ss-radar-region">${performanceRadar(pair, model.isStartSit)}</div><p class="ss-radar-note">${same ? 'Game Logs positional metrics' : 'Shared Game Logs metrics · each position retains its rank scale'} · A values above B · dimmed labels trail the other player. Unranked metrics keep their values and leave gaps.</p></section>
@@ -741,9 +877,8 @@
     });
     if (isStartSit) staggerScoringLabels(overlay, nodes);
   }
-  function timelineOption(players, mode, echarts, fitWidth = null) {
+  function timelineOption(players, mode, echarts, fitWidth = null, palettes = COMPARISON_PALETTES) {
     const data = trajectoryPlot(players, mode);
-    const palettes = COMPARISON_PALETTES;
     const grid = fitWidth === null ? { top: 24, ...TIMELINE_GUTTERS, bottom: 33 } : { top: 24, ...START_SIT_TIMELINE_INSETS };
     const weekSpacing = (fitWidth - grid.left - grid.right) / Math.max(1, data.weeks.length - 1);
     // Keep every tick through Week 13 even on narrow phones. If a dense
@@ -846,7 +981,7 @@
         if (!model.isStartSit) sizeTrajectory(chartNode, pair, chartMode);
         chart.resize();
         const fitWidth = model.isStartSit ? chart.getWidth() : null;
-        chart.setOption(timelineOption(pair, chartMode, window.echarts, fitWidth), true);
+        chart.setOption(timelineOption(pair, chartMode, window.echarts, fitWidth, comparisonPalettes(pair, model.isStartSit)), true);
         renderScoringLabels(chart, pair, chartMode, model.isStartSit);
       };
       model.mount.querySelectorAll('[data-ss-chart]').forEach(button => button.addEventListener('click', () => {

@@ -5352,6 +5352,12 @@ function parseWeeklyStatsCsv(csvText) {
                 if (value) playerId = value.trim();
                 return;
             }
+            // The archived Start/Sit PPR rail needs actual participation:
+            // a special-teams appearance can have zero offensive snaps.
+            if (header === 'GM_P' && /^(?:0|1)$/.test(value?.trim())) {
+                stats.__playedGame = value.trim() === '1';
+                return;
+            }
             // Allow PROJ through even if empty/whitespace so we can preserve text values
             if (header !== 'PROJ' && !value) return;
             const metaKey = WEEKLY_META_HEADER_MAP[header];
@@ -10029,7 +10035,12 @@ function buildRostersDecisionPlayer(input) {
             points = numeric(matchupPoints) ?? (Object.keys(scoringSettings).length ? calculateFantasyPoints(line, scoringSettings) : null);
             gameLogsWithData.push({ week, stats: { ...line } });
         }
-        weekly.push({ week, points, status: bye ? 'BYE' : dnp ? String(line.proj || 'DNP') : '—', opponent: line?.opponent || '' });
+        // The PPR rail uses the 2026 recorded flag (includes GM_P) or archived
+        // GM_P. Count real special-teams games even with zero offensive snaps.
+        // Older rows without participation metadata retain the snap check.
+        const played = line?.__playedGame ?? line?.__hasRecordedStats ?? !dnp;
+        const ppr = recorded && !bye && played ? numeric(line.fpt_ppr) : null;
+        weekly.push({ week, points, ppr, status: bye ? 'BYE' : dnp ? String(line.proj || 'DNP') : '—', opponent: line?.opponent || '' });
     }
     const aggregatedTotals = {}, statValueCounts = {}, snapPctValues = [];
     gameLogsWithData.forEach(({ stats }) => Object.entries(stats).forEach(([key, value]) => {
@@ -10123,7 +10134,7 @@ async function openRostersDecisionComparison(players, resumeView = null) {
     playerComparisonModal.classList.remove('hidden');
     comparisonBackgroundOverlay?.classList.remove('hidden');
     rosterGrid?.classList.add('hidden');
-    window.RostersStartSit.renderLoading({ mount: body, players, season, onClose: closeComparisonModal });
+    window.RostersStartSit.renderLoading({ mount: body, players, season, isStartSit, onClose: closeComparisonModal });
     body.querySelector('[data-ss-loading-close]').focus({ preventScroll: true });
     try {
         // Reuse Game Logs readiness without touching its renderer or loading

@@ -604,6 +604,52 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-side-1 .ss-stat-
 body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-section-players > .ss-side-0::after { background: var(--ss-player-spectrum-reverse); }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-section-players > .ss-side-1::after { background: var(--ss-player-spectrum); }
 
+/* Only QB/QB and TE/TE in Start/Sit supply positional gradients. The root
+   variables also reach new stat groups and the chart's HTML score labels. */
+body[data-page="rosters"] .ss-dashboard[data-ss-positional] .ss-side-0 {
+  --ss-player-spectrum: var(--ss-a-spectrum);
+  --ss-player-spectrum-reverse: var(--ss-a-reverse);
+}
+body[data-page="rosters"] .ss-dashboard[data-ss-positional] .ss-side-1 {
+  --ss-player: var(--ss-b);
+  --ss-player-spectrum: var(--ss-b-spectrum);
+  --ss-player-spectrum-reverse: var(--ss-b-reverse);
+}
+body[data-page="rosters"] .ss-dashboard[data-ss-positional] .ss-side-1 .ss-stat-fill { filter: none; }
+
+/* The Start/Sit HUD keeps its layered arc, echo and glow together as the
+   positional gradient fills. Lighten the center numerals for deep violet. */
+body[data-page="rosters"] #player-comparison-modal .ss-dm-gauges [data-dial-tone="positional"] :is(.progress-dial-arc,.progress-dial-glow,.progress-dial-echo) {
+  background: var(--ss-dial-fill);
+}
+body[data-page="rosters"] #player-comparison-modal .ss-dm-gauges [data-dial-tone="positional"] .progress-value {
+  color: color-mix(in srgb, var(--dial-end), white 30%);
+}
+
+/* Start/Sit sets its core gap and type independently of the responsive
+   Game Logs HUD and the regular Rosters comparison that share the dial. */
+body[data-page="rosters"] #player-comparison-modal [data-ss-start-sit] .ss-hud-dial { --dial-core-gap: 2px; }
+body[data-page="rosters"] #player-comparison-modal [data-ss-start-sit] .ss-hud-dial .progress-value { font-size: .9rem; }
+body[data-page="rosters"] #player-comparison-modal [data-ss-start-sit] .ss-hud-dial .progress-label { font-size: .35rem; }
+
+/* Spectrum Player Lab's proportional Google Sans Flex typography, sized for
+   two adjacent rails. Endpoint callouts can extend into the panel padding. */
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-reliability { overflow: visible; }
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-spectrum-rail {
+  display: block;
+  width: 100%;
+  max-width: 330px;
+  height: auto;
+  margin: -4px auto 4px;
+  overflow: visible;
+  font-family: 'Google Sans Flex', system-ui, sans-serif;
+  font-variant-numeric: proportional-nums;
+}
+body[data-page="rosters"] .ss-spectrum-rail .ss-rail-key { font-size: 9px; font-weight: 500; letter-spacing: -.04em; }
+body[data-page="rosters"] .ss-spectrum-rail .ss-rail-value { font-size: 16px; font-weight: 730; letter-spacing: -.025em; }
+body[data-page="rosters"] .ss-spectrum-rail .ss-rail-extreme { font-size: 8.5px; font-weight: 620; letter-spacing: .025em; }
+body[data-page="rosters"] .ss-spectrum-rail .ss-rail-tick { font-size: 11.5px; font-weight: 510; }
+
 /* The scoring view buttons use the Game Logs upper-tab/season
    selector treatment: opaque midnight centers and a cyan/blue/purple edge.
    The section dock above retains that modal's separate Liquid Glass styling. */
