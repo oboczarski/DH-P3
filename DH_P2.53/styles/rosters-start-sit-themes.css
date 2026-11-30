@@ -215,7 +215,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-delta-arrow {fon
 
 /* Rank-based stat bars dim only the trailing fill and its label stack.
    Hue stays intact; tied ranks and unqualified values receive no loser state. */
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-plot.ss-trailing :is(.ss-stat-fill,.ss-metric-value) { opacity: var(--ss-trailing-opacity); }
+body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-plot.ss-trailing :is(.ss-stat-fill,.ss-metric-value) {opacity: var(--ss-trailing-opacity);}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-plot[data-ss-ranked="false"] .ss-stat-rail { opacity: .25; }
 
 /* The comparison keeps its 122px dial and scales the Game Logs HUD layers
@@ -505,7 +505,7 @@ body[data-page="rosters"] .ss-start-sit-stats [data-ss-stat-group="receiving-pro
 body[data-page="rosters"] .ss-start-sit-stats [data-ss-stat-group="receiving-efficiency"] { --ss-stat-icon-color: #4f91ff; }
 body[data-page="rosters"] .ss-start-sit-stats :is([data-ss-stat-group^="general"], [data-ss-stat-group="overview"]) { --ss-stat-icon-color: #a983ff; }
 body[data-page="rosters"] .ss-start-sit-stats [data-ss-stat-group="ceiling"] { --ss-stat-icon-color: #ff7967; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-start-sit-stats .ss-metric-help {width: calc(100% - 6px);gap: 0px;}
+body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-start-sit-stats .ss-metric-help {width: calc(100% - 12px);gap: 0px;}
 body[data-page="rosters"] .ss-start-sit-stats .ss-metric-caption { display: flex; align-items: center; justify-content: center; gap: 2px; }
 body[data-page="rosters"] .ss-metric-caption .ss-stat-icon {width: 10px;height: 10px;}
 
@@ -627,7 +627,7 @@ body[data-page="rosters"] .ss-dashboard:is([data-ss-start-sit],[data-ss-position
    spectrum for TE A. Other comparisons use the base stops above. */
 body[data-page="rosters"] .ss-dashboard[data-ss-positional="QB"] {
   --ss-a-stops: #FFA947 0%, #FF916B 30.5%, #FF666B 61.1%, #F94095 86.5%;
-  --ss-b-stops: #5985FE 0%, #7866FF 10.3%, #D747FF 49.8%, #FF0AA5 82.6%;
+  --ss-b-stops: #5977fe 0%, #7e2ef5 40.3%, #a720ff 65.8%, #ff4c78c9 99.6%;
   --ss-b-angle: 90deg;
 }
 body[data-page="rosters"] .ss-dashboard[data-ss-positional="TE"] {
