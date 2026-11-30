@@ -5,6 +5,7 @@ import vm from 'node:vm';
 
 const app = fs.readFileSync(new URL('../DH_P2.53/scripts/app.js', import.meta.url), 'utf8');
 const presentation = fs.readFileSync(new URL('../DH_P2.53/scripts/rosters-start-sit.js', import.meta.url), 'utf8');
+const theme = fs.readFileSync(new URL('../DH_P2.53/styles/rosters-start-sit-themes.css', import.meta.url), 'utf8');
 const hub = fs.readFileSync(new URL('../DH_P2.53/scripts/DataHub.js', import.meta.url), 'utf8');
 const slice = (from, to) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)));
 
@@ -30,7 +31,7 @@ function harness(season = '2026') {
     + slice('function getOpponentDefenseRank(', 'let tableCoreLoaderPromise')
     + slice('function buildRostersDecisionPlayer(input) {', 'async function openRostersDecisionComparison(')
     // Test the actual private renderers without expanding the production API.
-    + presentation.replace('overviewSections: OVERVIEW', 'overviewSections: OVERVIEW, startSitStatGroups, metricRow, statSections, measureStatPlots, sparkline, shortName, projectionMatchup, projectionState, timelineOption, sizeTrajectory, playerHero, radarRadius, performanceRadar, comparisonPalettes, spectrumStats, hudDial, ring, radarValue, comparisonName, comparisonMarkup, scoringLabelsFor, scoringLabelMarkup, directedDifference'), context);
+    + presentation.replace('overviewSections: OVERVIEW', 'overviewSections: OVERVIEW, startSitStatGroups, metricRow, statSections, measureStatPlots, sparkline, shortName, projectionMatchup, projectionState, timelineOption, sizeTrajectory, playerHero, radarRadius, performanceRadar, comparisonPalettes, parseCssStops, spectrumStats, hudDial, ring, radarValue, comparisonName, comparisonMarkup, scoringLabelsFor, scoringLabelMarkup, directedDifference'), context);
   return context;
 }
 
@@ -673,10 +674,12 @@ test('Start/Sit selects positional palettes by pair and uses the same colors for
     if (positions[0] === 'QB') {
       const offsets = chart.series.map(series => Array.from(series.lineStyle.color.args[4], stop => stop.offset));
       assert.deepEqual(Array.from(offsets), [[0, .305, .611, .865], [0, .103, .498, .826]]);
-      assert.match(markup, /linear-gradient\(90deg,#5985FE 0%,#7866FF 10.3%,#D747FF 49.8%,#FF0AA5 82.6%\)/);
+      assert.match(markup, /data-ss-positional="QB"/);
+      assert.match(theme, /--ss-b-stops: #5985FE 0%, #7866FF 10.3%, #D747FF 49.8%, #FF0AA5 82.6%;/);
     } else {
       assert.equal(selected[0], comparisonPalettes(players, false)[1]);
-      assert.match(markup, /linear-gradient\(331deg,rgba\(115,244,255,.72\) 0%,rgba\(91,127,255,.72\) 52%,rgba\(219,109,255,.82\) 100%\)/);
+      assert.match(markup, /data-ss-positional="TE"/);
+      assert.match(theme, /data-ss-positional="TE"[^]*?--ss-a-stops: var\(--ss-cyan-violet-stops\);/);
     }
     palettes[positions[0]].forEach((colors, side) => {
       assert.deepEqual(Array.from(chart.series[side].lineStyle.color.args[4], stop => stop.color), colors);
@@ -686,6 +689,24 @@ test('Start/Sit selects positional palettes by pair and uses the same colors for
       }
     });
   }
+});
+
+test('editable Start/Sit CSS stops support RGB commas and reject partial or unordered edits', () => {
+  const context = harness();
+  context.CSS = { supports: (_, color) => color.startsWith('#') || color.startsWith('rgba(') };
+  const { parseCssStops, timelineOption } = context.window.RostersStartSit;
+  const fallback = [];
+  const stops = parseCssStops('rgba(18, 24, 100, .6) 0%, #FF6000 55%, #D080FF 100%', fallback);
+  assert.deepEqual(Array.from(stops, ({ color, offset }) => [color, offset]),
+    [['rgba(18, 24, 100, .6)', 0], ['#FF6000', .55], ['#D080FF', 1]]);
+  for (const value of ['#FFF 100%, #000 0%', '#FFF 0%,', '#FFF 0%, bad 100%', '#FFF 0%, #000 110%']) {
+    assert.equal(parseCssStops(value, fallback), fallback);
+  }
+  const players = ['one', 'two'].map(id => context.buildRostersDecisionPlayer({ id, pos: 'RB' }));
+  const echarts = { graphic: { LinearGradient: class { constructor(...args) { this.args = args; } } } };
+  const chart = timelineOption(players, 'weekly', echarts, 320, undefined, [stops, stops]);
+  assert.equal(chart.series[0].lineStyle.color.args[4], stops);
+  assert.match(theme, /\[data-ss-positional\] \.ss-radar-rank \{ filter: none; \}/);
 });
 
 test('Start/Sit consistency fill reveals only the active gradient stops and strengthens the fourth', () => {

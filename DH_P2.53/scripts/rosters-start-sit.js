@@ -18,7 +18,7 @@
     { main: '#18ebdc', light: '#b7fff5', mid: '#00c6ef', deep: '#1264ff', muted: '#779ea8', rgb: '24,235,220',
       stops: ['#1264FF', '#118FFF', '#00C6EF', '#19EDDD'] },
     { main: '#b69aff', light: '#e6c4ff', mid: '#5b7fff', deep: '#db6dff', muted: '#9d99bb', rgb: '182,154,255',
-      stops: ['rgba(115,244,255,.72)', 'rgba(91,127,255,.72)', 'rgba(219,109,255,.82)'], offsets: [0, .52, 1], angle: 331, reverseAngle: 151 },
+      stops: ['rgba(115,244,255,.72)', 'rgba(91,127,255,.72)', 'rgba(219,109,255,.82)'], offsets: [0, .52, 1] },
   ];
   // Match the visible portion of DataHub Compare's weekly QB FPTS gradients.
   // Use its FPTS threshold spacing through the calibrated upper bound of 29.369.
@@ -41,19 +41,15 @@
     const [first, second] = pair.map(player => player.basePos || player.pos);
     return (isStartSit && first === second && START_SIT_PALETTES[first]) || COMPARISON_PALETTES;
   }
-  // Feed the same side colors to CSS (including dynamically inserted stat rows)
-  // and the SVG/canvas charts. The default DM theme retains its authored angles.
-  function positionalStyle(palettes) {
+  // Select the CSS palette for this pair. The existing position-specific
+  // accents still color the player names, scores and radar labels.
+  function positionalStyle(palettes, position) {
     if (palettes === COMPARISON_PALETTES) return '';
-    const properties = palettes.map((palette, side) => {
-      const { main, rgb, angle = 90, reverseAngle = angle } = palette;
-      const stops = comparisonGradientStops(palette);
+    const properties = palettes.map(({ stops, main, rgb }, side) => {
       const prefix = side === 0 ? '--ss-a' : '--ss-b';
-      const gradient = (degrees, stops) => `linear-gradient(${degrees}deg,${stops.map(({ color, offset }) => `${color} ${Number((100 * offset).toFixed(2))}%`).join(',')})`;
-      const reverse = stops.slice().reverse().map(({ color, offset }) => ({ color, offset: 1 - offset }));
-      return `${prefix}:${main};${prefix}-bright:color-mix(in srgb,${main},white 50%);${prefix}-mid:${stops[1].color};${prefix}-deep:${stops.at(-1).color};${prefix}-rgb:${rgb};${prefix}-spectrum:${gradient(angle, stops)};${prefix}-reverse:${gradient(reverseAngle, reverse)}`;
+      return `${prefix}:${main};${prefix}-bright:color-mix(in srgb,${main},white 50%);${prefix}-mid:${stops[1]};${prefix}-deep:${stops.at(-1)};${prefix}-rgb:${rgb}`;
     });
-    return ` data-ss-positional style="${properties.join(';')}"`;
+    return ` data-ss-positional="${position}" style="${properties.join(';')}"`;
   }
   // Match the current Game Logs Performance axes and positional rank ceilings.
   // These are data definitions only; Start/Sit draws its own SVG presentation.
@@ -288,7 +284,7 @@
     const { mount, players, season, onClose } = model;
     const pair = players.slice(0, 2);
     mount.setAttribute('aria-busy', 'true');
-    mount.innerHTML = `<div class="ss-dashboard ss-loading-dashboard" data-ss-theme="dm"${positionalStyle(comparisonPalettes(pair, model.isStartSit))}><header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">START / SIT · PLAYER INTELLIGENCE</span><h1>Head to head<span class="ss-season-pill">${escape(season)}</span></h1></div></div><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-loading-close aria-label="Back to players" title="Back to players">${icon('close')}</button></header>
+    mount.innerHTML = `<div class="ss-dashboard ss-loading-dashboard" data-ss-theme="dm"${positionalStyle(comparisonPalettes(pair, model.isStartSit), pair[0]?.basePos || pair[0]?.pos)}><header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">START / SIT · PLAYER INTELLIGENCE</span><h1>Head to head<span class="ss-season-pill">${escape(season)}</span></h1></div></div><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-loading-close aria-label="Back to players" title="Back to players">${icon('close')}</button></header>
       <div class="ss-dashboard-scroll ss-loading-stage"><div class="ss-loading-orbit" aria-hidden="true">${icon('layers')}</div><div class="ss-loading-copy" role="status" aria-live="polite"><span class="ss-eyebrow">YOUR COMPARISON IS TAKING SHAPE</span><h2>Bringing both players into focus.</h2><p>Preparing season stats, scoring history and matchup context.</p></div>
       <div class="ss-loading-pair">${pair.map((player, side) => `<article class="ss-loading-player ss-side-${side}">${logo(player.team)}<span>${escape(player.pos || player.basePos)}</span><strong>${escape(player.name || player.label)}</strong><div class="ss-loading-lines" aria-hidden="true"><i></i><i></i></div></article>`).join('')}<span class="ss-loading-versus" aria-hidden="true">VS</span></div>
       <div class="ss-loading-sections" aria-hidden="true">${[['chart', 'Scoring history'], ['layers', 'Season production'], ['shield', 'Matchup context']].map(([symbol, label]) => `<div>${icon(symbol)}<span>${label}</span><i></i></div>`).join('')}</div><span class="ss-loading-footnote">League scoring · ${escape(season)} season</span></div></div>`;
@@ -604,11 +600,33 @@
   function comparisonGradientStops(palette) {
     return palette.stops.map((color, index) => ({ offset: palette.offsets?.[index] ?? index / (palette.stops.length - 1), color }));
   }
-  function gradientRgba(color, opacity) {
-    const rgba = color.match(/^rgba?\(([^)]+)\)/i)?.[1].split(',').map(Number);
-    if (rgba) return `rgba(${rgba.slice(0, 3).join(',')},${opacity * (rgba[3] ?? 1)})`;
-    const value = Number.parseInt(color.slice(1), 16);
-    return `rgba(${(value >> 16) & 255},${(value >> 8) & 255},${value & 255},${opacity})`;
+  // The native CSS stat bars take a full gradient. Canvas and SVG take
+  // stop lists, so split only the commas outside functions such as rgba().
+  function parseCssStops(value, fallback) {
+    const parts = [''];
+    let depth = 0;
+    for (const char of value) {
+      if (char === '(') depth += 1;
+      if (char === ')') depth -= 1;
+      if (char === ',' && depth === 0) parts.push('');
+      else parts[parts.length - 1] += char;
+    }
+    if (depth !== 0 || parts.length < 2) return fallback;
+    const stops = [];
+    for (const part of parts) {
+      const match = part.trim().match(/^(.+?)\s+(\d*\.?\d+)%$/s);
+      if (!match || !CSS.supports('color', match[1])) return fallback;
+      const offset = Number(match[2]) / 100;
+      if (offset > 1 || offset < (stops.at(-1)?.offset ?? 0)) return fallback;
+      stops.push({ color: match[1], offset });
+    }
+    return stops;
+  }
+
+  function gradientRgba(color, opacity, parseColor) {
+    const rgba = parseColor?.(color);
+    if (rgba) return `rgba(${rgba.slice(0, 3).join(',')},${opacity * rgba[3]})`;
+    return `color-mix(in srgb, ${color} ${opacity * 100}%, transparent)`;
   }
   // Match Game Logs' Performance value precision without changing the season
   // snapshot or the league-scored FPTS/PPG values supplied by app.js.
@@ -752,7 +770,7 @@
     const selectedOptions = side => model.players.map(player => `<option value="${escape(player.id)}"${player.id === pair[side].id ? ' selected' : ''}>${escape(player.name)} · ${escape(player.pos)}</option>`).join('');
     const scoringViewport = model.isStartSit ? '' : ' tabindex="0" role="region" aria-label="Scoring Comparison; scroll horizontally for more weeks"';
     const rankGuide = model.isStartSit ? '' : '<span>Bar length = positional rank · longer is stronger</span>';
-    return `<div class="ss-dashboard" data-ss-theme="dm"${model.isStartSit ? ' data-ss-start-sit' : ''}${positionalStyle(palettes)}><header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">START / SIT · COMPARISON</span><h1>Head to head<span class="ss-season-pill">${escape(model.season)}</span></h1></div></div><div class="ss-dashboard-actions"><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-close aria-label="Close player comparison">${icon('close')}</button></div></header>
+    return `<div class="ss-dashboard" data-ss-theme="dm"${model.isStartSit ? ' data-ss-start-sit' : ''}${positionalStyle(palettes, pair[0].basePos || pair[0].pos)}><header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">START / SIT · COMPARISON</span><h1>Head to head<span class="ss-season-pill">${escape(model.season)}</span></h1></div></div><div class="ss-dashboard-actions"><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-close aria-label="Close player comparison">${icon('close')}</button></div></header>
       <div class="ss-dashboard-scroll"><div class="ss-comparison-pickers"><label class="ss-side-0"><span>A</span><select aria-label="First comparison player" data-ss-pick="0">${selectedOptions(0)}</select>${icon('down')}</label><button class="ss-swap ss-icon-button" type="button" data-ss-swap aria-label="Swap compared players">${icon('swap')}</button><label class="ss-side-1"><span>B</span><select aria-label="Second comparison player" data-ss-pick="1">${selectedOptions(1)}</select>${icon('down')}</label></div>
       <div class="ss-hero"><div class="ss-hero-orbit" aria-hidden="true"></div>${pair.map((player, side) => playerHero(player, side, model.week)).join('')}<span class="ss-hero-vs" aria-hidden="true">VS</span></div>
       <div class="ss-projection-insight">${icon('pulse')}<span>${number(pair[0].projection) !== null && number(pair[1].projection) !== null ? Math.abs(pair[0].projection - pair[1].projection) < .05 ? 'Level projections for this week' : `<b class="ss-side-${pair[0].projection > pair[1].projection ? 0 : 1}">${escape(comparisonName(pair[pair[0].projection > pair[1].projection ? 0 : 1]))}</b> projects <strong>${fmt(Math.abs(pair[0].projection - pair[1].projection))}</strong> points higher` : 'Compare season production while projections are unavailable'}</span><span class="ss-micro-label">WK ${model.week || '—'} OUTLOOK</span></div>
@@ -877,7 +895,7 @@
     });
     if (isStartSit) staggerScoringLabels(overlay, nodes);
   }
-  function timelineOption(players, mode, echarts, fitWidth = null, palettes = COMPARISON_PALETTES) {
+  function timelineOption(players, mode, echarts, fitWidth = null, palettes = COMPARISON_PALETTES, lineStops = palettes.map(comparisonGradientStops)) {
     const data = trajectoryPlot(players, mode);
     const grid = fitWidth === null ? { top: 24, ...TIMELINE_GUTTERS, bottom: 33 } : { top: 24, ...START_SIT_TIMELINE_INSETS };
     const weekSpacing = (fitWidth - grid.left - grid.right) / Math.max(1, data.weeks.length - 1);
@@ -914,12 +932,12 @@
         }));
         // DM keeps its smooth vertical spectrum and two distinct marker shapes.
         return { name: player.name, type: 'line', data: points, connectNulls: true, smooth: .38, smoothMonotone: 'x', showSymbol: true, showAllSymbol: true, symbol: side === 0 ? 'circle' : 'diamond', symbolSize: 5.5, clip: true,
-          lineStyle: { width: 2, cap: 'round', join: 'round', opacity: hasGames ? 1 : 0, color: new echarts.graphic.LinearGradient(0, 1, 0, 0, comparisonGradientStops(p)), shadowColor: `rgba(${p.rgb},0.28)`, shadowBlur: 8 },
+          lineStyle: { width: 2, cap: 'round', join: 'round', opacity: hasGames ? 1 : 0, color: new echarts.graphic.LinearGradient(0, 1, 0, 0, lineStops[side]), shadowColor: `rgba(${p.rgb},0.28)`, shadowBlur: 8 },
           itemStyle: { color: p.main, borderColor: '#101626', borderWidth: 1.4 },
           // CSS-styled DOM labels render above the canvas in renderScoringLabels.
           label: { show: false },
           areaStyle: { origin: 'auto', opacity: hasGames ? 1 : 0, color: new echarts.graphic.LinearGradient(0, 0, .2, 1,
-            comparisonGradientStops(p).map(stop => ({ offset: 1 - stop.offset, color: gradientRgba(stop.color, .26 * stop.offset) })).reverse()) },
+            lineStops[side].map(stop => ({ offset: 1 - stop.offset, color: gradientRgba(stop.color, .26 * stop.offset, echarts.color?.parse) })).reverse()) },
           emphasis: { disabled: true }, animation: false, z: 3 - side };
       }),
     };
@@ -934,6 +952,7 @@
       // disposal before the surrounding modal markup is replaced.
       mounted.chart?.getDom().querySelector('.ss-score-labels')?.remove();
       mounted.observer?.disconnect(); mounted.statsObserver?.disconnect(); mounted.chart?.dispose();
+      if (mounted.gradientTimer) clearInterval(mounted.gradientTimer);
       mounted.mount.removeAttribute('aria-busy');
       if (mounted.keyHandler) mounted.mount.removeEventListener('keydown', mounted.keyHandler);
       mounted = null;
@@ -973,6 +992,9 @@
         paint(`[data-ss-pick="${side}"]`);
       }));
       const chartNode = model.mount.querySelector('.ss-timeline-chart');
+      const palettes = comparisonPalettes(pair, model.isStartSit);
+      const defaultStops = palettes.map(comparisonGradientStops);
+      const lineStops = defaultStops.slice();
       // The mode toggle, resize observer and font refresh use the same
       // width calculation so Start/Sit stays fitted across every redraw.
       const refreshChart = () => {
@@ -981,8 +1003,36 @@
         if (!model.isStartSit) sizeTrajectory(chartNode, pair, chartMode);
         chart.resize();
         const fitWidth = model.isStartSit ? chart.getWidth() : null;
-        chart.setOption(timelineOption(pair, chartMode, window.echarts, fitWidth, comparisonPalettes(pair, model.isStartSit)), true);
+        chart.setOption(timelineOption(pair, chartMode, window.echarts, fitWidth, palettes, lineStops), true);
         renderScoringLabels(chart, pair, chartMode, model.isStartSit);
+      };
+      const dashboard = model.mount.querySelector('.ss-dashboard');
+      const gradientValues = new Map();
+      const syncGradients = () => {
+        const style = getComputedStyle(dashboard);
+        let lineChanged = false;
+        for (const [side, prefix] of ['--ss-a', '--ss-b'].entries()) {
+          for (const surface of ['line', 'rail']) {
+            const property = `${prefix}-${surface}-stops`;
+            const value = style.getPropertyValue(property);
+            if (gradientValues.get(property) === value) continue;
+            gradientValues.set(property, value);
+            const stops = parseCssStops(value, defaultStops[side]);
+            if (surface === 'line') {
+              lineStops[side] = stops;
+              lineChanged = true;
+            } else {
+              const gradient = dashboard.querySelector(`#ss-spectrum-${side}-fill`);
+              gradient.replaceChildren(...stops.map(({ offset, color }) => {
+                const stop = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+                stop.setAttribute('offset', offset);
+                stop.setAttribute('stop-color', color);
+                return stop;
+              }));
+            }
+          }
+        }
+        if (lineChanged) refreshChart();
       };
       model.mount.querySelectorAll('[data-ss-chart]').forEach(button => button.addEventListener('click', () => {
         chartMode = button.dataset.ssChart;
@@ -1038,6 +1088,12 @@
       const scroller = model.mount.querySelector('.ss-dashboard-scroll');
       mounted = { chart: null, observer: null, statsObserver, keyHandler, mount: model.mount,
         getView: () => ({ ids, chartMode, statPosition, activeStatGroupId, scroll: scroller?.scrollTop || 0 }) };
+      if (model.isStartSit) {
+        syncGradients();
+        // DevTools rules can change computed styles without a DOM mutation.
+        // Read them while Start/Sit is open and redraw only on a change.
+        mounted.gradientTimer = setInterval(syncGradients, 250);
+      }
       statsObserver.observe(model.mount.querySelector('.ss-start-sit-stats, .ss-stat-grid'));
       measureStatPlots(model.mount);
       document.fonts?.ready.then(() => { if (sequence === token) measureStatPlots(model.mount); });

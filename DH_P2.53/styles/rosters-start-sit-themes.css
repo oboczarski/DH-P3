@@ -604,18 +604,56 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-side-1 .ss-stat-
 body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-section-players > .ss-side-0::after { background: var(--ss-player-spectrum-reverse); }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-section-players > .ss-side-1::after { background: var(--ss-player-spectrum); }
 
-/* Only QB/QB and TE/TE in Start/Sit supply positional gradients. The root
-   variables also reach new stat groups and the chart's HTML score labels. */
-body[data-page="rosters"] .ss-dashboard[data-ss-positional] .ss-side-0 {
-  --ss-player-spectrum: var(--ss-a-spectrum);
-  --ss-player-spectrum-reverse: var(--ss-a-reverse);
+/* Start/Sit gradient controls. A is the left side and B is the right side.
+   Edit the base stops to tune all three surfaces together, or override
+   line-stops, rail-stops or stat-fill on .ss-dashboard for a single surface.
+   Line and rail lists use one percentage per color in ascending order. */
+body[data-page="rosters"] .ss-dashboard:is([data-ss-start-sit],[data-ss-positional]) {
+  --ss-cyan-violet-stops: rgba(115,244,255,.72) 0%, rgba(91,127,255,.72) 52%, rgba(219,109,255,.82) 100%;
+  --ss-a-stops: #1264FF 0%, #118FFF 33.333%, #00C6EF 66.667%, #19EDDD 100%;
+  --ss-b-stops: var(--ss-cyan-violet-stops);
+  --ss-a-angle: 90deg;
+  --ss-b-angle: 331deg;
+  --ss-a-stat-angle: 270deg;
+  --ss-a-line-stops: var(--ss-a-stops);
+  --ss-b-line-stops: var(--ss-b-stops);
+  --ss-a-rail-stops: var(--ss-a-stops);
+  --ss-b-rail-stops: var(--ss-b-stops);
+  --ss-a-stat-fill: linear-gradient(var(--ss-a-stat-angle), var(--ss-a-stops));
+  --ss-b-stat-fill: linear-gradient(var(--ss-b-angle), var(--ss-b-stops));
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-positional] .ss-side-1 {
-  --ss-player: var(--ss-b);
-  --ss-player-spectrum: var(--ss-b-spectrum);
-  --ss-player-spectrum-reverse: var(--ss-b-reverse);
+
+/* Use the DataHub scoring color spacing for QB and Gibbs's blue-violet
+   spectrum for TE A. Other comparisons use the base stops above. */
+body[data-page="rosters"] .ss-dashboard[data-ss-positional="QB"] {
+  --ss-a-stops: #FFA947 0%, #FF916B 30.5%, #FF666B 61.1%, #F94095 86.5%;
+  --ss-b-stops: #5985FE 0%, #7866FF 10.3%, #D747FF 49.8%, #FF0AA5 82.6%;
+  --ss-b-angle: 90deg;
 }
+body[data-page="rosters"] .ss-dashboard[data-ss-positional="TE"] {
+  --ss-a-stops: var(--ss-cyan-violet-stops);
+  --ss-b-stops: #FF666B 0%, #FF94C2 33.333%, #AD3EAC 66.667%, #8838FF 100%;
+  --ss-a-angle: 331deg;
+  --ss-a-stat-angle: 331deg;
+  --ss-b-angle: 90deg;
+}
+body[data-page="rosters"] .ss-dashboard:is([data-ss-start-sit],[data-ss-positional]) .ss-side-0 {
+  --ss-player-spectrum: linear-gradient(var(--ss-a-angle), var(--ss-a-stops));
+  --ss-player-spectrum-reverse: linear-gradient(var(--ss-a-stat-angle), var(--ss-a-stops));
+  --ss-player-line-spectrum: linear-gradient(var(--ss-a-angle), var(--ss-a-line-stops));
+  --ss-player-stat-fill: var(--ss-a-stat-fill);
+}
+body[data-page="rosters"] .ss-dashboard:is([data-ss-start-sit],[data-ss-positional]) .ss-side-1 {
+  --ss-player-spectrum: linear-gradient(var(--ss-b-angle), var(--ss-b-stops));
+  --ss-player-line-spectrum: linear-gradient(var(--ss-b-angle), var(--ss-b-line-stops));
+  --ss-player-stat-fill: var(--ss-b-stat-fill);
+}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-chart-legend i { background: var(--ss-player-line-spectrum); }
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] :is(.ss-side-0,.ss-side-1) .ss-stat-fill { background: var(--ss-player-stat-fill); }
+body[data-page="rosters"] .ss-dashboard[data-ss-positional] .ss-side-1 { --ss-player: var(--ss-b); }
 body[data-page="rosters"] .ss-dashboard[data-ss-positional] .ss-side-1 .ss-stat-fill { filter: none; }
+/* Use the assigned palette colors on same-position QB/TE radar rank text. */
+body[data-page="rosters"] .ss-dashboard[data-ss-positional] .ss-radar-rank { filter: none; }
 
 /* The Start/Sit HUD keeps its layered arc, echo and glow together as the
    positional gradient fills. Lighten the center numerals for deep violet. */
