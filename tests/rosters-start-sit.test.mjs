@@ -74,6 +74,7 @@ test('Start/Sit starts at positional production, keeps Fantasy above the switche
       const ids = markup => [...markup.matchAll(/id="ss-section-([^"]+)"/g)].map(([, id]) => id);
       const initial = comparisonMarkup(model, players, 'weekly', groups);
       assert.deepEqual(ids(initial), ['fantasy', groups[0].id, 'radar']);
+      assert.match(initial, /ss-radar-note[^]*?<\/section>\s*<section class="ss-panel ss-production"/);
       for (const group of groups) {
         const markup = comparisonMarkup(model, players, 'weekly', groups, group);
         assert.ok(markup.indexOf('id="ss-section-fantasy"') < markup.indexOf('id="ss-positional-heading"'));
@@ -97,6 +98,7 @@ test('Start/Sit starts at positional production, keeps Fantasy above the switche
     assert.match(regular, /class="ss-chapters"/);
     assert.match(regular, /Bar length = positional rank/);
     assert.match(regular, /scroll horizontally for more weeks/);
+    assert.ok(regular.indexOf('Yards by phase') < regular.indexOf('id="ss-section-radar"'));
     assert.doesNotMatch(regular, /ss-stat-switcher|rosters-start-sit-stats\.svg/);
   }
 });
@@ -539,6 +541,7 @@ test('radar overlays both players with stacked values, smaller ordinal ranks and
   const firstRank = performanceRadar([rb, second], true);
   assert.match(firstRank, /<polygon points="180\.00,66\.00[^"]+" class="ss-radar-grid-ring" data-outer="true"/);
   assert.match(firstRank, /RB rank 1<\/title><circle cx="180" cy="66"/);
+  assert.match(firstRank, /<text x="180" y="26" text-anchor="middle" class="ss-radar-axis">FPTS<\/text>/);
   assert.deepEqual(Array.from(firstRank.matchAll(/ss-radar-grid-ring"[^>]* data-layer="(\d)"/g), match => match[1]), ['0', '1', '2', '3', '4']);
   assert.doesNotMatch(same, /ss-radar-grid-ring"[^>]* data-layer=/);
   assert.notEqual(same.match(/id="ss-radar-0-line"[^]*?<\/linearGradient>/)[0], same.match(/id="ss-radar-1-line"[^]*?<\/linearGradient>/)[0]);
@@ -708,7 +711,7 @@ test('editable Start/Sit CSS stops support RGB commas and reject partial or unor
   const echarts = { graphic: { LinearGradient: class { constructor(...args) { this.args = args; } } } };
   const chart = timelineOption(players, 'weekly', echarts, 320, undefined, [stops, stops]);
   assert.equal(chart.series[0].lineStyle.color.args[4], stops);
-  assert.match(theme, /\[data-ss-positional\] \.ss-radar-rank \{ filter: none; \}/);
+  assert.match(theme, /\[data-ss-positional\] \.ss-radar-rank\s*\{\s*filter:\s*none;\s*\}/);
 });
 
 test('Start/Sit consistency fill reveals only the active gradient stops and strengthens the fourth', () => {
@@ -777,6 +780,8 @@ test('Start/Sit scoring uses a hollow circle, a fine dashed diamond line and ver
     assert.equal(series[1].symbol, 'diamond');
     assert.equal(series[1].symbolSize, series[0].symbolSize + 1);
     assert.equal(series[0].lineStyle.type, 'solid');
+    assert.equal(series[0].lineStyle.width, 2.5);
+    assert.equal(series[1].lineStyle.width, 2.8);
     assert.deepEqual(Array.from(series[1].lineStyle.type), [1, 1]);
     assert.equal(series[1].lineStyle.cap, 'butt');
     assert.equal(series[0].data[1].symbolSize, 0);

@@ -679,8 +679,11 @@
       const outer = index === (isStartSit ? 0 : 4);
       return `<polygon points="${points}" class="ss-radar-grid-ring"${outer ? ' data-outer="true"' : ''}${isStartSit ? ` data-layer="${index}"` : ''}/>`;
     }).join('');
+    // Give the axis text a little more room without changing the plot radius,
+    // viewBox, or the size of the three lines in each group.
+    const axisLabels = config.stats.map((_, index) => at(index, radius + (isStartSit ? 35 : 31)));
     const axes = config.stats.map((key, index) => {
-      const edge = at(index, radius), label = at(index, radius + 31);
+      const edge = at(index, radius), label = axisLabels[index];
       const name = key === 'imp' ? 'IMP<tspan class="ss-radar-axis-note">(TD+1D)</tspan>' : escape(config.labels[index]);
       const metrics = players.map(player => player.metrics[key]);
       const worseValue = valueWinner(key, metrics);
@@ -703,14 +706,19 @@
       const markers = points.map((point, index) => !point ? '' : `<g><title>${escape(player.name)} · ${escape(config.labels[index])}: ${escape(radarValue(config.stats[index], player.metrics[config.stats[index]]?.value))} · ${escape(player.pos)} rank ${qualifiedRank(player.metrics[config.stats[index]])}</title>${side === 0 ? `<circle cx="${point[0]}" cy="${point[1]}" r="2.6"/>` : `<path d="M${point[0]},${point[1] - 3.4}l3.4 3.4-3.4 3.4-3.4-3.4Z"/>`}</g>`).join('');
       return { markup: `<g class="ss-radar-dataset ss-side-${side}"><g class="ss-radar-shape">${area}${line}</g><g class="ss-radar-markers">${markers}</g></g>`, points };
     });
-    // Reserve the three-line axis groups before placing point labels. Dense
-    // low-rank profiles can crowd the center: search nearby
-    // radial/tangent slots, retaining every label and its player identity.
-    const reserved = config.stats.map((key, index) => {
-      const label = at(index, radius + 31);
-      const width = Math.max(key === 'imp' ? 52 : config.labels[index].length * 6,
-        ...players.map(player => radarValue(key, player.metrics[key]?.value).length * 5.5)) + 4;
-      return { x: label[0] - width / 2, y: label[1] - 18, width, height: 45 };
+    // Start/Sit reserves each rendered line separately, freeing the space
+    // beside short values that a full three-line rectangle would block.
+    const reserved = config.stats.flatMap((key, index) => {
+      const [x, y] = axisLabels[index];
+      const headingWidth = key === 'imp' ? 52 : config.labels[index].length * 6;
+      const valueWidths = players.map(player => radarValue(key, player.metrics[key]?.value).length * 5.5);
+      if (!isStartSit) {
+        const width = Math.max(headingWidth, ...valueWidths) + 4;
+        return [{ x: x - width / 2, y: y - 18, width, height: 45 }];
+      }
+      return [headingWidth, ...valueWidths].map((width, line) => ({
+        x: x - width / 2 - 1, y: y + [-16, -3, 10][line], width: width + 2, height: 14,
+      }));
     });
     const labels = config.stats.flatMap((key, index) => {
       const metrics = players.map(player => player.metrics[key]), winner = rankWinner(metrics);
@@ -731,26 +739,32 @@
         occupied.push({ x: x - 4.5, y: y - 4.5, width: 9, height: 9 });
       });
     }
-    const intersects = (a, b) => a.x < b.x + b.width + 2 && a.x + a.width + 2 > b.x
-      && a.y < b.y + b.height + 2 && a.y + a.height + 2 > b.y;
+    const gap = isStartSit ? 1.5 : 2;
+    const intersects = (a, b) => a.x < b.x + b.width + gap && a.x + a.width + gap > b.x
+      && a.y < b.y + b.height + gap && a.y + a.height + gap > b.y;
+    const radialShifts = [0, 9, -9, 18, -18, 27, -27, 36, -36, 45, -45, 54, -54, 63, -63, 72, -72, 81, -81, 90, -90];
+    if (isStartSit) radialShifts.push(3, -3, 6, -6, 12, -12, 15, -15, 21, -21);
+    const tangents = [0, -8, 8, -16, 16, -24, 24, -32, 32];
+    if (isStartSit) tangents.push(-4, 4, -12, 12);
     labels.sort((a, b) => b.distance - a.distance || a.index - b.index || a.side - b.side).forEach(item => {
       const angle = -Math.PI / 2 + item.index * Math.PI * 2 / count;
       const width = String(item.rank).length * 5 + 8, height = 13.5;
       const sin = Math.sin(angle), cos = Math.cos(angle);
-      // Prefer DataHub's angle-dependent outward offset. Only move off that
-      // anchor to clear the other trace, another rank or the axis copy.
-      const outward = sin < -.3 ? 8 : sin > .3 && Math.abs(cos) > .3 ? 13 : 15;
-      const anchor = isStartSit ? Math.max(44, item.distance + outward) : item.distance + 9;
+      // Start from a close, aligned slot and prefer sliding along the spoke
+      // before moving sideways to clear a marker or another label.
+      const outward = sin < -.3 ? 7 : sin > .3 && Math.abs(cos) > .3 ? 11 : 12;
+      const anchor = isStartSit ? Math.max(32, item.distance + outward) : item.distance + 9;
       const target = isStartSit ? at(item.index, anchor) : item.point;
       const maxRadius = isStartSit ? radius + 23 : 104;
       const candidates = [];
-      for (const radialShift of [0, 9, -9, 18, -18, 27, -27, 36, -36, 45, -45, 54, -54, 63, -63, 72, -72, 81, -81, 90, -90]) {
+      for (const radialShift of radialShifts) {
         const distance = Math.max(23, Math.min(maxRadius, anchor + radialShift));
-        for (const tangent of [0, -8, 8, -16, 16, -24, 24, -32, 32]) {
+        for (const tangent of tangents) {
           const point = at(item.index, distance);
           const xy = [point[0] - sin * tangent, point[1] + cos * tangent];
           const box = { x: xy[0] - width / 2, y: xy[1] - height / 2, width, height };
-          candidates.push({ xy, box, cost: Math.hypot(xy[0] - target[0], xy[1] - target[1]) });
+          const sidewaysCost = isStartSit ? Math.abs(tangent) : 0;
+          candidates.push({ xy, box, cost: Math.hypot(xy[0] - target[0], xy[1] - target[1]) + sidewaysCost });
         }
       }
       candidates.sort((a, b) => a.cost - b.cost);
@@ -812,16 +826,19 @@
       : `<nav class="ss-chapters" aria-label="Stat sections">${sections.map(section => `<button type="button" data-ss-section="${section.id}">${escape(section.label.toLowerCase())}</button>`).join('')}<button type="button" data-ss-section="radar">${icon('target')} Radar</button></nav><div class="ss-stat-grid">${statSections(pair, sections)}</div>`;
     const selectedOptions = side => model.players.map(player => `<option value="${escape(player.id)}"${player.id === pair[side].id ? ' selected' : ''}>${escape(player.name)} · ${escape(player.pos)}</option>`).join('');
     const scoringViewport = model.isStartSit ? '' : ' tabindex="0" role="region" aria-label="Scoring Comparison; scroll horizontally for more weeks"';
+    // Start/Sit groups season production after the performance radar.
+    const productionPanel = production(pair);
     const rankGuide = model.isStartSit ? '' : '<span>Bar length = positional rank · longer is stronger</span>';
     return `<div class="ss-dashboard" data-ss-theme="dm"${model.isStartSit ? ' data-ss-start-sit' : ''}${positionalStyle(palettes, pair[0].basePos || pair[0].pos)}><header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">START / SIT · COMPARISON</span><h1>Head to head<span class="ss-season-pill">${escape(model.season)}</span></h1></div></div><div class="ss-dashboard-actions"><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-close aria-label="Close player comparison">${icon('close')}</button></div></header>
       <div class="ss-dashboard-scroll"><div class="ss-comparison-pickers"><label class="ss-side-0"><span>A</span><select aria-label="First comparison player" data-ss-pick="0">${selectedOptions(0)}</select>${icon('down')}</label><button class="ss-swap ss-icon-button" type="button" data-ss-swap aria-label="Swap compared players">${icon('swap')}</button><label class="ss-side-1"><span>B</span><select aria-label="Second comparison player" data-ss-pick="1">${selectedOptions(1)}</select>${icon('down')}</label></div>
       <div class="ss-hero"><div class="ss-hero-orbit" aria-hidden="true"></div>${pair.map((player, side) => playerHero(player, side, model.week)).join('')}<span class="ss-hero-vs" aria-hidden="true">VS</span></div>
       <div class="ss-projection-insight">${icon('pulse')}<span>${number(pair[0].projection) !== null && number(pair[1].projection) !== null ? Math.abs(pair[0].projection - pair[1].projection) < .05 ? 'Level projections for this week' : `<b class="ss-side-${pair[0].projection > pair[1].projection ? 0 : 1}">${escape(comparisonName(pair[pair[0].projection > pair[1].projection ? 0 : 1]))}</b> projects <strong>${fmt(Math.abs(pair[0].projection - pair[1].projection))}</strong> points higher` : 'Compare season production while projections are unavailable'}</span><span class="ss-micro-label">WK ${model.week || '—'} OUTLOOK</span></div>
       <div class="ss-analytics-grid"><section class="ss-panel ss-timeline"><header class="ss-panel-header"><div>${icon('chart')}<h3>Scoring Comparison</h3></div><div class="ss-chart-toggle" role="group" aria-label="Scoring chart view"><button type="button" data-ss-chart="weekly" aria-pressed="${chartMode === 'weekly'}">Weekly</button><button type="button" data-ss-chart="cumulative" aria-pressed="${chartMode === 'cumulative'}">Cumulative</button></div></header><div class="ss-chart-legend">${pair.map((player, side) => `<span class="ss-side-${side}"><i></i>${escape(comparisonName(player))}</span>`).join('')}<span>LEAGUE PTS</span></div><div class="ss-timeline-viewport"${scoringViewport}><div class="ss-timeline-chart" role="img" aria-label="${chartMode === 'weekly' ? 'Weekly' : 'Cumulative'} fantasy points for ${escape(pair.map(player => player.name).join(' and '))}"></div></div><div class="ss-chart-caption"><span>Recorded games only</span><span>Unplayed weeks show status</span></div>${weeklyTable(pair)}</section>
-      <section class="ss-panel ss-reliability"><header class="ss-panel-header"><div>${icon('shield')}<h3>Consistency & ceiling</h3></div><span class="ss-micro-label">PPR BASELINE</span></header><div class="ss-consistency-rings">${pair.map((player, side) => ring(player, side, rails && palettes[side], rails?.[side])).join('')}</div>${rails ? '' : '<p class="ss-panel-note">CSTY% and CL · published season values</p>'}</section>${production(pair)}</div>
+      <section class="ss-panel ss-reliability"><header class="ss-panel-header"><div>${icon('shield')}<h3>Consistency & ceiling</h3></div><span class="ss-micro-label">PPR BASELINE</span></header><div class="ss-consistency-rings">${pair.map((player, side) => ring(player, side, rails && palettes[side], rails?.[side])).join('')}</div>${rails ? '' : '<p class="ss-panel-note">CSTY% and CL · published season values</p>'}</section>${model.isStartSit ? '' : productionPanel}</div>
       ${detailHeading}<div class="ss-stat-contract"><span>${same ? `${escape(pair[0].pos)} · Game Logs season stats` : 'Mixed positions · Data Hub Overview'}</span>${rankGuide}</div>
       ${detailPanels}
       <section class="ss-panel ss-performance" id="ss-section-radar" aria-label="Performance radar"><header class="ss-panel-header"><div>${icon('target')}<h3>Performance radar</h3></div><span class="ss-micro-label">${same ? `${escape(pair[0].pos)} · HEAD TO HEAD` : 'SHARED POSITION METRICS'}</span></header><div class="ss-radar-legend">${pair.map((player, side) => `<span class="ss-side-${side}"><i>${side === 0 ? '●' : '◆'}</i>${escape(comparisonName(player))}</span>`).join('')}<small>OUTWARD = STRONGER RANK</small></div><div class="ss-radar-region">${performanceRadar(pair, model.isStartSit)}</div><p class="ss-radar-note">${same ? 'Game Logs positional metrics' : 'Shared Game Logs metrics · each position retains its rank scale'} · A values above B · dimmed labels trail the other player. Unranked metrics keep their values and leave gaps.</p></section>
+      ${model.isStartSit ? productionPanel : ''}
       <footer class="ss-data-note">${icon('target')}<p>FPTS & PPG follow your league scoring. Other season metrics, ceiling and consistency follow the published stats. Positional ranks retain Game Logs qualification. <span>— Unavailable &nbsp; · &nbsp; 0 Recorded zero &nbsp; · &nbsp; Dimmed label Trails the other player</span></p></footer></div></div>`;
   }
 
@@ -1015,11 +1032,13 @@
         const areaStops = isStartSit ? startSitAreaStops(stops, echarts.color?.parse)
           : stops.map(stop => ({ offset: 1 - stop.offset, color: gradientRgba(stop.color, .26 * stop.offset, echarts.color?.parse) })).reverse();
         const dashed = isStartSit && side === 1;
+        // A slightly wider dashed stroke balances the solid Start/Sit line.
+        const strokeWidth = isStartSit ? (dashed ? 2.8 : 2.5) : 2;
         return { name: player.name, type: 'line', data: points, connectNulls: true, smooth: .38, smoothMonotone: 'x', showSymbol: true, showAllSymbol: true,
           symbol: side === 0 ? isStartSit ? 'emptyCircle' : 'circle' : 'diamond',
           symbolSize: isStartSit ? (fitWidth < 620 ? 6 : 7) + side : 5.5,
           clip: !isStartSit,
-          lineStyle: { width: 2, cap: dashed ? 'butt' : 'round', join: 'round', opacity: hasGames ? 1 : 0,
+          lineStyle: { width: strokeWidth, cap: dashed ? 'butt' : 'round', join: 'round', opacity: hasGames ? 1 : 0,
             type: dashed ? [1, 1] : 'solid',
             color: new echarts.graphic.LinearGradient(0, 1, 0, 0, stops), shadowColor: `rgba(${p.rgb},0.28)`, shadowBlur: 8 },
           itemStyle: { color: p.main, ...(isStartSit ? {} : { borderColor: '#101626', borderWidth: 1.4 }) },

@@ -345,6 +345,11 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-radar-spoke {
   vector-effect: non-scaling-stroke;
 }
 
+/* Start/Sit's yards panel now follows the radar outside the analytics grid. */
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-performance + .ss-production {
+  margin-top: 8px;
+}
+
 /* The phone header fits both named icon controls without pushing the title
    or close button outside 320px. Dials flex down with the available space. */
 @media (max-width: 359px) {
@@ -391,6 +396,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-radar-spoke {
   body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-timeline { grid-column: 1; grid-row: 1/3; }
   body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-reliability { grid-column: 2; grid-row: 1; min-height: 0; }
   body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-production { grid-column: 2; grid-row: 2; min-height: 0; }
+  body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-timeline { grid-row: 1; }
   body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-timeline-chart { height: 249px; }
   body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-panel-header { padding: 9px 12px 4px; }
   body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-panel-header h3 { font-size: 13px; }
