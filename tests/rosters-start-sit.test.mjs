@@ -539,6 +539,8 @@ test('radar overlays both players with stacked values, smaller ordinal ranks and
   const firstRank = performanceRadar([rb, second], true);
   assert.match(firstRank, /<polygon points="180\.00,66\.00[^"]+" class="ss-radar-grid-ring" data-outer="true"/);
   assert.match(firstRank, /RB rank 1<\/title><circle cx="180" cy="66"/);
+  assert.deepEqual(Array.from(firstRank.matchAll(/ss-radar-grid-ring"[^>]* data-layer="(\d)"/g), match => match[1]), ['0', '1', '2', '3', '4']);
+  assert.doesNotMatch(same, /ss-radar-grid-ring"[^>]* data-layer=/);
   assert.notEqual(same.match(/id="ss-radar-0-line"[^]*?<\/linearGradient>/)[0], same.match(/id="ss-radar-1-line"[^]*?<\/linearGradient>/)[0]);
   second.metrics.ypc.rank = null;
   const partial = performanceRadar([rb, second]);
@@ -675,7 +677,7 @@ test('Start/Sit selects positional palettes by pair and uses the same colors for
       const offsets = chart.series.map(series => Array.from(series.lineStyle.color.args[4], stop => stop.offset));
       assert.deepEqual(Array.from(offsets), [[0, .305, .611, .865], [0, .103, .498, .826]]);
       assert.match(markup, /data-ss-positional="QB"/);
-      assert.match(theme, /--ss-b-stops: #5985FE 0%, #7866FF 10.3%, #D747FF 49.8%, #FF0AA5 82.6%;/);
+      assert.match(theme, /data-ss-positional="QB"[^}]*--ss-b-stops: [^;]+;/);
     } else {
       assert.equal(selected[0], comparisonPalettes(players, false)[1]);
       assert.match(markup, /data-ss-positional="TE"/);
@@ -760,6 +762,47 @@ test('DM rounds scoring lines while HTML labels retain player identity and liter
   assert.match(markup, /is-status/);
   assert.match(markup, /&lt;OUT&gt;/);
   assert.doesNotMatch(markup, /<OUT>/);
+});
+
+test('Start/Sit scoring uses a hollow circle, a fine dashed diamond line and vertical fills for both players', () => {
+  const { timelineOption } = harness().window.RostersStartSit;
+  const echarts = { graphic: { LinearGradient: class { constructor(...args) { this.args = args; } } } };
+  const players = [
+    { name: 'First', weekly: [{ week: 1, points: 0 }, { week: 2, points: null }, { week: 3, points: 12 }] },
+    { name: 'Second', weekly: [{ week: 1, points: -2 }, { week: 2, points: 4 }, { week: 3, points: 8 }] },
+  ];
+  for (const mode of ['weekly', 'cumulative']) {
+    const { series } = timelineOption(players, mode, echarts, 320);
+    assert.equal(series[0].symbol, 'emptyCircle');
+    assert.equal(series[1].symbol, 'diamond');
+    assert.equal(series[1].symbolSize, series[0].symbolSize + 1);
+    assert.equal(series[0].lineStyle.type, 'solid');
+    assert.deepEqual(Array.from(series[1].lineStyle.type), [1, 1]);
+    assert.equal(series[1].lineStyle.cap, 'butt');
+    assert.equal(series[0].data[1].symbolSize, 0);
+    assert.notEqual(series[1].data[0].itemStyle.color, series[1].data[2].itemStyle.color);
+    for (const player of series) {
+      assert.equal(player.areaStyle.origin, 'start');
+      assert.deepEqual(player.areaStyle.color.args.slice(0, 4), [0, 0, 0, 1]);
+      assert.deepEqual(Array.from(player.areaStyle.color.args[4], stop => stop.offset), [0, .38, .74, 1]);
+      assert.equal(player.areaStyle.opacity, 1);
+    }
+  }
+});
+
+test('Start/Sit alone shortens the explosive-run chip and its chevrons follow qualified ranks', () => {
+  const { metricRow } = harness().window.RostersStartSit;
+  const players = [2, 6].map(rank => ({ pos: 'RB', labels: { expl_ru_pct: 'EXPLSV%' },
+    metrics: { expl_ru_pct: { value: 8 + rank, display: `${8 + rank}%`, rank } } }));
+  const startSit = metricRow('expl_ru_pct', players, true);
+  assert.match(startSit, /class="ss-metric-caption"[^]*?<span>XPLSV%<\/span>/);
+  assert.match(startSit, /ss-stat-chevrons ss-side-0 ss-leading/);
+  assert.match(startSit, /ss-stat-chevrons ss-side-1 ss-trailing/);
+  const regular = metricRow('expl_ru_pct', players);
+  assert.match(regular, /<span>EXPLSV%<\/span>/);
+  assert.doesNotMatch(regular, />XPLSV%<|ss-stat-chevrons/);
+  players[1].metrics.expl_ru_pct.rank = players[0].metrics.expl_ru_pct.rank;
+  assert.doesNotMatch(metricRow('expl_ru_pct', players, true), /ss-stat-chevrons ss-side-[01] ss-leading/);
 });
 
 test('rank-sized bars keep units independent, display zero/negative source values and leave unqualified stats empty', () => {

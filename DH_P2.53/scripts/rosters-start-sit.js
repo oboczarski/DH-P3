@@ -473,7 +473,8 @@
     const metrics = players.map(player => player.metrics[key] || { display: '—', value: null, rank: null });
     const values = metrics.map(metric => number(metric.value));
     const ranks = metrics.map(qualifiedRank);
-    const label = players[0].labels[key] || LABELS[key] || key;
+    // Only the Start/Sit stat chip uses the shorter explosive-run label.
+    const label = useTableIcons && key === 'expl_ru_pct' ? 'XPLSV%' : players[0].labels[key] || LABELS[key] || key;
     const description = DESCRIPTIONS[key] || label;
     const isNumeric = !['player_name', 'position', 'team'].includes(key);
     const winner = rankWinner(metrics);
@@ -502,8 +503,11 @@
       // and negative values remain literal labels; unranked values have no fill.
       return `<div class="ss-stat-plot ss-side-${side}${comparisonState(winner, side)}" style="--ss-bar-ratio:${ratio}" data-ss-available="${values[side] !== null}" data-ss-ranked="${rank !== null}" data-ss-rank="${rank ?? ''}">${isNumeric ? `<div class="ss-stat-rail" aria-hidden="true">${rank === null ? '' : '<i class="ss-stat-fill"></i>'}</div>` : ''}${valueMarkup(side)}</div>`;
     };
+    // Mirror DataHub's outward chevrons and use the same qualified rank
+    // decision as the bar. A tie or unavailable rank gives neither side a glow.
+    const chevrons = side => !useTableIcons ? '' : `<svg class="ss-stat-chevrons ss-side-${side}${comparisonState(winner, side)}" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="${side === 0 ? 'M7 2.5 2.5 7 7 11.5 M12.5 2.5 8 7 12.5 11.5' : 'M1.5 2.5 6 7 1.5 11.5 M7 2.5 11.5 7 7 11.5'}"/></svg>`;
     const labelMarkup = useTableIcons ? `<span class="ss-metric-caption">${statIcon('column', key)}<span>${escape(label)}</span></span>` : `<span>${escape(label)}</span>`;
-    return `<div class="ss-metric-row${!isNumeric ? ' ss-text-row' : ''}" data-ss-stat="${key}">${plotMarkup(0)}<div class="ss-metric-label"><button class="ss-metric-help" type="button" data-ss-help="${key}" aria-expanded="false" aria-controls="ss-help-${key}" aria-label="Explain ${escape(label)}" title="${escape(description)}">${labelMarkup}${diff ? `<small class="ss-difference${differenceWinner === null ? '' : ` ss-side-${differenceWinner}`}">${directedDifference(diff, differenceWinner)}</small>` : ''}</button></div>${plotMarkup(1)}<p class="ss-metric-explanation" id="ss-help-${key}" hidden>${escape(description)}</p></div>`;
+    return `<div class="ss-metric-row${!isNumeric ? ' ss-text-row' : ''}" data-ss-stat="${key}">${plotMarkup(0)}<div class="ss-metric-label">${chevrons(0)}<button class="ss-metric-help" type="button" data-ss-help="${key}" aria-expanded="false" aria-controls="ss-help-${key}" aria-label="Explain ${escape(label)}" title="${escape(description)}">${labelMarkup}${diff ? `<small class="ss-difference${differenceWinner === null ? '' : ` ss-side-${differenceWinner}`}">${directedDifference(diff, differenceWinner)}</small>` : ''}</button>${chevrons(1)}</div>${plotMarkup(1)}<p class="ss-metric-explanation" id="ss-help-${key}" hidden>${escape(description)}</p></div>`;
   }
   function measureStatPlots(mount) {
     // Text uses real responsive font metrics, including percentages, large
@@ -667,7 +671,14 @@
       const stops = comparisonGradientStops(palette);
       return `<linearGradient id="ss-radar-${side}-line" x1="0" y1="1" x2="1" y2="0">${stops.map(stop => `<stop offset="${stop.offset}" stop-color="${stop.color}"/>`).join('')}</linearGradient><linearGradient id="ss-radar-${side}-area" x1="0" y1="1" x2=".85" y2="0">${stops.map(stop => `<stop offset="${stop.offset}" stop-color="${stop.color}" stop-opacity="${.04 + stop.offset * .2}"/>`).join('')}</linearGradient>`;
     }).join('');
-    const grid = [20, 40, 60, 80, 100].map((level, index) => `<polygon points="${pointString(config.stats.map((_, i) => at(i, radius * level / 100)))}" class="ss-radar-grid-ring"${index === 4 ? ' data-outer="true"' : ''}/>`).join('');
+    // DataHub layers five translucent polygons from the outside in. Its
+    // relative ring spacing fits this radar's existing rank-1 outer radius.
+    const ringLevels = isStartSit ? [95, 75, 55, 35, 18] : [20, 40, 60, 80, 100];
+    const grid = ringLevels.map((level, index) => {
+      const points = pointString(config.stats.map((_, i) => at(i, radius * level / (isStartSit ? 95 : 100))));
+      const outer = index === (isStartSit ? 0 : 4);
+      return `<polygon points="${points}" class="ss-radar-grid-ring"${outer ? ' data-outer="true"' : ''}${isStartSit ? ` data-layer="${index}"` : ''}/>`;
+    }).join('');
     const axes = config.stats.map((key, index) => {
       const edge = at(index, radius), label = at(index, radius + 31);
       const name = key === 'imp' ? 'IMP<tspan class="ss-radar-axis-note">(TD+1D)</tspan>' : escape(config.labels[index]);
@@ -712,27 +723,59 @@
     });
     // Stronger outer points get first choice; later labels move just enough to
     // clear prior labels. A conservative text box includes ordinal suffixes.
+    // Reserve both players' markers on the shared plot so labels cannot land
+    // on a point while the search resolves nearby ranks or overlapping traces.
     const occupied = [...reserved];
+    if (isStartSit) {
+      datasets.flatMap(dataset => dataset.points).filter(Boolean).forEach(([x, y]) => {
+        occupied.push({ x: x - 4.5, y: y - 4.5, width: 9, height: 9 });
+      });
+    }
     const intersects = (a, b) => a.x < b.x + b.width + 2 && a.x + a.width + 2 > b.x
       && a.y < b.y + b.height + 2 && a.y + a.height + 2 > b.y;
     labels.sort((a, b) => b.distance - a.distance || a.index - b.index || a.side - b.side).forEach(item => {
       const angle = -Math.PI / 2 + item.index * Math.PI * 2 / count;
       const width = String(item.rank).length * 5 + 8, height = 13.5;
+      const sin = Math.sin(angle), cos = Math.cos(angle);
+      // Prefer DataHub's angle-dependent outward offset. Only move off that
+      // anchor to clear the other trace, another rank or the axis copy.
+      const outward = sin < -.3 ? 8 : sin > .3 && Math.abs(cos) > .3 ? 13 : 15;
+      const anchor = isStartSit ? Math.max(44, item.distance + outward) : item.distance + 9;
+      const target = isStartSit ? at(item.index, anchor) : item.point;
+      const maxRadius = isStartSit ? radius + 23 : 104;
       const candidates = [];
       for (const radialShift of [0, 9, -9, 18, -18, 27, -27, 36, -36, 45, -45, 54, -54, 63, -63, 72, -72, 81, -81, 90, -90]) {
-        const distance = Math.max(23, Math.min(104, item.distance + 9 + radialShift));
+        const distance = Math.max(23, Math.min(maxRadius, anchor + radialShift));
         for (const tangent of [0, -8, 8, -16, 16, -24, 24, -32, 32]) {
           const point = at(item.index, distance);
-          const xy = [point[0] - Math.sin(angle) * tangent, point[1] + Math.cos(angle) * tangent];
+          const xy = [point[0] - sin * tangent, point[1] + cos * tangent];
           const box = { x: xy[0] - width / 2, y: xy[1] - height / 2, width, height };
-          candidates.push({ xy, box, cost: Math.hypot(xy[0] - item.point[0], xy[1] - item.point[1]) });
+          candidates.push({ xy, box, cost: Math.hypot(xy[0] - target[0], xy[1] - target[1]) });
         }
       }
       candidates.sort((a, b) => a.cost - b.cost);
       const placement = candidates.find(candidate => !occupied.some(box => intersects(candidate.box, box))) || candidates.at(-1);
       item.xy = placement.xy;
+      item.box = placement.box;
       occupied.push(placement.box);
     });
+    // Tighten the gap only after every rank has a clear slot. A small move
+    // toward the point must still clear both traces, the axes and other ranks.
+    if (isStartSit) {
+      for (const item of labels) {
+        const dx = item.point[0] - item.xy[0], dy = item.point[1] - item.xy[1];
+        const distance = Math.hypot(dx, dy);
+        if (distance < 2) continue;
+        for (const step of [2, 1]) {
+          const x = dx * step / distance, y = dy * step / distance;
+          const shifted = { ...item.box, x: item.box.x + x, y: item.box.y + y };
+          if (occupied.some(box => box !== item.box && intersects(shifted, box))) continue;
+          item.xy = [item.xy[0] + x, item.xy[1] + y];
+          Object.assign(item.box, shifted);
+          break;
+        }
+      }
+    }
     const rankLeaders = labels.map(item => Math.hypot(item.xy[0] - item.point[0], item.xy[1] - item.point[1]) < 17 ? ''
       : `<line x1="${item.point[0]}" y1="${item.point[1]}" x2="${item.xy[0]}" y2="${item.xy[1]}" class="ss-radar-rank-leader ss-side-${item.side}${comparisonState(item.winner, item.side)}"/>`).join('');
     // Start/Sit ordinals share an alphabetic baseline. Shift the whole label
@@ -853,7 +896,7 @@
   // Keep Start/Sit score chips at their week positions. If two chips collide
   // on a narrow or late-season chart, move the later chip by the smallest
   // clear vertical offset within the plot and above the week-label strip.
-  function staggerScoringLabels(overlay, nodes) {
+  function staggerScoringLabels(overlay, nodes, pixelRatio) {
     const bounds = overlay.getBoundingClientRect();
     const bottom = bounds.bottom - (START_SIT_TIMELINE_INSETS.bottom - START_SIT_WEEK_LABEL_MARGIN);
     const labels = nodes.filter(node => !node.hidden).map(node => ({ node, box: node.getBoundingClientRect() }));
@@ -862,7 +905,11 @@
     const gap = 1;
     for (const { node, box } of labels) {
       const neighbors = placed.filter(other => box.left < other.right + gap && box.right > other.left - gap);
-      const candidates = [0, ...neighbors.flatMap(other => [other.top - box.bottom - gap, other.bottom - box.top + gap])];
+      // Move by whole device pixels so staggered chips keep their sharp edges.
+      const candidates = [0, ...neighbors.flatMap(other => [
+        Math.floor((other.top - box.bottom - gap) * pixelRatio) / pixelRatio,
+        Math.ceil((other.bottom - box.top + gap) * pixelRatio) / pixelRatio,
+      ])];
       const direction = node.classList.contains('is-above') ? -1 : 1;
       candidates.sort((a, b) => Math.abs(a) - Math.abs(b) || direction * (b - a));
       const offset = candidates.find(delta => box.top + delta >= bounds.top && box.bottom + delta <= bottom
@@ -885,18 +932,38 @@
     }
     overlay.innerHTML = scoringLabelMarkup(items);
     const nodes = [...overlay.children];
-    const widths = nodes.map(node => node.getBoundingClientRect().width);
+    const sizes = nodes.map(node => node.getBoundingClientRect());
+    const pixelRatio = window.devicePixelRatio || 1;
+    const bounds = isStartSit ? overlay.getBoundingClientRect() : null;
+    const margins = isStartSit ? nodes.map(node => Number.parseFloat(getComputedStyle(node).marginTop) || 0) : [];
+    const snap = (position, origin) => Math.round((position + origin) * pixelRatio) / pixelRatio - origin;
     nodes.forEach((node, index) => {
       const item = items[index], pixel = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [item.index, item.value]);
       if (!pixel?.every(Number.isFinite)) { node.hidden = true; return; }
-      const half = widths[index] / 2;
-      node.style.left = `${Math.max(half + 1, Math.min(chart.getWidth() - half - 1, pixel[0]))}px`;
-      node.style.top = `${pixel[1]}px`;
+      const { width, height } = sizes[index];
+      const half = width / 2;
+      const x = Math.max(half + 1, Math.min(chart.getWidth() - half - 1, pixel[0]));
+      // Start/Sit positions text directly instead of fractionally translating
+      // it. Include the editable CSS margin when snapping the painted box.
+      const y = isStartSit && item.above ? pixel[1] - height : pixel[1];
+      node.style.left = `${isStartSit ? snap(x - half, bounds.left) : x}px`;
+      node.style.top = `${isStartSit ? snap(y + margins[index], bounds.top) - margins[index] : y}px`;
     });
-    if (isStartSit) staggerScoringLabels(overlay, nodes);
+    if (isStartSit) staggerScoringLabels(overlay, nodes, pixelRatio);
   }
+  // Match DataHub's vertical area fade for both Start/Sit players. Keep
+  // the fill hues tied to the editable line stops, even for three-stop palettes.
+  function startSitAreaStops(stops, parseColor) {
+    const offsets = [0, .38, .74, 1], alpha = [.16, .16 * .56, .16 * .16, 0];
+    return offsets.map((offset, index) => {
+      const color = stops[Math.round((1 - index / 3) * (stops.length - 1))].color;
+      return { offset, color: gradientRgba(color, alpha[index], parseColor) };
+    });
+  }
+
   function timelineOption(players, mode, echarts, fitWidth = null, palettes = COMPARISON_PALETTES, lineStops = palettes.map(comparisonGradientStops)) {
     const data = trajectoryPlot(players, mode);
+    const isStartSit = fitWidth !== null;
     const grid = fitWidth === null ? { top: 24, ...TIMELINE_GUTTERS, bottom: 33 } : { top: 24, ...START_SIT_TIMELINE_INSETS };
     const weekSpacing = (fitWidth - grid.left - grid.right) / Math.max(1, data.weeks.length - 1);
     // Keep every tick through Week 13 even on narrow phones. If a dense
@@ -905,6 +972,9 @@
     const interval = fitWidth !== null && weekSpacing < 15
       ? index => index === lastIndex || (index < lastIndex - 1 && index % 2 === 0)
       : 0;
+    // Keep the Start/Sit SVG grid faint under the two overlapping fills.
+    const gridColor = isStartSit ? { vertical: '#b5d3ff05', horizontal: '#b5d3ff09' }
+      : { vertical: '#b5d3ff09', horizontal: '#b5d3ff10' };
     const weekLabel = fitWidth === null ? { fontSize: 10, margin: 16 }
       : { fontSize: weekSpacing < 18 ? 8 : 10, margin: START_SIT_WEEK_LABEL_MARGIN };
     return {
@@ -922,23 +992,42 @@
             return `<div style="display:flex;gap:20px;justify-content:space-between;margin:5px 0"><span style="color:${palettes[side].main}">${escape(player.name)}</span><b>${data.series[side][index] === null ? escape(item?.status || '—') : fmt(data.series[side][index])}</b></div>`;
           }).join('')}`;
         } },
-      xAxis: { type: 'category', data: data.weeks.map(week => `${fitWidth === null ? 'W' : 'w'}${week}`), boundaryGap: data.weeks.length < 2, axisTick: { show: false }, axisLine: { lineStyle: { color: '#ffffff13' } }, axisLabel: { color: '#8a9db7', interval, ...weekLabel }, splitLine: { show: true, lineStyle: { color: '#b5d3ff09', type: 'dotted' } } },
-      yAxis: { type: 'value', scale: false, ...(!data.hasScores ? { min: -1, max: 1 } : {}), splitNumber: 4, axisLabel: { color: '#8a9db7', fontSize: 10 }, splitLine: { lineStyle: { color: '#b5d3ff10', type: 'dashed' } } },
+      xAxis: { type: 'category', data: data.weeks.map(week => `${fitWidth === null ? 'W' : 'w'}${week}`), boundaryGap: data.weeks.length < 2, axisTick: { show: false }, axisLine: { lineStyle: { color: '#ffffff13' } }, axisLabel: { color: '#8a9db7', interval, ...weekLabel }, splitLine: { show: true, lineStyle: { color: gridColor.vertical, type: 'dotted' } } },
+      yAxis: { type: 'value', scale: false, ...(!data.hasScores ? { min: -1, max: 1 } : {}), splitNumber: 4, axisLabel: { color: '#8a9db7', fontSize: 10 }, splitLine: { lineStyle: { color: gridColor.horizontal, type: 'dashed' } } },
       series: players.map((player, side) => {
-        const p = palettes[side];
-        const hasGames = data.series[side].some(value => value !== null);
-        const points = data.plotted[side].map((value, index) => ({ value,
-          ...(data.series[side][index] === null ? { symbolSize: 0 } : {}),
-        }));
-        // DM keeps its smooth vertical spectrum and two distinct marker shapes.
-        return { name: player.name, type: 'line', data: points, connectNulls: true, smooth: .38, smoothMonotone: 'x', showSymbol: true, showAllSymbol: true, symbol: side === 0 ? 'circle' : 'diamond', symbolSize: 5.5, clip: true,
-          lineStyle: { width: 2, cap: 'round', join: 'round', opacity: hasGames ? 1 : 0, color: new echarts.graphic.LinearGradient(0, 1, 0, 0, lineStops[side]), shadowColor: `rgba(${p.rgb},0.28)`, shadowBlur: 8 },
-          itemStyle: { color: p.main, borderColor: '#101626', borderWidth: 1.4 },
-          // CSS-styled DOM labels render above the canvas in renderScoringLabels.
+        const p = palettes[side], stops = lineStops[side];
+        const scores = data.series[side].filter(value => value !== null);
+        const hasGames = scores.length > 0;
+        const low = Math.min(...scores), high = Math.max(...scores);
+        const points = data.plotted[side].map((value, index) => {
+          if (data.series[side][index] === null) return { value, symbolSize: 0 };
+          if (!isStartSit) return { value };
+          // The two marker shapes use the same hue progression as their own
+          // line, with the highest stop representing a flat or top score.
+          const progress = high === low ? 1 : (value - low) / (high - low);
+          let color = stops[0].color;
+          for (const stop of stops) {
+            if (stop.offset > progress) break;
+            color = stop.color;
+          }
+          return { value, itemStyle: { color } };
+        });
+        const areaStops = isStartSit ? startSitAreaStops(stops, echarts.color?.parse)
+          : stops.map(stop => ({ offset: 1 - stop.offset, color: gradientRgba(stop.color, .26 * stop.offset, echarts.color?.parse) })).reverse();
+        const dashed = isStartSit && side === 1;
+        return { name: player.name, type: 'line', data: points, connectNulls: true, smooth: .38, smoothMonotone: 'x', showSymbol: true, showAllSymbol: true,
+          symbol: side === 0 ? isStartSit ? 'emptyCircle' : 'circle' : 'diamond',
+          symbolSize: isStartSit ? (fitWidth < 620 ? 6 : 7) + side : 5.5,
+          clip: !isStartSit,
+          lineStyle: { width: 2, cap: dashed ? 'butt' : 'round', join: 'round', opacity: hasGames ? 1 : 0,
+            type: dashed ? [1, 1] : 'solid',
+            color: new echarts.graphic.LinearGradient(0, 1, 0, 0, stops), shadowColor: `rgba(${p.rgb},0.28)`, shadowBlur: 8 },
+          itemStyle: { color: p.main, ...(isStartSit ? {} : { borderColor: '#101626', borderWidth: 1.4 }) },
+          // CSS-styled DOM labels render above the chart in renderScoringLabels.
           label: { show: false },
-          areaStyle: { origin: 'auto', opacity: hasGames ? 1 : 0, color: new echarts.graphic.LinearGradient(0, 0, .2, 1,
-            lineStops[side].map(stop => ({ offset: 1 - stop.offset, color: gradientRgba(stop.color, .26 * stop.offset, echarts.color?.parse) })).reverse()) },
-          emphasis: { disabled: true }, animation: false, z: 3 - side };
+          areaStyle: { origin: isStartSit ? 'start' : 'auto', opacity: hasGames ? 1 : 0,
+            color: new echarts.graphic.LinearGradient(0, 0, isStartSit ? 0 : .2, 1, areaStops) },
+          emphasis: { disabled: true }, animation: false, z: isStartSit ? 3 : 3 - side };
       }),
     };
   }
@@ -1103,7 +1192,7 @@
       }
       loadCharts().then(echarts => {
         if (sequence !== token || !chartNode.isConnected) return;
-        const chart = echarts.init(chartNode, null, { renderer: 'canvas', devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2) });
+        const chart = echarts.init(chartNode, null, { renderer: model.isStartSit ? 'svg' : 'canvas', devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2) });
         mounted.chart = chart;
         refreshChart();
         mounted.observer = new ResizeObserver(refreshChart);
