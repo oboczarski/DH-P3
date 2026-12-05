@@ -540,6 +540,20 @@ function renderTeam(team) {
 const hasReview = team => team.status === 'review' || team.notes?.length || team.missingProjection;
 const teamFilters = { flagged: needsAttention, review: hasReview, all: () => true };
 
+function fitSummaryFlagChips() {
+  if (!flagSummary.clientWidth) return;
+  // Let two-word labels wrap at the available width first. A wrapping chip
+  // then hugs its longest word, while a one-line chip keeps both words together.
+  const tags = [...flagSummary.querySelectorAll('.audit-flag-tag')];
+  tags.forEach(tag => tag.classList.remove('is-wrapped'));
+  const text = document.createRange();
+  const wrapped = tags.filter(tag => {
+    text.selectNodeContents(tag);
+    return text.getClientRects().length > 1;
+  });
+  wrapped.forEach(tag => tag.classList.add('is-wrapped'));
+}
+
 function renderFlagSummary(teams) {
   // The mobile table groups actionable findings by manager and links to the
   // corresponding card. Review notes have no player swap or point gap.
@@ -599,6 +613,7 @@ function renderFlagSummary(teams) {
   const table = byId('summary-table');
   for (const group of [...table.tBodies]) group.remove();
   table.append(...groups);
+  fitSummaryFlagChips();
 }
 
 function renderTeams() {
@@ -716,6 +731,16 @@ summaryToggle.addEventListener('click', () => {
   summaryToggle.setAttribute('aria-expanded', String(open));
   if (open) renderFlagSummary(report.teams.filter(teamFilters[filter]));
 });
+
+// Refit the visible table when its width or font changes. Ignore height-only
+// observations caused by the table itself as flags and rows change.
+let summaryWidth = 0;
+new ResizeObserver(([{ contentRect }]) => {
+  if (contentRect.width === summaryWidth) return;
+  summaryWidth = contentRect.width;
+  fitSummaryFlagChips();
+}).observe(flagSummary);
+document.fonts.ready.then(fitSummaryFlagChips);
 
 const params = new URLSearchParams(location.search);
 syncNavigation();
