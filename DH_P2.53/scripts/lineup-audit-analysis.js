@@ -1,5 +1,12 @@
 // Lineup Audit compares the current Sleeper matchup with playable bench options.
-const UPGRADE_THRESHOLDS = { upgrade: 3.5, major: 5, severe: 7.5 };
+// Compare in descending order so exact boundary values use the higher flag.
+export const PROJECTION_TIERS = {
+  severe: { minimum: 10, label: 'Severe Lineup Oversight' },
+  major: { minimum: 7.5, label: 'Major Lineup Error' },
+  error: { minimum: 5, label: 'Lineup Error' },
+  warning: { minimum: 3, label: 'Lineup Warning' },
+};
+const projectionTiers = Object.entries(PROJECTION_TIERS);
 const SCORE_EPSILON = 1e-9;
 
 const NON_STARTING_SLOTS = new Set(['BN', 'BENCH', 'IR', 'RES', 'RESERVE', 'TAXI']);
@@ -11,14 +18,15 @@ const FLEX_POSITIONS = {
   IDP_FLEX: ['DL', 'LB', 'DB', 'DE', 'DT', 'CB', 'S', 'EDGE', 'LEO'],
 };
 const TEAM_ALIASES = { JAC: 'JAX', WSH: 'WAS', LA: 'LAR', OAK: 'LV', SD: 'LAC' };
+const INJURED_RESERVE = 'Injured reserve';
 const UNAVAILABLE = new Map(Object.entries({
-  o: 'Out', out: 'Out', ir: 'Injured reserve', injuredreserve: 'Injured reserve',
+  o: 'Out', out: 'Out', ir: INJURED_RESERVE, injuredreserve: INJURED_RESERVE,
   pup: 'PUP', physicallyunabletoperform: 'PUP', sus: 'Suspended', suspended: 'Suspended',
   cov: 'COVID list', nfi: 'Non-football injury', nonfootballinjury: 'Non-football injury',
   inactive: 'Inactive', na: 'Inactive', practicesquad: 'Practice squad',
 }));
 const STARTED = new Set(['in_game', 'in_progress', 'complete', 'final', 'closed', 'post_game', 'suspended']);
-const TEAM_PRIORITY = { severe: 0, fix: 1, major: 2, upgrade: 3, review: 4, clear: 5, idle: 6 };
+const TEAM_PRIORITY = { severe: 0, fix: 1, major: 2, error: 3, warning: 4, review: 5, clear: 6, idle: 7 };
 
 const normalizeTeam = value => TEAM_ALIASES[value] || value;
 const normalizeStatus = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -29,9 +37,7 @@ const byGain = (a, b) => b.gain - a.gain;
 
 export function projectionSeverity(gain) {
   // Tolerate floating-point noise at an exact inclusive scoring boundary.
-  if (gain >= UPGRADE_THRESHOLDS.severe - SCORE_EPSILON) return 'severe';
-  if (gain >= UPGRADE_THRESHOLDS.major - SCORE_EPSILON) return 'major';
-  return gain >= UPGRADE_THRESHOLDS.upgrade - SCORE_EPSILON ? 'upgrade' : null;
+  return projectionTiers.find(([, tier]) => gain >= tier.minimum - SCORE_EPSILON)?.[0] ?? null;
 }
 
 export function getStartingSlots(rosterPositions = []) {
@@ -117,7 +123,15 @@ function describePlayer(id, player, stats, scoring, scoreProjection, weekSchedul
   if (game?.canceled) return { ...base, availability: 'out', status: 'Game canceled', lock: 'open', projection: null };
 
   const injury = normalizeStatus(player?.metadata?.[injuryKey] || player?.injury_status);
-  const unavailable = UNAVAILABLE.get(injury) || UNAVAILABLE.get(normalizeStatus(player?.status));
+  const injuryStatus = UNAVAILABLE.get(injury);
+  const rosterStatus = UNAVAILABLE.get(normalizeStatus(player?.status));
+  // A nonzero weekly projection can precede activation from NFL injured reserve.
+  // Ignore that IR designation and its stale inactive roster status, while keeping a confirmed Out.
+  const projectedReturn = (injuryStatus === INJURED_RESERVE || rosterStatus === INJURED_RESERVE)
+    && base.projection !== null && base.projection !== 0;
+  const injuryOut = projectedReturn && injuryStatus === INJURED_RESERVE ? null : injuryStatus;
+  const rosterOut = projectedReturn && (rosterStatus === INJURED_RESERVE || rosterStatus === 'Inactive') ? null : rosterStatus;
+  const unavailable = injuryOut || rosterOut;
   const lock = game?.lock || (unavailable && !team ? 'open' : 'unknown');
   if (unavailable) {
     // A pregame out designation overrides any stale forecast. Keep the forecast
@@ -127,10 +141,10 @@ function describePlayer(id, player, stats, scoring, scoreProjection, weekSchedul
   if (['q', 'questionable', 'd', 'doubtful'].includes(injury)) {
     return { ...base, availability: 'watch', status: ['d', 'doubtful'].includes(injury) ? 'Doubtful' : 'Questionable', lock };
   }
-  if (!game || game.postponed || player?.active === false) {
+  if (!game || game.postponed || (player?.active === false && !projectedReturn)) {
     return { ...base, availability: 'unknown', status: 'Availability unverified', lock };
   }
-  return { ...base, availability: 'available', status: '', lock };
+  return { ...base, availability: 'available', status: projectedReturn ? 'IR · projected to play' : '', lock, projectedReturn };
 }
 
 // Search through unlocked starter slots. An incoming RB can fill FLEX and move
@@ -179,8 +193,8 @@ function planAvailabilityFixes(starters, slots, bench) {
   return fixes;
 }
 
-function findProjectionUpgrades(starters, slots, bench) {
-  const upgrades = [];
+function findProjectionFlags(starters, slots, bench) {
+  const flags = [];
   // Every projected bench option is compared against the submitted lineup.
   // Lineup fixes and competing bench options can share a player or target.
   for (const incoming of bench) {
@@ -199,9 +213,9 @@ function findProjectionUpgrades(starters, slots, bench) {
       });
     }
     const [best, ...alternatives] = comparisons.sort(byGain);
-    if (best) upgrades.push({ ...best, alternatives });
+    if (best) flags.push({ ...best, alternatives });
   }
-  return upgrades.sort(byGain);
+  return flags.sort(byGain);
 }
 
 function auditTeam(team, roster, matchup, slots, getPlayer) {
@@ -225,7 +239,7 @@ function auditTeam(team, roster, matchup, slots, getPlayer) {
     .map(getPlayer).sort(byProjection);
 
   const fixes = planAvailabilityFixes(starters, slots, bench);
-  const upgrades = findProjectionUpgrades(starters, slots, bench);
+  const projectionFlags = findProjectionFlags(starters, slots, bench);
   const filled = new Set(fixes.map(fix => fix.index));
   const notes = [];
   if (!starterIds.length && !bench.length) {
@@ -251,8 +265,8 @@ function auditTeam(team, roster, matchup, slots, getPlayer) {
   }
   const missingProjection = starters.some(player => player?.lock === 'open'
     && !isGap(player) && player.projection === null);
-  const status = fixes.length ? 'fix' : upgrades.length ? 'upgrade' : notes.length || missingProjection ? 'review' : 'clear';
-  return { ...team, status, fixes, upgrades, notes, missingProjection, starters, bench, reserved: reserved.size };
+  const status = fixes.length ? 'fix' : projectionFlags.length ? 'projection' : notes.length || missingProjection ? 'review' : 'clear';
+  return { ...team, status, fixes, projectionFlags, notes, missingProjection, starters, bench, reserved: reserved.size };
 }
 
 export function auditLeague({ league, rosters, users, matchups, players, schedule, scores, projections, scoreProjection, week, now = Date.now() }) {
@@ -282,17 +296,17 @@ export function auditLeague({ league, rosters, users, matchups, players, schedul
   });
   // Bring the largest Severe flags to the top of the board. Lineup gaps stay
   // ahead of the smaller projection tiers.
-  teams.sort((a, b) => teamPriority(a) - teamPriority(b) || biggestUpgrade(b) - biggestUpgrade(a)
+  teams.sort((a, b) => teamPriority(a) - teamPriority(b) || biggestProjectionGap(b) - biggestProjectionGap(a)
     || (b.fixes?.length || 0) - (a.fixes?.length || 0) || a.username.localeCompare(b.username) || a.id - b.id);
   return { teams, slots, byesVerified: weekSchedule.fullSchedules.size >= 32,
     projectionsAvailable: [...playerCache.values()].some(player => !isGap(player) && player.projection !== null) };
 }
 
 function teamPriority(team) {
-  const severity = team.upgrades?.[0]?.severity;
-  if (severity === 'severe' || team.status === 'upgrade') return TEAM_PRIORITY[severity];
+  const severity = team.projectionFlags?.[0]?.severity;
+  if (severity === 'severe' || team.status === 'projection') return TEAM_PRIORITY[severity];
   return TEAM_PRIORITY[team.status];
 }
 
-export const biggestUpgrade = team => team.upgrades?.[0]?.gain ?? 0;
-export const needsAttention = team => team.status === 'fix' || team.status === 'upgrade';
+export const biggestProjectionGap = team => team.projectionFlags?.[0]?.gain ?? 0;
+export const needsAttention = team => team.status === 'fix' || team.status === 'projection';

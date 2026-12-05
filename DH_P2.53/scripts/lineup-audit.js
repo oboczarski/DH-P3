@@ -1,4 +1,4 @@
-import { auditLeague, biggestUpgrade, getStartingSlots, needsAttention, projectionSeverity } from './lineup-audit-analysis.js?v=DH3.98-lineup-audit-layout';
+import { auditLeague, biggestProjectionGap, getStartingSlots, needsAttention, projectionSeverity, PROJECTION_TIERS } from './lineup-audit-analysis.js?v=DH3.99-lineup-audit-flags';
 
 const SLEEPER = 'https://api.sleeper.app';
 const USERNAME_KEY = 'sleeper_username';
@@ -16,11 +16,12 @@ const moreMenu = byId('more-menu');
 const refreshButton = byId('refresh');
 const filters = byId('filters');
 const filterButtons = [...filters.querySelectorAll('button')];
+const summaryToggle = byId('summary-toggle');
+const flagSummary = byId('flag-summary');
 const points = new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 const slotNames = { SUPER_FLEX: 'SUPERFLEX', REC_FLEX: 'WR/TE', WRRB_FLEX: 'WR/RB', IDP_FLEX: 'IDP FLEX' };
-const teamStatuses = { fix: 'Fix lineup', upgrade: 'Upgrade available', review: 'Review', clear: 'No flags', idle: 'No matchup' };
-const upgradeLabels = { upgrade: 'Projection upgrade', major: 'Major upgrade', severe: 'Severe upgrade' };
+const teamStatuses = { review: 'Review', clear: 'No flags', idle: 'No matchup' };
 const recentRequests = new Map();
 let session;
 let report;
@@ -347,59 +348,87 @@ function playerMeta(player) {
   return [player?.position, player?.team].filter(Boolean).join(' · ');
 }
 
-function renderSwap(swap, fix) {
+function gapText(gain) {
+  // Keep rounded display values below the next tier when the raw gap is below it.
+  const rounded = Number(gain.toFixed(2));
+  return `+${points.format(projectionSeverity(rounded) === projectionSeverity(gain) ? rounded : rounded - 0.01)}`;
+}
+
+function findingTone(swap) {
+  return swap?.severity || swap?.outgoing?.availability || (swap ? 'empty' : 'review');
+}
+
+function findingName(swap) {
+  if (!swap) return 'Review';
+  return swap.severity ? PROJECTION_TIERS[swap.severity].label : swap.outgoing?.status || 'Empty slot';
+}
+
+function flagTag(swap) {
+  const tag = element('span', 'audit-flag-tag', findingName(swap));
+  tag.dataset.flagTone = findingTone(swap);
+  return tag;
+}
+
+function renderComparisonPlayer(player, role, showProjection) {
+  const side = element('div', 'audit-comparison-player');
+  const identity = element('span', 'audit-comparison-name');
+  const name = element('strong', '', player?.name || 'Empty');
+  if (player) name.title = playerMeta(player);
+  identity.append(name);
+  const marker = player?.availability === 'watch' ? (player.status === 'Questionable' ? 'Q' : 'D') : player?.projectedReturn ? 'IR' : '';
+  if (marker) {
+    const injury = element('abbr', 'audit-player-injury', marker);
+    injury.title = player.status;
+    injury.setAttribute('aria-label', player.status);
+    identity.append(injury);
+  }
+  side.append(element('span', 'audit-sr-only', role), identity);
+  if (showProjection && Number.isFinite(player?.projection)) {
+    const score = element('span', 'audit-comparison-score', points.format(player.projection));
+    score.title = `${score.textContent} projected points`;
+    side.append(score);
+  }
+  return side;
+}
+
+function renderSwap(swap) {
   const row = element('li', 'audit-finding');
-  row.dataset.kind = fix ? 'fix' : 'upgrade';
-  if (!fix) row.dataset.severity = swap.severity;
+  row.dataset.flagTone = findingTone(swap);
   const head = element('div', 'audit-finding-head');
-  const detail = fix ? swap.outgoing?.status || 'Empty slot' : upgradeLabels[swap.severity];
-  const gain = fix ? null : element('strong', 'audit-finding-gain', `+${points.format(swap.gain)} pts`);
-  head.append(element('span', 'audit-slot', slotNames[swap.slot] || swap.slot), element('span', 'audit-finding-type', detail));
-  if (gain) head.append(gain);
+  head.append(element('span', 'audit-slot', slotNames[swap.slot] || swap.slot), flagTag(swap));
+  if (swap.severity) head.append(element('strong', 'audit-finding-gain', `${gapText(swap.gain)} pts`));
 
   const comparison = element('div', 'audit-comparison');
-  const chained = swap.moves.length > 1;
-  const benchRole = fix && !chained ? 'Start' : 'Bench option';
-  for (const [role, player] of [['Current', swap.outgoing], [benchRole, swap.incoming]]) {
-    const side = element('div', 'audit-comparison-player');
-    const projection = player?.projection;
-    const description = [playerMeta(player), Number.isFinite(projection) && (!fix || role !== 'Current')
-      ? `${points.format(projection)} proj` : ''].filter(Boolean).join(' · ');
-    side.append(element('span', 'audit-player-role', role), element('strong', '', player?.name || 'Empty'));
-    const context = element('small', '', description);
-    if (player?.availability === 'watch') {
-      if (description) context.append(' · ');
-      context.append(element('span', 'audit-player-injury', player.status));
-    }
-    if (context.textContent) side.append(context);
-    comparison.append(side);
-    if (role === 'Current') {
-      const arrow = element('span', 'audit-swap-arrow', '→');
-      arrow.setAttribute('aria-hidden', 'true');
-      comparison.append(arrow);
-    }
-  }
+  const arrow = element('span', 'audit-swap-arrow', '→');
+  arrow.setAttribute('aria-hidden', 'true');
+  comparison.append(renderComparisonPlayer(swap.outgoing, 'Starter', Boolean(swap.severity)), arrow,
+    renderComparisonPlayer(swap.incoming, 'Bench option', true));
   row.append(head, comparison);
-  if (chained) {
+  if (swap.moves.length > 1) {
     const moves = swap.moves.map(({ slot, player }, index) => `${index === swap.moves.length - 1 ? 'Start' : 'Move'} ${player.name} at ${slotNames[slot] || slot}`);
     row.append(element('p', 'audit-moves', moves.join(' → ')));
   }
   return row;
 }
 
-function renderUpgrade(swap, gapPlayers) {
-  // Highlight the largest upgrade for this bench player and let the commissioner
+function renderProjectionFlag(swap, gapPlayers) {
+  // Show the largest gap for this bench player and let the commissioner
   // inspect any other starters they could replace in the current lineup.
-  const row = renderSwap(swap, false);
+  const row = renderSwap(swap);
   if (gapPlayers.has(swap.incoming.id)) {
-    row.append(element('p', 'audit-gap-overlap', 'This bench player also fills a flagged lineup gap.'));
+    row.append(element('p', 'audit-gap-overlap', 'Also covers a lineup gap'));
   }
   if (swap.alternatives.length) {
+    row.classList.add('has-alternatives');
     const details = element('details', 'audit-alternatives');
     const count = swap.alternatives.length;
-    details.append(element('summary', '', `Compare ${count} other ${count === 1 ? 'starter' : 'starters'}`));
+    const label = `Compare ${count} other ${count === 1 ? 'starter' : 'starters'}`;
+    const summary = element('summary', '', count);
+    summary.title = label;
+    summary.setAttribute('aria-label', label);
+    details.append(summary);
     const list = element('ul', 'audit-alternative-swaps');
-    list.append(...swap.alternatives.map(alternative => renderSwap(alternative, false)));
+    list.append(...swap.alternatives.map(renderSwap));
     details.append(list);
     row.append(details);
   }
@@ -411,7 +440,7 @@ function renderPlayerList(players, slots) {
   players.forEach((player, index) => {
     const row = element('li', 'audit-player-line');
     const slot = slots?.[index] || player?.position || '—';
-    const labels = [player?.status, player?.lock === 'locked' ? 'Locked' : ''].filter(Boolean);
+    const labels = [playerMeta(player), player?.status, player?.lock === 'locked' ? 'Locked' : ''].filter(Boolean);
     const identity = element('span', 'audit-player-identity');
     identity.append(element('strong', '', player?.name || 'Empty slot'));
     if (labels.length) identity.append(element('small', '', labels.join(' · ')));
@@ -455,29 +484,35 @@ function renderTeamTile(team) {
   return tile;
 }
 
+const teamLabel = team => team.username || `Roster ${team.id}`;
+const teamCardId = team => `audit-team-${team.id}`;
+
+function teamFindings(team) {
+  const flags = team.projectionFlags || [];
+  return [...flags.filter(swap => swap.severity === 'severe'), ...(team.fixes || []), ...flags.filter(swap => swap.severity !== 'severe')];
+}
+
 function renderTeam(team) {
   const card = element('article', 'audit-team');
-  card.dataset.status = team.status;
-  const fixes = team.fixes || [];
-  const upgrades = team.upgrades || [];
-  const severity = upgrades[0]?.severity;
-  if (severity) card.dataset.severity = severity;
+  card.id = teamCardId(team);
+  card.tabIndex = -1;
+  const findings = teamFindings(team);
+  card.dataset.flagTone = findings.length ? findingTone(findings[0]) : team.status;
   const head = element('header', 'audit-team-head');
-  const identity = element('h3', 'audit-team-title', team.username || `Roster ${team.id}`);
-  const teamLabel = team.status === 'upgrade' && severity !== 'upgrade' ? upgradeLabels[severity] : teamStatuses[team.status];
-  head.append(renderTeamTile(team), identity, element('span', 'audit-team-status', teamLabel));
+  const identity = element('h3', 'audit-team-title', teamLabel(team));
+  const status = findings.length ? `${findings.length} ${findings.length === 1 ? 'flag' : 'flags'}` : teamStatuses[team.status];
+  head.append(renderTeamTile(team), identity, element('span', 'audit-team-status', status));
   card.append(head);
 
-  const gapPlayers = new Set(fixes.map(fix => fix.incoming.id));
-  const findings = [
-    ...upgrades.filter(swap => swap.severity === 'severe').map(swap => renderUpgrade(swap, gapPlayers)),
-    ...fixes.map(swap => renderSwap(swap, true)),
-    ...upgrades.filter(swap => swap.severity !== 'severe').map(swap => renderUpgrade(swap, gapPlayers)),
-  ];
   if (findings.length) {
+    // Label the comparison columns once per card so individual flags fit in two rows.
+    const key = element('div', 'audit-comparison-key');
+    key.setAttribute('aria-hidden', 'true');
+    key.append(element('span', '', 'Starter'), element('span', '', 'Bench option'));
+    const gapPlayers = new Set((team.fixes || []).map(fix => fix.incoming.id));
     const list = element('ul', 'audit-findings');
-    list.append(...findings);
-    card.append(list);
+    list.append(...findings.map(swap => swap.severity ? renderProjectionFlag(swap, gapPlayers) : renderSwap(swap)));
+    card.append(key, list);
   }
 
   const notes = [...(team.notes || [])];
@@ -508,9 +543,53 @@ function renderTeam(team) {
 }
 
 const hasReview = team => team.status === 'review' || team.notes?.length || team.missingProjection;
+const teamFilters = { flagged: needsAttention, review: hasReview, all: () => true };
+
+function renderFlagSummary(teams) {
+  // Group the visible card findings by manager so the table shows each username once.
+  const groups = [];
+  for (const team of teams) {
+    const findings = teamFindings(team);
+    if (!findings.length && hasReview(team)) findings.push(null);
+    if (!findings.length) continue;
+    const group = element('tbody');
+    const manager = element('th', 'audit-summary-team');
+    manager.scope = 'rowgroup';
+    manager.rowSpan = findings.length;
+    const link = element('a', '', teamLabel(team));
+    link.href = `#${teamCardId(team)}`;
+    manager.append(link);
+    for (const [index, swap] of findings.entries()) {
+      const row = element('tr');
+      if (index === 0) row.append(manager);
+      const flag = element('td');
+      const tags = element('div', 'audit-summary-tags');
+      if (swap) tags.append(element('span', 'audit-slot', slotNames[swap.slot] || swap.slot));
+      tags.append(flagTag(swap));
+      flag.append(tags);
+      const gap = element('td', 'audit-summary-gap', swap?.severity ? gapText(swap.gain) : '—');
+      gap.dataset.flagTone = findingTone(swap);
+      row.append(flag, gap);
+      group.append(row);
+    }
+    groups.push(group);
+  }
+  if (!groups.length) {
+    const group = element('tbody');
+    const row = element('tr');
+    const message = element('td', 'audit-summary-empty', 'No flags in this view.');
+    message.colSpan = 3;
+    row.append(message);
+    group.append(row);
+    groups.push(group);
+  }
+  const table = byId('summary-table');
+  for (const group of [...table.tBodies]) group.remove();
+  table.append(...groups);
+}
 
 function renderTeams() {
-  const groups = { flagged: report.teams.filter(needsAttention), review: report.teams.filter(hasReview), all: report.teams };
+  const groups = Object.fromEntries(Object.entries(teamFilters).map(([key, matches]) => [key, report.teams.filter(matches)]));
   for (const button of filterButtons) {
     const key = button.dataset.filter;
     button.disabled = false;
@@ -523,9 +602,10 @@ function renderTeams() {
     host.replaceChildren(...visible.map(renderTeam));
   } else {
     const empty = element('p', 'audit-empty', filter === 'flagged'
-      ? 'No fixable gaps or 3.5+ point swaps found.' : 'No lineups need additional review.');
+      ? 'No fixable gaps or projection flags found.' : 'No lineups need additional review.');
     host.replaceChildren(empty);
   }
+  if (!flagSummary.hidden) renderFlagSummary(visible);
 }
 
 function renderReport(now, playersAvailable) {
@@ -533,15 +613,15 @@ function renderReport(now, playersAvailable) {
   const flagged = report.teams.filter(needsAttention).length;
   const fixes = report.teams.reduce((total, team) => total + (team.fixes?.length || 0), 0);
   // Bench comparisons can compete for the same slot. Highlight the largest
-  // single upgrade so the league summary reflects a real option.
-  const gain = Math.max(0, ...report.teams.map(biggestUpgrade));
+  // single projection gap so the league summary reflects a real option.
+  const gain = Math.max(0, ...report.teams.map(biggestProjectionGap));
   const severity = projectionSeverity(gain);
   byId('flagged').textContent = flagged;
   byId('checked').textContent = `/ ${checked} checked`;
   byId('gaps').textContent = fixes;
-  byId('projection-metric').dataset.severity = severity || '';
-  byId('biggest-upgrade').textContent = report.projectionsAvailable ? `${gain ? '+' : ''}${points.format(gain)}` : '—';
-  byId('projection-tier').textContent = severity ? upgradeLabels[severity] : report.projectionsAvailable ? 'No qualifying swaps' : 'Forecasts unavailable';
+  byId('projection-metric').dataset.flagTone = severity || '';
+  byId('biggest-gap').textContent = report.projectionsAvailable ? (severity ? gapText(gain) : points.format(0)) : '—';
+  byId('projection-tier').textContent = severity ? PROJECTION_TIERS[severity].label : report.projectionsAvailable ? 'No projection flags' : 'Forecasts unavailable';
   byId('points-unit').hidden = !report.projectionsAvailable;
   const coverage = [];
   if (!playersAvailable) coverage.push('Sleeper player availability is unavailable. Refresh to retry the audit.');
@@ -615,6 +695,13 @@ filters.addEventListener('click', event => {
   if (!button || !report) return;
   filter = button.dataset.filter;
   renderTeams();
+});
+summaryToggle.addEventListener('click', () => {
+  if (!report) return;
+  const open = flagSummary.hidden;
+  flagSummary.hidden = !open;
+  summaryToggle.setAttribute('aria-expanded', String(open));
+  if (open) renderFlagSummary(report.teams.filter(teamFilters[filter]));
 });
 
 const params = new URLSearchParams(location.search);

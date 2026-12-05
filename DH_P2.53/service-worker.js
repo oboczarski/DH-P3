@@ -178,7 +178,8 @@
 // Refresh the Home dropdown with the new page. Lineup Audit assets load on visit.
 // Refresh Lineup Audit's injury-aware projection rules and severity styling together.
 // Refresh the LeagueHub-style audit shell, controls and username/avatar renderer.
-const CACHE_NAME = 'DH3.98-lineup-audit-layout';
+// Refresh the compact audit rows, mobile summary and projection flag rules together.
+const CACHE_NAME = 'DH3.99-lineup-audit-flags';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install

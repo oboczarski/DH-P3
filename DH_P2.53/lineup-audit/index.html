@@ -11,14 +11,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bruno+Ace+SC&amp;family=Urbanist:wght@500..850&amp;display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-  <link rel="stylesheet" href="../styles/lineup-audit.css?v=DH3.98-lineup-audit-layout">
+  <link rel="stylesheet" href="../styles/lineup-audit.css?v=DH3.99-lineup-audit-flags">
   <script defer src="../scripts/leaguehub-analysis.js?v=DH3.96-lineup-audit"></script>
-  <script type="module" src="../scripts/lineup-audit.js?v=DH3.98-lineup-audit-layout"></script>
+  <script type="module" src="../scripts/lineup-audit.js?v=DH3.99-lineup-audit-flags"></script>
 </head>
 <body data-page="lineup-audit">
   <div class="audit-shell">
-    <!-- Match LeagueHub's masthead and context rail within the audit page.
-         Mobile keeps the nav above the title and pairs the league and account controls. -->
+    <!-- Match LeagueHub's masthead within the audit page. The account and league
+         come before the full-width filter tabs in both layout and focus order. -->
     <header class="audit-command">
       <div class="audit-masthead">
         <a class="audit-brand" href="../index.html" aria-label="Dynasty Hub home">
@@ -56,11 +56,6 @@
             <i class="fa-solid fa-user-pen" aria-hidden="true"></i><span>Change user</span>
           </button>
         </div>
-        <div id="audit-filters" class="audit-filters" role="group" aria-label="Filter team lineups">
-          <button type="button" data-filter="flagged" aria-pressed="true" disabled><i class="fa-solid fa-flag" aria-hidden="true"></i>Flagged<span class="audit-filter-count"></span></button>
-          <button type="button" data-filter="review" aria-pressed="false" disabled><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>Review<span class="audit-filter-count"></span></button>
-          <button type="button" data-filter="all" aria-pressed="false" disabled><i class="fa-solid fa-users" aria-hidden="true"></i>All teams<span class="audit-filter-count"></span></button>
-        </div>
         <section id="audit-controls" class="audit-controls" aria-label="League settings" hidden>
           <div class="audit-league-control" id="audit-league-control">
             <label id="audit-league-label" for="audit-league">Active league</label>
@@ -74,6 +69,11 @@
             <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
           </button>
         </section>
+        <div id="audit-filters" class="audit-filters" role="group" aria-label="Filter team lineups">
+          <button type="button" data-filter="flagged" aria-pressed="true" disabled><i class="fa-solid fa-flag" aria-hidden="true"></i>Flagged<span class="audit-filter-count"></span></button>
+          <button type="button" data-filter="review" aria-pressed="false" disabled><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>Review<span class="audit-filter-count"></span></button>
+          <button type="button" data-filter="all" aria-pressed="false" disabled><i class="fa-solid fa-users" aria-hidden="true"></i>All teams<span class="audit-filter-count"></span></button>
+        </div>
       </div>
 
       <form id="audit-connect" class="audit-connect" hidden>
@@ -104,8 +104,8 @@
             <dd class="audit-metric-note">Bye, out or empty</dd>
           </div>
           <div class="audit-metric audit-metric-points" id="audit-projection-metric">
-            <dt>Biggest upgrade</dt>
-            <dd><strong id="audit-biggest-upgrade"></strong><span id="audit-points-unit">pts</span></dd>
+            <dt>Largest point gap</dt>
+            <dd><strong id="audit-biggest-gap"></strong><span id="audit-points-unit">pts</span></dd>
             <dd class="audit-metric-note" id="audit-projection-tier"></dd>
           </div>
         </dl>
@@ -114,7 +114,20 @@
         <section class="audit-board" aria-labelledby="audit-board-title">
           <div class="audit-board-heading">
             <h2 id="audit-board-title">Team lineups</h2>
-            <time id="audit-updated"></time>
+            <div class="audit-board-actions">
+              <time id="audit-updated"></time>
+              <button type="button" class="audit-button audit-summary-toggle" id="audit-summary-toggle"
+                aria-expanded="false" aria-controls="audit-flag-summary">
+                <i class="fa-solid fa-table-list" aria-hidden="true"></i>Flag summary
+              </button>
+            </div>
+          </div>
+          <!-- Mobile summary mirrors the current filter and links to the full team cards below. -->
+          <div class="audit-flag-summary" id="audit-flag-summary" role="region" aria-label="Flag summary" tabindex="0" hidden>
+            <table id="audit-summary-table">
+              <colgroup><col class="audit-summary-manager"><col><col class="audit-summary-points"></colgroup>
+              <thead><tr><th scope="col">Manager</th><th scope="col">Flag</th><th scope="col">Gap</th></tr></thead>
+            </table>
           </div>
           <div id="audit-teams" class="audit-teams"></div>
         </section>
@@ -122,8 +135,8 @@
         <details class="audit-method audit-panel">
           <summary>How flags are calculated</summary>
           <p>A lineup gap is flagged when an eligible bench player with a game still to play can fill a bye, out or empty slot. FLEX moves can free up another position. Kickoff locks, injured reserve and taxi slots are enforced.</p>
-          <p>Bench options are compared with the submitted lineup using this league’s scoring. An upgrade starts at 3.5 projected points, Major at 5 and Severe at 7.5. Each comparison is independent, so options can share a starter.</p>
-          <p>Questionable and doubtful bench players with positive projections can qualify for an upgrade. Starting injury concerns and gaps without a verified replacement appear under Review.</p>
+          <p>Bench options are compared with the submitted lineup using this league’s scoring. Lineup Warning starts at 3 points, Lineup Error at 5, Major Lineup Error at 7.5 and Severe Lineup Oversight at 10. Each comparison is independent, so options can share a starter.</p>
+          <p>Questionable and doubtful bench players with positive projections can appear in comparisons. An NFL player on IR with a nonzero projection is treated as expected to play. Starting injury concerns and gaps without a verified replacement appear under Review.</p>
         </details>
       </section>
 

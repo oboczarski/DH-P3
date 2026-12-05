@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import scoring from '../DH_P2.53/scripts/leaguehub-analysis.js';
-import { auditLeague, biggestUpgrade, getStartingSlots, projectionSeverity } from '../DH_P2.53/scripts/lineup-audit-analysis.js';
+import { auditLeague, biggestProjectionGap, getStartingSlots, projectionSeverity } from '../DH_P2.53/scripts/lineup-audit-analysis.js';
 
 const week = 13;
 const season = '2026';
@@ -26,17 +26,17 @@ function audit({ slots, starters, bench = [], reserve = [], taxi = [], matchup =
   });
 }
 
-test('flags exactly +3.5 under league scoring and ignores a smaller gain', () => {
+test('flags exactly +3 under league scoring and ignores a smaller gain', () => {
   const { teams } = audit({
     slots: ['WR', 'TE'], starters: ['wr', 'te'], bench: ['wrBench', 'teBench'],
     players: { wr: player('Starting WR', 'WR'), wrBench: player('Bench WR', 'WR'), te: player('Starting TE', 'TE'), teBench: player('Bench TE', 'TE') },
-    projections: { wr: yardage(10.1), wrBench: yardage(13.6), te: yardage(10), teBench: yardage(13.49) },
+    projections: { wr: yardage(10.1), wrBench: yardage(13.1), te: yardage(10), teBench: yardage(12.99) },
   });
-  assert.equal(teams[0].status, 'upgrade');
-  assert.equal(teams[0].upgrades.length, 1);
-  assert.equal(teams[0].upgrades[0].incoming.id, 'wrBench');
-  assert.equal(teams[0].upgrades[0].severity, 'upgrade');
-  assert.ok(Math.abs(biggestUpgrade(teams[0]) - 3.5) < 1e-9);
+  assert.equal(teams[0].status, 'projection');
+  assert.equal(teams[0].projectionFlags.length, 1);
+  assert.equal(teams[0].projectionFlags[0].incoming.id, 'wrBench');
+  assert.equal(teams[0].projectionFlags[0].severity, 'warning');
+  assert.ok(Math.abs(biggestProjectionGap(teams[0]) - 3) < 1e-9);
   assert.equal(teams[0].username, 'manager_handle');
   assert.equal(teams[0].leagueAvatar, 'https://sleepercdn.com/avatars/league-avatar');
   assert.equal(teams[0].avatar, 'account-avatar');
@@ -49,12 +49,12 @@ test('scores TE premium using the league settings rather than the listed PPR tot
     players: { wr: player('Starting WR', 'WR'), te: player('Bench TE', 'TE') },
     projections: { wr: { rec: 2, rec_yd: 50, pts_ppr: 7 }, te: { rec: 5, rec_yd: 10, pts_ppr: 6 } },
   });
-  assert.equal(biggestUpgrade(teams[0]), 4);
+  assert.equal(biggestProjectionGap(teams[0]), 4);
 });
 
-test('uses inclusive 3.5, 5 and 7.5 thresholds for the three projection severities', () => {
-  const gains = [3.49, 3.5, 4.99, 5, 7.49, 7.5, 10.82];
-  assert.deepEqual(gains.map(projectionSeverity), [null, 'upgrade', 'upgrade', 'major', 'major', 'severe', 'severe']);
+test('uses inclusive 3, 5, 7.5 and 10 point thresholds for the four projection flags', () => {
+  const gains = [2.99, 3, 4.99, 5, 7.49, 7.5, 9.99, 10, 10.82];
+  assert.deepEqual(gains.map(projectionSeverity), [null, 'warning', 'warning', 'error', 'error', 'major', 'major', 'severe', 'severe']);
 });
 
 test('surfaces a questionable +10.82 ahead of smaller options for the same starter', () => {
@@ -70,11 +70,11 @@ test('surfaces a questionable +10.82 ahead of smaller options for the same start
     projections: { starter: yardage(8), small: yardage(11.8), major: yardage(13), questionable: yardage(18.82), out: yardage(24) },
   });
   const [team] = teams;
-  assert.deepEqual(team.upgrades.map(swap => [swap.incoming.id, swap.severity, Math.round(swap.gain * 100) / 100]), [
-    ['questionable', 'severe', 10.82], ['major', 'major', 5], ['small', 'upgrade', 3.8],
+  assert.deepEqual(team.projectionFlags.map(swap => [swap.incoming.id, swap.severity, Math.round(swap.gain * 100) / 100]), [
+    ['questionable', 'severe', 10.82], ['major', 'error', 5], ['small', 'warning', 3.8],
   ]);
-  assert.equal(team.upgrades[0].incoming.status, 'Questionable');
-  assert.equal(team.upgrades[1].incoming.status, 'Doubtful');
+  assert.equal(team.projectionFlags[0].incoming.status, 'Questionable');
+  assert.equal(team.projectionFlags[1].incoming.status, 'Doubtful');
   assert.equal(team.bench.find(candidate => candidate.id === 'out').projection, 0);
 });
 
@@ -84,7 +84,7 @@ test('keeps each eligible starter comparison and ranks the largest edge first', 
     players: { wr: player('Wide receiver', 'WR'), flex: player('Flex WR', 'WR'), candidate: player('Bench WR', 'WR') },
     projections: { wr: yardage(4), flex: yardage(6), candidate: yardage(16) },
   });
-  const [best] = teams[0].upgrades;
+  const [best] = teams[0].projectionFlags;
   assert.equal(best.gain, 12);
   assert.equal(best.outgoing.id, 'wr');
   assert.deepEqual(best.alternatives.map(swap => [swap.outgoing.id, swap.gain, swap.severity]), [['flex', 10, 'severe']]);
@@ -97,7 +97,8 @@ test('moves a healthy starter from superflex to a QB gap and excludes IR, taxi a
     schedule: [game, early], scores: [score, { game_id: 'early', start_time: now }],
     players: {
       out: player('Out QB', 'QB', { injury_status: 'Out' }), qb: player('Flex QB', 'QB'), rb: player('Bench RB', 'RB'),
-      ir: player('Reserve QB', 'QB'), taxi: player('Taxi QB', 'QB'), early: player('Locked QB', 'QB', { team: 'BAL' }),
+      ir: player('Reserve QB', 'QB', { injury_status: 'IR', status: 'Inactive', active: false }),
+      taxi: player('Taxi QB', 'QB'), early: player('Locked QB', 'QB', { team: 'BAL' }),
       doubtful: player('Doubtful QB', 'QB', { injury_status: 'Doubtful' }),
     },
     projections: { out: yardage(22), qb: yardage(20), ir: yardage(19), taxi: yardage(18), early: yardage(17), doubtful: yardage(16) },
@@ -121,7 +122,7 @@ test('fills overlapping gaps with different bench players while preserving the S
     projections: { rb: yardage(15), wr: yardage(8), starter: yardage(2) },
   });
   assert.deepEqual(teams[0].fixes.map(change => [change.slot, change.incoming.id]), [['FLEX', 'wr'], ['RB', 'rb']]);
-  assert.deepEqual(teams[0].upgrades.map(swap => [swap.incoming.id, swap.outgoing.id, swap.gain]), [['rb', 'starter', 13]]);
+  assert.deepEqual(teams[0].projectionFlags.map(swap => [swap.incoming.id, swap.outgoing.id, swap.gain]), [['rb', 'starter', 13]]);
 });
 
 test('uses games rather than projection gaps to identify a bye', () => {
@@ -139,6 +140,40 @@ test('uses games rather than projection gaps to identify a bye', () => {
   assert.equal(partial.starters[0].availability, 'unknown');
 });
 
+test('a projected NFL IR return keeps the starter available even with stale inactive metadata', () => {
+  const data = {
+    slots: ['WR'], starters: ['return'], bench: ['bench'],
+    players: { return: player('Returning WR', 'WR', { injury_status: 'IR', status: 'Inactive', active: false }), bench: player('Bench WR', 'WR') },
+    projections: { return: yardage(12), bench: yardage(10) },
+  };
+  const [team] = audit(data).teams;
+  assert.equal(team.status, 'clear');
+  assert.equal(team.starters[0].projectedReturn, true);
+  assert.equal(team.starters[0].projection, 12);
+  assert.equal(team.fixes.length, 0);
+  assert.deepEqual(team.notes, []);
+
+  const [comparison] = audit({ ...data, projections: { return: yardage(12), bench: yardage(17) } }).teams;
+  assert.equal(comparison.fixes.length, 0);
+  assert.equal(comparison.projectionFlags[0].severity, 'error');
+});
+
+test('IR still needs a nonzero projection and a confirmed Out designation stays actionable', () => {
+  const data = {
+    slots: ['WR'], starters: ['ir'], bench: ['bench'],
+    players: { ir: player('Injured WR', 'WR', { status: 'Injured Reserve', active: false }), bench: player('Bench WR', 'WR') },
+  };
+  for (const projections of [{ bench: yardage(7) }, { ir: yardage(0), bench: yardage(7) }]) {
+    const [team] = audit({ ...data, projections }).teams;
+    assert.equal(team.fixes[0].outgoing.status, 'Injured reserve');
+  }
+
+  const [ruledOut] = audit({ ...data, players: { ...data.players, ir: { ...data.players.ir, injury_status: 'Out' } },
+    projections: { ir: yardage(12), bench: yardage(7) } }).teams;
+  assert.equal(ruledOut.fixes[0].outgoing.status, 'Out');
+  assert.equal(ruledOut.starters[0].projection, 0);
+});
+
 test('keeps locked starters and unresolved kickoff times out of actionable swaps', () => {
   const early = { ...game, game_id: 'early', home: 'BAL', away: 'CIN' };
   const { teams } = audit({
@@ -149,7 +184,7 @@ test('keeps locked starters and unresolved kickoff times out of actionable swaps
     projections: { locked: yardage(0), wrBench: yardage(18) },
   });
   assert.equal(teams[0].status, 'review');
-  assert.equal(teams[0].upgrades.length, 0);
+  assert.equal(teams[0].projectionFlags.length, 0);
   assert.equal(teams[0].fixes.length, 0);
   assert.match(teams[0].notes[0], /locked after kickoff/);
   const [uncertain] = audit({
@@ -157,7 +192,7 @@ test('keeps locked starters and unresolved kickoff times out of actionable swaps
     players: { wr: player('WR', 'WR'), sub: player('Bench WR', 'WR') }, projections: { wr: yardage(4), sub: yardage(12) },
   }).teams;
   assert.equal(uncertain.status, 'review');
-  assert.equal(uncertain.upgrades.length, 0);
+  assert.equal(uncertain.projectionFlags.length, 0);
 });
 
 test('keeps missing forecasts distinct from zero while honoring dual-position IDP eligibility', () => {
@@ -166,9 +201,9 @@ test('keeps missing forecasts distinct from zero while honoring dual-position ID
     players: { db: player('Starting DB', 'DB'), multi: player('Dual position', 'LB', { fantasy_positions: ['LB', 'DB'] }), offense: player('Bench WR', 'WR') },
     projections: { multi: yardage(3.5), offense: yardage(20) },
   };
-  assert.equal(audit(data).teams[0].upgrades.length, 0);
+  assert.equal(audit(data).teams[0].projectionFlags.length, 0);
   assert.equal(audit(data).teams[0].status, 'review');
-  assert.equal(audit({ ...data, projections: { ...data.projections, db: yardage(0) } }).teams[0].upgrades[0].incoming.id, 'multi');
+  assert.equal(audit({ ...data, projections: { ...data.projections, db: yardage(0) } }).teams[0].projectionFlags[0].incoming.id, 'multi');
 });
 
 test('uses the live matchup starters, handles an idle team, and checks pending injury status', () => {
