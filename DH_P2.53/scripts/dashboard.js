@@ -1186,7 +1186,7 @@ function stabilizeDashboardBrandLogo() {
   }
 }
 
-// Home menu: support external destinations (Trophy Room / Matchups) without impacting shared app.js navigation.
+// Home menu: handle direct destinations without impacting shared app.js navigation.
 // This file loads before deferred `app.js`, so we can intercept clicks and stop the default handler for these items.
 (() => {
   const homeMenu = document.getElementById('homeMenu');
@@ -1245,8 +1245,15 @@ function stabilizeDashboardBrandLogo() {
 
       closeHomeMenu();
 
-      const destination = buildExternalUrl(url);
-      window.location.href = destination;
+      if (btn.hasAttribute('data-carry-username')) {
+        // Lineup Audit uses the same typed or saved Sleeper username as the other league tools.
+        const destination = new URL(url, window.location.href);
+        const username = readStoredUsername();
+        if (username) destination.searchParams.set('username', username);
+        window.location.href = destination.href;
+      } else {
+        window.location.href = buildExternalUrl(url);
+      }
     });
   });
 })();

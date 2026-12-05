@@ -1,0 +1,270 @@
+// Lineup Audit compares the current Sleeper matchup with playable bench options
+// and produces a plan the commissioner can review on the page.
+export const UPGRADE_THRESHOLD = 3.5;
+
+const NON_STARTING_SLOTS = new Set(['BN', 'BENCH', 'IR', 'RES', 'RESERVE', 'TAXI']);
+const FLEX_POSITIONS = {
+  FLEX: ['RB', 'WR', 'TE'],
+  SUPER_FLEX: ['QB', 'RB', 'WR', 'TE'],
+  REC_FLEX: ['WR', 'TE'],
+  WRRB_FLEX: ['WR', 'RB'],
+  IDP_FLEX: ['DL', 'LB', 'DB', 'DE', 'DT', 'CB', 'S', 'EDGE', 'LEO'],
+};
+const TEAM_ALIASES = { JAC: 'JAX', WSH: 'WAS', LA: 'LAR', OAK: 'LV', SD: 'LAC' };
+const UNAVAILABLE = new Map(Object.entries({
+  o: 'Out', out: 'Out', ir: 'Injured reserve', injuredreserve: 'Injured reserve',
+  pup: 'PUP', physicallyunabletoperform: 'PUP', sus: 'Suspended', suspended: 'Suspended',
+  cov: 'COVID list', nfi: 'Non-football injury', nonfootballinjury: 'Non-football injury',
+  inactive: 'Inactive', na: 'Inactive', practicesquad: 'Practice squad',
+}));
+const STARTED = new Set(['in_game', 'in_progress', 'complete', 'final', 'closed', 'post_game', 'suspended']);
+
+const normalizeTeam = value => TEAM_ALIASES[value] || value;
+const normalizeStatus = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const playerId = value => value == null || value === '' || String(value) === '0' ? null : String(value);
+const isGap = player => !player || player.availability === 'bye' || player.availability === 'out';
+const byProjection = (a, b) => (b.projection ?? -Infinity) - (a.projection ?? -Infinity) || a.name.localeCompare(b.name);
+
+export function getStartingSlots(rosterPositions = []) {
+  return Array.isArray(rosterPositions) ? rosterPositions.filter(slot => !NON_STARTING_SLOTS.has(slot)) : [];
+}
+
+function canFill(player, slot) {
+  const eligible = FLEX_POSITIONS[slot] || (slot === 'K/P' ? ['K/P', 'K', 'P'] : [slot]);
+  return eligible.some(position => player.positions.includes(position));
+}
+
+function gameLock(game, score, now, easternDate) {
+  const meta = score?.metadata;
+  const statuses = [game.status, score?.status, meta?.status];
+  if (meta?.has_started || meta?.is_in_progress || meta?.is_over || statuses.some(status => STARTED.has(status))) return 'locked';
+  const kickoff = Number(score?.start_time) || Date.parse(meta?.date_time);
+  if (kickoff > 0 && meta?.status !== 'flex-schedule') return kickoff <= now ? 'locked' : 'open';
+  // The schedule's date is enough ahead of game day. On game day, require a
+  // kickoff timestamp or a started signal to avoid suggesting a locked player.
+  const date = game.date || score?.date;
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && date > easternDate ? 'open' : 'unknown';
+}
+
+function buildWeekSchedule(schedule, scores, week, now) {
+  const easternParts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(now);
+  const parts = Object.fromEntries(easternParts.map(({ type, value }) => [type, value]));
+  const easternDate = `${parts.year}-${parts.month}-${parts.day}`;
+  const teamWeeks = new Map();
+  const games = new Map();
+  const scoreById = new Map(scores.map(score => [String(score.game_id), score]));
+
+  // A missing game proves a bye only when that team has its full regular-season
+  // slate. A partial schedule can still verify teams with an actual game.
+  for (const game of schedule) {
+    const gameWeek = Number(game.week);
+    if (gameWeek < 1 || gameWeek > 18 || !Number.isInteger(gameWeek)) continue;
+    for (const team of [normalizeTeam(game.home), normalizeTeam(game.away)]) {
+      if (!team) continue;
+      if (!teamWeeks.has(team)) teamWeeks.set(team, new Set());
+      teamWeeks.get(team).add(gameWeek);
+    }
+    if (gameWeek === week) games.set(String(game.game_id), game);
+  }
+  for (const [id, score] of scoreById) {
+    if (!games.has(id)) games.set(id, {
+      status: score.status, date: score.date, home: score.metadata?.home_team, away: score.metadata?.away_team,
+    });
+  }
+
+  const byTeam = new Map();
+  for (const [id, game] of games) {
+    const score = scoreById.get(id);
+    const statuses = [game.status, score?.status, score?.metadata?.status];
+    const canceled = score?.metadata?.canceled || statuses.some(status => status === 'canceled' || status === 'cancelled');
+    const postponed = statuses.includes('postponed');
+    const entry = { canceled, postponed, lock: canceled ? 'open' : postponed ? 'unknown' : gameLock(game, score, now, easternDate) };
+    for (const team of [normalizeTeam(game.home), normalizeTeam(game.away)]) {
+      if (!team) continue;
+      const previous = byTeam.get(team);
+      // A canceled listing can coexist with a replacement game for the same team.
+      if (!previous || previous.canceled || previous.postponed) byTeam.set(team, entry);
+    }
+  }
+  return { byTeam, fullSchedules: new Set([...teamWeeks].filter(([, weeks]) => weeks.size === 17).map(([team]) => team)) };
+}
+
+function describePlayer(id, player, stats, scoring, scoreProjection, weekSchedule, injuryKey) {
+  const position = player?.position;
+  const positions = player?.fantasy_positions?.length ? player.fantasy_positions : position ? [position] : [];
+  const team = normalizeTeam(player?.team || player?.team_abbr || (position === 'DEF' ? id : null));
+  const game = weekSchedule.byTeam.get(team);
+  const projection = scoreProjection(stats, scoring, position);
+  const base = {
+    id, position, positions, team, projection: Number.isFinite(projection) ? projection : null,
+    name: player?.full_name || [player?.first_name, player?.last_name].filter(Boolean).join(' ') || `Player ${id}`,
+  };
+
+  if (!game && weekSchedule.fullSchedules.has(team)) {
+    return { ...base, availability: 'bye', status: 'On bye', lock: 'open', projection: null };
+  }
+  if (game?.canceled) return { ...base, availability: 'out', status: 'Game canceled', lock: 'open', projection: null };
+
+  const injury = normalizeStatus(player?.metadata?.[injuryKey] || player?.injury_status);
+  const unavailable = UNAVAILABLE.get(injury) || UNAVAILABLE.get(normalizeStatus(player?.status));
+  const lock = game?.lock || (unavailable && !team ? 'open' : 'unknown');
+  if (unavailable) return { ...base, availability: 'out', status: unavailable, lock };
+  if (['q', 'questionable', 'd', 'doubtful'].includes(injury)) {
+    return { ...base, availability: 'watch', status: ['d', 'doubtful'].includes(injury) ? 'Doubtful' : 'Questionable', lock };
+  }
+  if (!game || game.postponed || player?.active === false) {
+    return { ...base, availability: 'unknown', status: 'Availability unverified', lock };
+  }
+  return { ...base, availability: 'available', status: '', lock };
+}
+
+// Search through unlocked starter slots. An incoming RB can fill FLEX and move
+// the current FLEX RB to an open RB slot. Each slot is visited once per player.
+function findSwapPaths(lineup, slots, benchPlayer) {
+  const paths = [];
+  const queue = [{ player: benchPlayer, moves: [] }];
+  const visited = new Set();
+  for (const { player, moves } of queue) {
+    for (const [index, slot] of slots.entries()) {
+      const outgoing = lineup[index];
+      if (visited.has(index) || !canFill(player, slot) || (outgoing && outgoing.lock !== 'open')) continue;
+      visited.add(index);
+      const next = [...moves, { index, player }];
+      paths.push({ index, outgoing, moves: next });
+      if (!isGap(outgoing) && outgoing.availability !== 'unknown') queue.push({ player: outgoing, moves: next });
+    }
+  }
+  return paths;
+}
+
+function planSwaps(starters, slots, bench) {
+  const lineup = [...starters];
+  const candidates = bench.filter(player => player.availability === 'available' && player.lock === 'open').sort(byProjection);
+  const originalSlots = new Map(starters.flatMap((player, index) => player ? [[player.id, index]] : []));
+  const promoted = new Set();
+  const fixes = [];
+  const upgrades = [];
+
+  // Fill as many availability gaps as possible before optimizing points. Each
+  // successful path adds a distinct bench player, with earlier fills movable to
+  // let a later player use their slot. Reconstruct the final moves for display.
+  for (const player of candidates) {
+    const path = findSwapPaths(lineup, slots, player).find(({ outgoing }) => isGap(outgoing));
+    if (!path) continue;
+    path.moves.forEach(move => { lineup[move.index] = move.player; });
+    promoted.add(player.id);
+  }
+  for (const [index, outgoing] of starters.entries()) {
+    if (!isGap(outgoing) || lineup[index] === outgoing) continue;
+    const moves = [];
+    let target = index;
+    while (target !== undefined) {
+      const player = lineup[target];
+      moves.push({ slot: slots[target], player });
+      target = originalSlots.get(player.id);
+    }
+    fixes.push({ index, slot: slots[index], outgoing, incoming: moves.at(-1).player, moves });
+  }
+
+  // Evaluate each scored bench option against the lowest projected starter it
+  // can legally replace. Apply accepted swaps in order so advice can coexist.
+  for (const player of candidates) {
+    if (promoted.has(player.id) || player.projection === null) continue;
+    const path = findSwapPaths(lineup, slots, player)
+      .filter(({ outgoing }) => !isGap(outgoing) && outgoing.availability !== 'unknown'
+        && originalSlots.has(outgoing.id) && outgoing.projection !== null)
+      .sort((a, b) => a.outgoing.projection - b.outgoing.projection)[0];
+    if (!path) continue;
+    const gain = player.projection - path.outgoing.projection;
+    if (gain < UPGRADE_THRESHOLD - 1e-9) continue;
+    path.moves.forEach(move => { lineup[move.index] = move.player; });
+    upgrades.push({
+      slot: slots[path.index], outgoing: path.outgoing, incoming: player, gain,
+      moves: path.moves.slice().reverse().map(move => ({ slot: slots[move.index], player: move.player })),
+    });
+  }
+
+  return { fixes, upgrades };
+}
+
+function auditTeam(team, roster, matchup, slots, getPlayer) {
+  if (!matchup || !matchup.matchup_id) return { ...team, status: 'idle', message: 'No matchup this week.' };
+  if (!Array.isArray(matchup.starters) || matchup.starters.length !== slots.length) {
+    return { ...team, status: 'review', notes: ['Sleeper has not published a complete starting lineup.'] };
+  }
+
+  // Sleeper's starters are ordered by the league's starting slots. Its zero
+  // placeholder is an empty slot. Use the same week's roster and exclude IR/taxi.
+  const starters = matchup.starters.map(playerId).map(id => id ? getPlayer(id) : null);
+  const starterIds = starters.filter(Boolean).map(player => player.id);
+  if (starterIds.length !== new Set(starterIds).size) {
+    return { ...team, status: 'review', notes: ['Sleeper returned a duplicate starter. Refresh to check again.'] };
+  }
+  const reserved = new Set([...(roster.reserve || []), ...(roster.taxi || [])].map(String));
+  const excluded = new Set([...starterIds, ...reserved]);
+  const rosterIds = Array.isArray(roster.players) ? new Set(roster.players.map(playerId)) : null;
+  const benchIds = (matchup.players || roster.players || []).map(playerId);
+  const bench = [...new Set(benchIds)].filter(id => id && !excluded.has(id) && (!rosterIds || rosterIds.has(id)))
+    .map(getPlayer).sort(byProjection);
+
+  const { fixes, upgrades } = planSwaps(starters, slots, bench);
+  const filled = new Set(fixes.map(fix => fix.index));
+  const notes = [];
+  if (!starterIds.length && !bench.length) {
+    notes.push('No players are available on this roster.');
+  } else {
+    starters.forEach((player, index) => {
+      const where = `${slots[index]} · ${player?.name || 'Empty slot'}`;
+      if (isGap(player) && !filled.has(index)) {
+        const reason = player?.lock === 'locked' ? 'Lineup locked after kickoff.' : player?.lock === 'unknown'
+          ? 'Kickoff could not be verified.' : 'No eligible, unlocked bench replacement.';
+        // A player can pick up an injury designation after already playing this week.
+        const playedPoints = matchup.starters_points?.[index];
+        const scored = Number.isFinite(playedPoints) && playedPoints !== 0;
+        if (!(scored && player?.lock === 'locked')) notes.push(`${where}${player ? ` (${player.status})` : ''} · ${reason}`);
+      } else if (player?.availability === 'watch' && player.lock !== 'locked') {
+        notes.push(`${where} is ${player.status.toLowerCase()}.`);
+      }
+    });
+  }
+  if (starters.some(player => player && !isGap(player) && player.lock !== 'locked'
+      && (player.lock === 'unknown' || player.availability === 'unknown'))) {
+    notes.push('Availability or kickoff is unverified for one or more starters.');
+  }
+  const missingProjection = starters.some(player => player?.lock === 'open'
+    && !isGap(player) && player.projection === null);
+  const status = fixes.length ? 'fix' : upgrades.length ? 'upgrade' : notes.length || missingProjection ? 'review' : 'clear';
+  return { ...team, status, fixes, upgrades, notes, missingProjection, starters, bench, reserved: reserved.size };
+}
+
+export function auditLeague({ league, rosters, users, matchups, userId, players, schedule, scores, projections, scoreProjection, week, now = Date.now() }) {
+  const slots = getStartingSlots(league.roster_positions);
+  const weekSchedule = buildWeekSchedule(schedule, scores, week, now);
+  const matchupByRoster = new Map(matchups.map(matchup => [matchup.roster_id, matchup]));
+  const userById = new Map(users.map(user => [user.user_id, user]));
+  const injuryKey = `injury_override_regular_${league.season}_${week}`;
+  const playerCache = new Map();
+  const getPlayer = id => {
+    if (!playerCache.has(id)) playerCache.set(id, describePlayer(id, players[id], projections[id],
+      league.scoring_settings, scoreProjection, weekSchedule, injuryKey));
+    return playerCache.get(id);
+  };
+
+  const teams = rosters.map(roster => {
+    const owner = userById.get(roster.owner_id);
+    const manager = owner?.display_name || owner?.username || '';
+    const name = owner?.metadata?.team_name || roster.metadata?.team_name || manager || `Team ${roster.roster_id}`;
+    const team = { id: roster.roster_id, name, manager, isMine: roster.owner_id === userId || roster.co_owners?.includes(userId) };
+    return auditTeam(team, roster, matchupByRoster.get(roster.roster_id), slots, getPlayer);
+  });
+  const priority = { fix: 0, upgrade: 1, review: 2, clear: 3, idle: 4 };
+  teams.sort((a, b) => priority[a.status] - priority[b.status] || (b.fixes?.length || 0) - (a.fixes?.length || 0)
+    || upside(b) - upside(a) || a.name.localeCompare(b.name));
+  return { teams, slots, byesVerified: weekSchedule.fullSchedules.size >= 32,
+    projectionsAvailable: [...playerCache.values()].some(player => player.projection !== null) };
+}
+
+export const upside = team => (team.upgrades || []).reduce((total, swap) => total + swap.gain, 0);
+export const needsAttention = team => team.status === 'fix' || team.status === 'upgrade';

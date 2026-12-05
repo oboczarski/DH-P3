@@ -175,7 +175,8 @@
 // Refresh Compare's table groups, rank gradients and permanent dark theme together.
 // Refresh the Matchups range controls, chart styles and rank trend renderer together.
 // Refresh the League Movement table markup, controls and dialog together.
-const CACHE_NAME = 'DH3.95-start-sit-hero';
+// Refresh the Home dropdown with the new page. Lineup Audit assets load on visit.
+const CACHE_NAME = 'DH3.96-lineup-audit';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install
@@ -288,6 +289,7 @@ function isCacheableAsset(url) {
     // Include Matchups' clean directory URL and its page-owned image assets.
     /^\/matchups\/(?:index\.html)?$/,
     /^\/matchups\/assets\//,
+    /^\/lineup-audit\/(?:index\.html)?$/,
     // The copied Start/Sit panel owns its image assets under Rosters.
     /^\/rosters\/matchup-breakdown\/assets\//
   ];

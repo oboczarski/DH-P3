@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>Lineup Audit · Dynasty Hub</title>
+  <link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="../styles/lineup-audit.css?v=DH3.96-lineup-audit">
+  <script defer src="../scripts/leaguehub-analysis.js?v=DH3.96-lineup-audit"></script>
+  <script type="module" src="../scripts/lineup-audit.js?v=DH3.96-lineup-audit"></script>
+</head>
+<body data-page="lineup-audit">
+  <main class="audit-shell">
+    <header class="audit-header">
+      <div class="audit-nav">
+        <a class="audit-home" href="../index.html" aria-label="Dynasty Hub home">
+          <span class="audit-home-arrow" aria-hidden="true">←</span>
+          <img src="../assets/icons/favicon-64.png" alt="" width="30" height="30">
+          <span>Dynasty Hub</span>
+        </a>
+        <button class="audit-account" type="button" id="audit-account" aria-controls="audit-connect" aria-expanded="false" hidden>
+          <span id="audit-username"></span><span class="audit-chevron" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="audit-hero">
+        <div>
+          <h1>Lineup Audit</h1>
+          <p>Spot fixable lineup gaps and 3.5+ point bench upgrades across your Sleeper league.</p>
+        </div>
+        <div class="audit-week" id="audit-week" hidden>
+          <span id="audit-week-season"></span>
+          <strong id="audit-week-label"></strong>
+        </div>
+      </div>
+    </header>
+
+    <form id="audit-connect" class="audit-connect audit-panel" hidden>
+      <label for="audit-handle">Sleeper username</label>
+      <div class="audit-connect-controls">
+        <input id="audit-handle" name="username" type="text" autocomplete="username" autocapitalize="none"
+          spellcheck="false" placeholder="Enter your username" required>
+        <button class="audit-button audit-button-primary" type="submit">Sync leagues</button>
+        <button class="audit-button" id="audit-cancel" type="button" hidden>Cancel</button>
+      </div>
+    </form>
+
+    <section id="audit-controls" class="audit-controls audit-panel" aria-label="League settings" hidden>
+      <div class="audit-league-control">
+        <label for="audit-league">League</label>
+        <div class="audit-select">
+          <select id="audit-league" disabled></select>
+          <span class="audit-chevron" aria-hidden="true"></span>
+        </div>
+      </div>
+      <button class="audit-button audit-refresh" id="audit-refresh" type="button">
+        <span aria-hidden="true">↻</span> Refresh
+      </button>
+    </section>
+
+    <div id="audit-message" class="audit-message" role="status" hidden></div>
+    <div id="audit-announcement" class="audit-sr-only" role="status"></div>
+
+    <!-- This result surface belongs to the live week and updates on a league switch or refresh. -->
+    <section id="audit-results" aria-label="League audit results" hidden>
+      <dl class="audit-metrics" aria-label="Audit summary">
+        <div class="audit-metric audit-metric-teams">
+          <dt>Teams flagged</dt>
+          <dd><strong id="audit-flagged"></strong><span id="audit-checked"></span></dd>
+          <dd class="audit-meter" aria-hidden="true"><span id="audit-meter-fill"></span></dd>
+        </div>
+        <div class="audit-metric audit-metric-gaps">
+          <dt>Fixable slots</dt>
+          <dd><strong id="audit-gaps"></strong></dd>
+          <dd class="audit-metric-note">Bye, out or empty</dd>
+        </div>
+        <div class="audit-metric audit-metric-points">
+          <dt>Projection upside</dt>
+          <dd><strong id="audit-upside"></strong><span id="audit-points-unit">pts</span></dd>
+          <dd class="audit-metric-note">Across flagged teams</dd>
+        </div>
+      </dl>
+      <p id="audit-coverage" class="audit-coverage" hidden></p>
+
+      <section class="audit-board" aria-labelledby="audit-board-title">
+        <div class="audit-board-heading">
+          <h2 id="audit-board-title">Team lineups</h2>
+          <time id="audit-updated"></time>
+        </div>
+        <div id="audit-filters" class="audit-filters" role="group" aria-label="Filter team lineups">
+          <button type="button" data-filter="flagged" aria-pressed="true">Flagged <span></span></button>
+          <button type="button" data-filter="review" aria-pressed="false">Review <span></span></button>
+          <button type="button" data-filter="all" aria-pressed="false">All teams <span></span></button>
+        </div>
+        <div id="audit-teams" class="audit-teams"></div>
+      </section>
+
+      <details class="audit-method audit-panel">
+        <summary>How flags are calculated</summary>
+        <p>A lineup gap is flagged when an eligible bench player with a game still to play can fill a bye, out or empty slot. FLEX moves can free up another position. Kickoff locks, injured reserve and taxi slots are enforced.</p>
+        <p>Projection upgrades compare Sleeper’s weekly stat forecasts using this league’s scoring. Each suggested swap adds at least 3.5 projected points. Injury uncertainty and gaps without a verified replacement appear under Review.</p>
+      </details>
+    </section>
+
+    <noscript><p class="audit-message">Enable JavaScript to load Sleeper leagues and run the audit.</p></noscript>
+  </main>
+</body>
+</html>
