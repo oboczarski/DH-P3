@@ -179,7 +179,8 @@
 // Refresh Lineup Audit's injury-aware projection rules and severity styling together.
 // Refresh the LeagueHub-style audit shell, controls and username/avatar renderer.
 // Refresh the compact audit rows, mobile summary and projection flag rules together.
-const CACHE_NAME = 'DH3.99-lineup-audit-flags';
+// Refresh the restored audit cards and six-column mobile summary together.
+const CACHE_NAME = 'DH4.00-lineup-audit-summary';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install

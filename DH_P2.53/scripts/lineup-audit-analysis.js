@@ -17,8 +17,14 @@ const FLEX_POSITIONS = {
   WRRB_FLEX: ['WR', 'RB'],
   IDP_FLEX: ['DL', 'LB', 'DB', 'DE', 'DT', 'CB', 'S', 'EDGE', 'LEO'],
 };
+const SLOT_LABELS = { FLEX: 'FLX', SUPER_FLEX: 'SFLX', REC_FLEX: 'WR/TE', WRRB_FLEX: 'WR/RB', IDP_FLEX: 'IDP FLX' };
 const TEAM_ALIASES = { JAC: 'JAX', WSH: 'WAS', LA: 'LAR', OAK: 'LV', SD: 'LAC' };
 const INJURED_RESERVE = 'Injured reserve';
+const STATUS_LABELS = {
+  Questionable: 'Q.', Doubtful: 'D.', [INJURED_RESERVE]: 'IR', 'Non-football injury': 'NFI',
+  'Practice squad': 'PS', 'COVID list': 'COVID', Suspended: 'Susp.', 'Game canceled': 'Canceled',
+  'Availability unverified': 'Unverified', 'IR · projected to play': 'IR · expected',
+};
 const UNAVAILABLE = new Map(Object.entries({
   o: 'Out', out: 'Out', ir: INJURED_RESERVE, injuredreserve: INJURED_RESERVE,
   pup: 'PUP', physicallyunabletoperform: 'PUP', sus: 'Suspended', suspended: 'Suspended',
@@ -34,6 +40,19 @@ const playerId = value => value == null || value === '' || String(value) === '0'
 const isGap = player => !player || player.availability === 'bye' || player.availability === 'out';
 const byProjection = (a, b) => (b.projection ?? -Infinity) - (a.projection ?? -Infinity) || a.name.localeCompare(b.name);
 const byGain = (a, b) => b.gain - a.gain;
+
+// The cards, summary and review notes share display labels. Slot eligibility
+// and availability still use Sleeper's underlying codes.
+export const displaySlot = slot => SLOT_LABELS[slot] || slot;
+export const displayStatus = status => STATUS_LABELS[status] || status;
+
+export function displayUsername(username, ...displayNames) {
+  const handle = username?.trim() || '';
+  const normalized = handle.toLowerCase();
+  // Sleeper can lowercase username and keep its casing in display_name. Only
+  // adopt a display name when it spells the same handle.
+  return displayNames.map(name => name?.trim()).find(name => name && name !== normalized && name.toLowerCase() === normalized) || handle;
+}
 
 export function projectionSeverity(gain) {
   // Tolerate floating-point noise at an exact inclusive scoring boundary.
@@ -106,19 +125,38 @@ function buildWeekSchedule(schedule, scores, week, now) {
   return { byTeam, fullSchedules: new Set([...teamWeeks].filter(([, weeks]) => weeks.size === 17).map(([team]) => team)) };
 }
 
+const NAME_SUFFIX = /\s(Jr\.?|Sr\.?|II|III|IV|V)$/i;
+
+function abbreviatedPlayerName(player, name, team) {
+  if (!player) return name;
+  if (player.position === 'DEF') return team || name;
+  if (!player.full_name && !player.first_name && !player.last_name) return name;
+
+  // Prefer Sleeper's surname field for names such as St. Brown. Keep a suffix
+  // supplied only in full_name, and fall back to full_name for partial profiles.
+  const [first, ...rest] = name.trim().split(/\s+/);
+  const given = player.first_name?.trim() || first;
+  const family = player.last_name?.trim() || rest.join(' ');
+  if (!family) return name;
+  const suffix = name.match(NAME_SUFFIX)?.[1];
+  const surname = suffix && !NAME_SUFFIX.test(family) ? `${family} ${suffix}` : family;
+  return `${[...given][0]}. ${surname}`;
+}
+
 function describePlayer(id, player, stats, scoring, scoreProjection, weekSchedule, injuryKey) {
   const position = player?.position;
   const positions = player?.fantasy_positions?.length ? player.fantasy_positions : position ? [position] : [];
   const team = normalizeTeam(player?.team || player?.team_abbr || (position === 'DEF' ? id : null));
   const game = weekSchedule.byTeam.get(team);
   const projection = scoreProjection(stats, scoring, position);
+  const name = player?.full_name?.trim() || [player?.first_name, player?.last_name].filter(Boolean).join(' ') || `Player ${id}`;
   const base = {
     id, position, positions, team, projection: Number.isFinite(projection) ? projection : null,
-    name: player?.full_name || [player?.first_name, player?.last_name].filter(Boolean).join(' ') || `Player ${id}`,
+    name, shortName: abbreviatedPlayerName(player, name, team),
   };
 
   if (!game && weekSchedule.fullSchedules.has(team)) {
-    return { ...base, availability: 'bye', status: 'On bye', lock: 'open', projection: null };
+    return { ...base, availability: 'bye', status: 'Bye', lock: 'open', projection: null };
   }
   if (game?.canceled) return { ...base, availability: 'out', status: 'Game canceled', lock: 'open', projection: null };
 
@@ -188,7 +226,10 @@ function planAvailabilityFixes(starters, slots, bench) {
       moves.push({ slot: slots[target], player });
       target = originalSlots.get(player.id);
     }
-    fixes.push({ index, slot: slots[index], outgoing, incoming: moves.at(-1).player, moves });
+    const incoming = moves.at(-1).player;
+    // An unavailable or empty slot contributes zero. In a chain, the net new
+    // points come from the bench player because the other starters stay in.
+    fixes.push({ index, slot: slots[index], outgoing, incoming, gain: incoming.projection, moves });
   }
   return fixes;
 }
@@ -246,16 +287,16 @@ function auditTeam(team, roster, matchup, slots, getPlayer) {
     notes.push('No players are available on this roster.');
   } else {
     starters.forEach((player, index) => {
-      const where = `${slots[index]} · ${player?.name || 'Empty slot'}`;
+      const where = `${displaySlot(slots[index])} · ${player?.name || 'Empty slot'}`;
       if (isGap(player) && !filled.has(index)) {
         const reason = player?.lock === 'locked' ? 'Lineup locked after kickoff.' : player?.lock === 'unknown'
           ? 'Kickoff could not be verified.' : 'No eligible, unlocked bench replacement.';
         // A player can pick up an injury designation after already playing this week.
         const playedPoints = matchup.starters_points?.[index];
         const scored = Number.isFinite(playedPoints) && playedPoints !== 0;
-        if (!(scored && player?.lock === 'locked')) notes.push(`${where}${player ? ` (${player.status})` : ''} · ${reason}`);
+        if (!(scored && player?.lock === 'locked')) notes.push(`${where}${player ? ` (${displayStatus(player.status)})` : ''} · ${reason}`);
       } else if (player?.availability === 'watch' && player.lock !== 'locked') {
-        notes.push(`${where} is ${player.status.toLowerCase()}.`);
+        notes.push(`${where} (${displayStatus(player.status)})`);
       }
     });
   }

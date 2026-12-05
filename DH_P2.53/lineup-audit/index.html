@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bruno+Ace+SC&amp;family=Urbanist:wght@500..850&amp;display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-  <link rel="stylesheet" href="../styles/lineup-audit.css?v=DH3.99-lineup-audit-flags">
+  <link rel="stylesheet" href="../styles/lineup-audit.css?v=DH4.00-lineup-audit-summary">
   <script defer src="../scripts/leaguehub-analysis.js?v=DH3.96-lineup-audit"></script>
-  <script type="module" src="../scripts/lineup-audit.js?v=DH3.99-lineup-audit-flags"></script>
+  <script type="module" src="../scripts/lineup-audit.js?v=DH4.00-lineup-audit-summary"></script>
 </head>
 <body data-page="lineup-audit">
   <div class="audit-shell">
@@ -96,7 +96,8 @@
         <dl class="audit-metrics" aria-label="Audit summary">
           <div class="audit-metric audit-metric-teams">
             <dt>Teams flagged</dt>
-            <dd><strong id="audit-flagged"></strong><span id="audit-checked"></span></dd>
+            <dd><strong id="audit-flagged"></strong></dd>
+            <dd class="audit-metric-note" id="audit-checked"></dd>
           </div>
           <div class="audit-metric audit-metric-gaps">
             <dt>Fixable slots</dt>
@@ -123,10 +124,16 @@
             </div>
           </div>
           <!-- Mobile summary mirrors the current filter and links to the full team cards below. -->
-          <div class="audit-flag-summary" id="audit-flag-summary" role="region" aria-label="Flag summary" tabindex="0" hidden>
+          <div class="audit-flag-summary" id="audit-flag-summary" role="region" aria-label="Flag summary" hidden>
             <table id="audit-summary-table">
-              <colgroup><col class="audit-summary-manager"><col><col class="audit-summary-points"></colgroup>
-              <thead><tr><th scope="col">Manager</th><th scope="col">Flag</th><th scope="col">Gap</th></tr></thead>
+              <colgroup>
+                <col class="audit-summary-manager-col"><col class="audit-summary-slot-col"><col class="audit-summary-flag-col">
+                <col class="audit-summary-player-col" span="2"><col class="audit-summary-gap-col">
+              </colgroup>
+              <thead>
+                <tr><th scope="col">MANAGER</th><th scope="col">SLOT</th><th scope="col">FLAG</th>
+                  <th scope="col">STARTING</th><th scope="col">BENCHED</th><th scope="col">GAP</th></tr>
+              </thead>
             </table>
           </div>
           <div id="audit-teams" class="audit-teams"></div>
@@ -134,7 +141,7 @@
 
         <details class="audit-method audit-panel">
           <summary>How flags are calculated</summary>
-          <p>A lineup gap is flagged when an eligible bench player with a game still to play can fill a bye, out or empty slot. FLEX moves can free up another position. Kickoff locks, injured reserve and taxi slots are enforced.</p>
+          <p>A lineup gap is flagged when an eligible bench player with a game still to play can fill a bye, out or empty slot. FLX moves can free up another position. Kickoff locks, injured reserve and taxi slots are enforced.</p>
           <p>Bench options are compared with the submitted lineup using this league’s scoring. Lineup Warning starts at 3 points, Lineup Error at 5, Major Lineup Error at 7.5 and Severe Lineup Oversight at 10. Each comparison is independent, so options can share a starter.</p>
           <p>Questionable and doubtful bench players with positive projections can appear in comparisons. An NFL player on IR with a nonzero projection is treated as expected to play. Starting injury concerns and gaps without a verified replacement appear under Review.</p>
         </details>

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import scoring from '../DH_P2.53/scripts/leaguehub-analysis.js';
-import { auditLeague, biggestProjectionGap, getStartingSlots, projectionSeverity } from '../DH_P2.53/scripts/lineup-audit-analysis.js';
+import {
+  auditLeague, biggestProjectionGap, displaySlot, displayUsername, getStartingSlots, projectionSeverity,
+} from '../DH_P2.53/scripts/lineup-audit-analysis.js';
 
 const week = 13;
 const season = '2026';
@@ -108,6 +110,7 @@ test('moves a healthy starter from superflex to a QB gap and excludes IR, taxi a
   assert.equal(team.fixes.length, 1);
   assert.equal(team.fixes[0].incoming.id, 'rb');
   assert.equal(team.fixes[0].incoming.projection, null);
+  assert.equal(team.fixes[0].gain, null);
   assert.deepEqual(team.fixes[0].moves.map(move => [move.slot, move.player.id]), [['QB', 'qb'], ['SUPER_FLEX', 'rb']]);
   assert.deepEqual(team.bench.map(result => result.id).sort(), ['doubtful', 'early', 'rb']);
 });
@@ -121,7 +124,7 @@ test('fills overlapping gaps with different bench players while preserving the S
     },
     projections: { rb: yardage(15), wr: yardage(8), starter: yardage(2) },
   });
-  assert.deepEqual(teams[0].fixes.map(change => [change.slot, change.incoming.id]), [['FLEX', 'wr'], ['RB', 'rb']]);
+  assert.deepEqual(teams[0].fixes.map(change => [change.slot, change.incoming.id, change.gain]), [['FLEX', 'wr', 8], ['RB', 'rb', 15]]);
   assert.deepEqual(teams[0].projectionFlags.map(swap => [swap.incoming.id, swap.outgoing.id, swap.gain]), [['rb', 'starter', 13]]);
 });
 
@@ -133,8 +136,8 @@ test('uses games rather than projection gaps to identify a bye', () => {
     schedule: [game, ...byeSchedule], projections: { bye: yardage(9), rb: yardage(0) },
   };
   const [team] = audit(data).teams;
-  assert.equal(team.fixes[0].outgoing.status, 'On bye');
-  assert.equal(team.fixes[0].incoming.projection, 0);
+  assert.equal(team.fixes[0].outgoing.status, 'Bye');
+  assert.equal(team.fixes[0].gain, 0);
   const [partial] = audit({ ...data, schedule: [game, ...byeSchedule.slice(2)] }).teams;
   assert.equal(partial.fixes.length, 0);
   assert.equal(partial.starters[0].availability, 'unknown');
@@ -208,6 +211,7 @@ test('keeps missing forecasts distinct from zero while honoring dual-position ID
 
 test('uses the live matchup starters, handles an idle team, and checks pending injury status', () => {
   assert.deepEqual(getStartingSlots(['QB', 'FLEX', 'BN', 'IR', 'RES', 'TAXI']), ['QB', 'FLEX']);
+  assert.deepEqual(['FLEX', 'SUPER_FLEX', 'RB'].map(displaySlot), ['FLX', 'SFLX', 'RB']);
   const data = {
     slots: ['QB'], starters: ['qb'], bench: ['bench'],
     players: { qb: player('Starting QB', 'QB', { injury_status: 'Questionable' }), bench: player('Bench QB', 'QB') },
@@ -215,7 +219,29 @@ test('uses the live matchup starters, handles an idle team, and checks pending i
   };
   const [team] = audit(data).teams;
   assert.equal(team.status, 'review');
-  assert.match(team.notes[0], /is questionable/);
+  assert.equal(team.notes[0], 'QB · Starting QB (Q.)');
   assert.equal(audit({ ...data, matchup: { matchup_id: null } }).teams[0].status, 'idle');
   assert.equal(audit({ ...data, matchup: { starters: [] } }).teams[0].status, 'review');
+});
+
+test('keeps the summary player surname intact with a first initial and suffix', () => {
+  const { teams } = audit({
+    slots: ['WR', 'FLEX', 'SUPER_FLEX'], starters: ['wr', 'flex', 'qb'], bench: ['te'],
+    players: {
+      wr: player('Amon-Ra St. Brown', 'WR', { first_name: 'Amon-Ra', last_name: 'St. Brown' }),
+      flex: player('Marvin Harrison Jr.', 'WR', { first_name: 'Marvin', last_name: 'Harrison Jr.' }),
+      qb: player('Kellan Dorf III', 'QB'),
+      te: player('James Lewis IV', 'TE', { first_name: 'James', last_name: 'Lewis' }),
+    },
+  });
+  assert.deepEqual([...teams[0].starters, ...teams[0].bench].map(result => result.shortName),
+    ['A. St. Brown', 'M. Harrison Jr.', 'K. Dorf III', 'J. Lewis IV']);
+});
+
+test('preserves handle capitalization without substituting a nickname', () => {
+  assert.equal(displayUsername('the_oracle', 'The_Oracle'), 'The_Oracle');
+  assert.equal(displayUsername('teamcaptain', 'Coach Nickname', 'TeamCaptain'), 'TeamCaptain');
+  assert.equal(displayUsername('handle', 'handle', 'Handle'), 'Handle');
+  assert.equal(displayUsername('Manager_23', 'Team Name'), 'Manager_23');
+  assert.equal(displayUsername(undefined, 'Unverified Name'), '');
 });
