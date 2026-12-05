@@ -175,7 +175,7 @@
 // Refresh Compare's table groups, rank gradients and permanent dark theme together.
 // Refresh the Matchups range controls, chart styles and rank trend renderer together.
 // Refresh the League Movement table markup, controls and dialog together.
-const CACHE_NAME = 'DH3.94-start-sit-radar-strokes3';
+const CACHE_NAME = 'DH3.95-start-sit-hero';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install

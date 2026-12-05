@@ -234,6 +234,31 @@ test('preview shows season positional FPTS rank/total and schedule matchup direc
   assert.match(markup, />Matchup Breakdown /);
 });
 
+test('Start/Sit hero shares the preview rank, scoring and full matchup while Trade keeps its compact hero', () => {
+  const { playerHero } = harness().window.RostersStartSit;
+  const player = { ...previewPlayer('one', 0), canBreakdown: true,
+    matchupMetric: { team: 'HOU', actualRank: 7, actual: { avg: 8.1 }, expectedAvg: 6.7, sosRank: 15, deltaPerGame: 1.4 } };
+  const matchupSection = markup => markup.slice(markup.indexOf('<div class="ss-preview-matchup">')).split('</article>')[0].trim();
+  const hero = playerHero(player, 0, 7, true);
+  assert.match(hero, /ss-player-index.*RB·24 <span>\(110\.2\)<\/span>/);
+  assert.match(hero, /ss-hero-score ss-preview-numbers.*<strong>0\.0<\/strong><small class="ss-projection-matchup"[^>]*>@ HOU \(7\)<\/small>.*SEASON PPG<\/span><b>18\.4<\/b><small>RB · 12<\/small>/);
+  assert.doesNotMatch(hero, /ss-hero-baseline|ss-leading|ss-trailing/);
+  assert.equal(matchupSection(hero), matchupSection(renderPreview([player])));
+  assert.match(hero, /data-start-sit-matchup-id="one" aria-label="Matchup Breakdown for Player one">/);
+
+  const bye = { ...player, metrics: {}, projection: null, projectionDisplay: '—', canBreakdown: false,
+    matchup: { opponent: 'BYE', isBye: true }, matchupMetric: null };
+  const byeHero = playerHero(bye, 0, 7, true);
+  assert.match(byeHero, /RB·— <span>\(—\)<\/span>/);
+  assert.match(byeHero, /<strong>—<\/strong><small class="ss-projection-matchup">BYE<\/small>.*<small>RB · —<\/small>/);
+  assert.equal(matchupSection(byeHero), matchupSection(renderPreview([bye])));
+  assert.match(byeHero, /disabled title="Bye week"/);
+
+  const tradeHero = playerHero(player, 0, 7, false);
+  assert.match(tradeHero, /ss-hero-baseline.*ss-opponent/);
+  assert.doesNotMatch(tradeHero, /ss-preview-matchup|data-start-sit-matchup-id/);
+});
+
 test('projection comparison preserves numeric zero and leaves ties/status/missing data neutral', () => {
   const { projectionState, projectionMatchup } = harness().window.RostersStartSit;
   const zero = previewPlayer('zero', 0), high = previewPlayer('high', 8), missing = previewPlayer('missing', null);

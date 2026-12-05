@@ -1635,21 +1635,6 @@ if (pageType === 'rosters') {
     rosterGrid?.addEventListener('click', handleTeamSelect);
     mainContent?.addEventListener('click', handleAssetClickForTrade);
     tradeSimulator.addEventListener('click', (e) => {
-        const breakdownButton = e.target.closest('[data-start-sit-matchup-id]');
-        if (breakdownButton && state.isStartSitMode) {
-            const selection = state.startSitSelections.find(player => player.id === breakdownButton.dataset.startSitMatchupId);
-            if (selection && !breakdownButton.disabled) {
-                // Open that player's defense/position; reuse the data preparation
-                // already started by the Start/Sit button, even if still pending.
-                getRostersMatchupController().then(controller => {
-                    if (state.isStartSitMode) return controller.open(selection, breakdownButton);
-                }).catch(error => {
-                    console.warn('Unable to open Matchup Breakdown.', error);
-                    showTemporaryTooltip(breakdownButton, 'Unable to open matchup details. Please try again.');
-                });
-            }
-            return;
-        }
         const compareButton = e.target.closest('#comparePlayersButton');
         if (compareButton) {
             const isModalOpen = !playerComparisonModal.classList.contains('hidden');
@@ -2841,6 +2826,20 @@ function getRostersMatchupController() {
             }).catch(error => { rostersMatchupsModulePromise = null; throw error; });
     }
     return rostersMatchupsModulePromise;
+}
+// The Start/Sit preview and comparison launch the same controller with the
+// card's matchup and week. A swapped or closed comparison can discard a
+// pending launch. The preview can rebuild while its matchup data loads.
+function openRostersStartSitBreakdown(player, trigger, week) {
+    const fromComparison = Boolean(trigger.closest('.ss-hero-player'));
+    const isCurrent = () => state.isStartSitMode && (!fromComparison || trigger.isConnected);
+    if (!isCurrent() || trigger.disabled) return;
+    getRostersMatchupController().then(controller => {
+        if (isCurrent()) return controller.open({ ...player, week }, trigger, { isCurrent });
+    }).catch(error => {
+        console.warn('Unable to open Matchup Breakdown.', error);
+        if (trigger.isConnected) showTemporaryTooltip(trigger, 'Unable to open matchup details. Please try again.');
+    });
 }
 function prepareRostersStartSitMatchups() {
     if (rostersMatchupsPreparationPromise) return rostersMatchupsPreparationPromise;
@@ -10152,7 +10151,7 @@ async function openRostersDecisionComparison(players, resumeView = null) {
         window.RostersStartSit.renderComparison({ mount: body,
             players: players.map(buildRostersDecisionPlayer), season, isStartSit,
             week: getCurrentNflWeekNumber(), onClose: closeComparisonModal, onGameLogs: openRostersDecisionGameLogs,
-            resumeView });
+            onMatchupBreakdown: openRostersStartSitBreakdown, resumeView });
         const close = body.querySelector('[data-ss-close]');
         close?.focus({ preventScroll: true });
     } catch (error) {
@@ -10169,7 +10168,7 @@ function renderStartSitPreview() {
     window.RostersStartSit.renderPreview({ mount: tradeSimulator,
         players: selections.map(buildRostersDecisionPlayer), week: getCurrentNflWeekNumber(),
         collapsed: state.isTradeCollapsed, onClear: clearStartSitSelections, onClose: exitStartSitMode,
-        onGameLogs: openRostersDecisionGameLogs,
+        onGameLogs: openRostersDecisionGameLogs, onMatchupBreakdown: openRostersStartSitBreakdown,
         onResize: height => { mainContent.style.paddingBottom = `${height + 20}px`; },
         onCollapse: collapsed => {
             state.isTradeCollapsed = collapsed;
