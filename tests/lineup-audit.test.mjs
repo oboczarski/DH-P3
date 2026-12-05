@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import scoring from '../DH_P2.53/scripts/leaguehub-analysis.js';
-import { auditLeague, getStartingSlots, upside } from '../DH_P2.53/scripts/lineup-audit-analysis.js';
+import { auditLeague, biggestUpgrade, getStartingSlots, projectionSeverity } from '../DH_P2.53/scripts/lineup-audit-analysis.js';
 
 const week = 13;
 const season = '2026';
@@ -34,7 +34,8 @@ test('flags exactly +3.5 under league scoring and ignores a smaller gain', () =>
   assert.equal(teams[0].status, 'upgrade');
   assert.equal(teams[0].upgrades.length, 1);
   assert.equal(teams[0].upgrades[0].incoming.id, 'wrBench');
-  assert.ok(Math.abs(upside(teams[0]) - 3.5) < 1e-9);
+  assert.equal(teams[0].upgrades[0].severity, 'upgrade');
+  assert.ok(Math.abs(biggestUpgrade(teams[0]) - 3.5) < 1e-9);
   assert.equal(teams[0].name, 'My Team');
   assert.equal(teams[0].isMine, true);
 });
@@ -46,7 +47,45 @@ test('scores TE premium using the league settings rather than the listed PPR tot
     players: { wr: player('Starting WR', 'WR'), te: player('Bench TE', 'TE') },
     projections: { wr: { rec: 2, rec_yd: 50, pts_ppr: 7 }, te: { rec: 5, rec_yd: 10, pts_ppr: 6 } },
   });
-  assert.equal(upside(teams[0]), 4);
+  assert.equal(biggestUpgrade(teams[0]), 4);
+});
+
+test('uses inclusive 3.5, 5 and 7.5 thresholds for the three projection severities', () => {
+  const gains = [3.49, 3.5, 4.99, 5, 7.49, 7.5, 10.82];
+  assert.deepEqual(gains.map(projectionSeverity), [null, 'upgrade', 'upgrade', 'major', 'major', 'severe', 'severe']);
+});
+
+test('surfaces a questionable +10.82 ahead of smaller options for the same starter', () => {
+  const { teams } = audit({
+    slots: ['WR'], starters: ['starter'], bench: ['small', 'major', 'questionable', 'out', 'pending'],
+    players: {
+      starter: player('Starting WR', 'WR'), small: player('Small upgrade', 'WR'),
+      major: player('Doubtful WR', 'WR', { injury_status: 'Doubtful' }),
+      questionable: player('Questionable WR', 'WR', { injury_status: 'Questionable' }),
+      out: player('Ruled out WR', 'WR', { injury_status: 'Out' }),
+      pending: player('Undetermined WR', 'WR', { injury_status: 'Questionable' }),
+    },
+    projections: { starter: yardage(8), small: yardage(11.8), major: yardage(13), questionable: yardage(18.82), out: yardage(24) },
+  });
+  const [team] = teams;
+  assert.deepEqual(team.upgrades.map(swap => [swap.incoming.id, swap.severity, Math.round(swap.gain * 100) / 100]), [
+    ['questionable', 'severe', 10.82], ['major', 'major', 5], ['small', 'upgrade', 3.8],
+  ]);
+  assert.equal(team.upgrades[0].incoming.status, 'Questionable');
+  assert.equal(team.upgrades[1].incoming.status, 'Doubtful');
+  assert.equal(team.bench.find(candidate => candidate.id === 'out').projection, 0);
+});
+
+test('keeps each eligible starter comparison and ranks the largest edge first', () => {
+  const { teams } = audit({
+    slots: ['WR', 'FLEX'], starters: ['wr', 'flex'], bench: ['candidate'],
+    players: { wr: player('Wide receiver', 'WR'), flex: player('Flex WR', 'WR'), candidate: player('Bench WR', 'WR') },
+    projections: { wr: yardage(4), flex: yardage(6), candidate: yardage(16) },
+  });
+  const [best] = teams[0].upgrades;
+  assert.equal(best.gain, 12);
+  assert.equal(best.outgoing.id, 'wr');
+  assert.deepEqual(best.alternatives.map(swap => [swap.outgoing.id, swap.gain, swap.severity]), [['flex', 10, 'severe']]);
 });
 
 test('moves a healthy starter from superflex to a QB gap and excludes IR, taxi and locked players', () => {
@@ -70,7 +109,7 @@ test('moves a healthy starter from superflex to a QB gap and excludes IR, taxi a
   assert.deepEqual(team.bench.map(result => result.id).sort(), ['doubtful', 'early', 'rb']);
 });
 
-test('fills overlapping empty and out slots together using two different bench players', () => {
+test('fills overlapping gaps with different bench players while preserving the Severe comparison', () => {
   const { teams } = audit({
     slots: ['FLEX', 'RB', 'RB'], starters: ['0', 'out', 'starter'], bench: ['rb', 'wr'],
     players: {
@@ -80,7 +119,7 @@ test('fills overlapping empty and out slots together using two different bench p
     projections: { rb: yardage(15), wr: yardage(8), starter: yardage(2) },
   });
   assert.deepEqual(teams[0].fixes.map(change => [change.slot, change.incoming.id]), [['FLEX', 'wr'], ['RB', 'rb']]);
-  assert.equal(teams[0].upgrades.length, 0);
+  assert.deepEqual(teams[0].upgrades.map(swap => [swap.incoming.id, swap.outgoing.id, swap.gain]), [['rb', 'starter', 13]]);
 });
 
 test('uses games rather than projection gaps to identify a bye', () => {

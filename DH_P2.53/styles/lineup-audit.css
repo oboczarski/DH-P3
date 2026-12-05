@@ -16,6 +16,8 @@ body[data-page="lineup-audit"] {
   --audit-lavender: #c7bbff;
   --audit-rose: #ffafbf;
   --audit-blue: #a4d3ff;
+  --audit-major: #ffd19b;
+  --audit-severe: #ff9ab7;
   margin: 0;
   min-height: 100vh;
   color-scheme: dark;
@@ -195,6 +197,9 @@ body[data-page="lineup-audit"] {
 }
 .audit-metric-gaps { --audit-metric-accent: var(--audit-rose); background: linear-gradient(145deg, #271c33, #11192a 75%); }
 .audit-metric-points { --audit-metric-accent: var(--audit-blue); background: linear-gradient(145deg, #1a2947, #11192a 75%); }
+/* Match the league's largest projection alert to its finding and team badge. */
+.audit-metric-points[data-severity="major"] { --audit-metric-accent: var(--audit-major); background: linear-gradient(145deg, #352730, #11192a 75%); }
+.audit-metric-points[data-severity="severe"] { --audit-metric-accent: var(--audit-severe); background: linear-gradient(145deg, #42243c, #11192a 75%); }
 .audit-metric-teams { background: linear-gradient(145deg, #211d3b, #11192a 75%); }
 .audit-metric dt { color: #d6ddf4; font-size: clamp(0.69rem, 2.9vw, 0.875rem); font-weight: 675; }
 .audit-metric dd { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.25rem; color: var(--audit-muted); font-size: 0.6875rem; }
@@ -240,6 +245,8 @@ body[data-page="lineup-audit"] {
 }
 .audit-team[data-status="fix"] { --audit-team-accent: var(--audit-rose); --audit-team-tint: #ff95b11c; border-color: #5b3d54; }
 .audit-team[data-status="upgrade"] { --audit-team-accent: var(--audit-blue); --audit-team-tint: #86bfff20; border-color: #3b5376; }
+.audit-team[data-status="upgrade"][data-severity="major"] { --audit-team-accent: var(--audit-major); --audit-team-tint: #ffb66820; border-color: #6b513c; }
+.audit-team[data-status="upgrade"][data-severity="severe"] { --audit-team-accent: var(--audit-severe); --audit-team-tint: #ff81af26; border-color: #79435d; }
 .audit-team[data-status="review"] { --audit-team-accent: #f5d49d; --audit-team-tint: #f5d49d20; }
 .audit-team[data-status="clear"] { --audit-team-accent: #9cddc4; --audit-team-tint: #9cddc41c; }
 .audit-team-head {
@@ -277,6 +284,8 @@ body[data-page="lineup-audit"] {
   background: #0c1527;
 }
 .audit-finding[data-kind="fix"] { --audit-finding-accent: var(--audit-rose); --audit-finding-border: #53394e; background: #191525; }
+.audit-finding[data-severity="major"] { --audit-finding-accent: var(--audit-major); --audit-finding-border: #654a35; background: #211a24; }
+.audit-finding[data-severity="severe"] { --audit-finding-accent: var(--audit-severe); --audit-finding-border: #77425b; background: #251727; }
 .audit-finding-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.45rem; margin-bottom: 0.55rem; }
 .audit-slot { display: inline-flex; width: max-content; color: #dde4fc; background: #a2b0dd24; border-radius: 0.28rem; padding: 0.18rem 0.35rem; font-size: 0.625rem; line-height: 1.25; font-weight: 800; letter-spacing: 0.025em; white-space: nowrap; }
 .audit-finding-type { color: var(--audit-finding-accent); font-size: 0.735rem; font-weight: 720; }
@@ -286,8 +295,13 @@ body[data-page="lineup-audit"] {
 .audit-player-role { color: var(--audit-muted); font-size: 0.65rem; font-weight: 620; }
 .audit-comparison-player strong { font-size: clamp(0.875rem, 2.3vw, 0.975rem); line-height: 1.2; font-weight: 720; }
 .audit-comparison-player small { color: var(--audit-muted); margin-top: 0.15rem; font-size: 0.7rem; }
+.audit-comparison-player .audit-player-injury { color: var(--audit-major); font-weight: 670; }
 .audit-swap-arrow { color: var(--audit-finding-accent); font-size: 1.15rem; line-height: 1; font-weight: 630; }
 .audit-moves { margin-top: 0.5rem; padding-top: 0.45rem; border-top: 1px solid var(--audit-finding-border); color: #d6ddf1; font-size: 0.75rem; overflow-wrap: anywhere; }
+.audit-gap-overlap { margin-top: 0.4rem; color: var(--audit-muted); font-size: 0.7rem; }
+.audit-alternatives { margin-top: 0.4rem; border-top: 1px solid var(--audit-finding-border); }
+.audit-alternatives summary { padding: 0.375rem 0 0.1rem; font-size: 0.75rem; }
+.audit-alternative-swaps { display: grid; gap: 0.375rem; padding: 0.35rem 0 0; list-style: none; }
 .audit-team-notes { padding: 0.1rem 1rem 0.625rem 1.65rem; color: #d7b98f; font-size: 0.78rem; overflow-wrap: anywhere; }
 .audit-team-notes li + li { margin-top: 0.25rem; }
 .audit-team-message { padding: 0 0.75rem 0.75rem; color: var(--audit-muted); font-size: 0.8125rem; }

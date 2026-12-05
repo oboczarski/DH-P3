@@ -7,9 +7,9 @@
   <title>Lineup Audit · Dynasty Hub</title>
   <link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="manifest" href="../manifest.webmanifest">
-  <link rel="stylesheet" href="../styles/lineup-audit.css?v=DH3.96-lineup-audit">
+  <link rel="stylesheet" href="../styles/lineup-audit.css?v=DH3.97-lineup-audit-severity">
   <script defer src="../scripts/leaguehub-analysis.js?v=DH3.96-lineup-audit"></script>
-  <script type="module" src="../scripts/lineup-audit.js?v=DH3.96-lineup-audit"></script>
+  <script type="module" src="../scripts/lineup-audit.js?v=DH3.97-lineup-audit-severity"></script>
 </head>
 <body data-page="lineup-audit">
   <main class="audit-shell">
@@ -75,10 +75,10 @@
           <dd><strong id="audit-gaps"></strong></dd>
           <dd class="audit-metric-note">Bye, out or empty</dd>
         </div>
-        <div class="audit-metric audit-metric-points">
-          <dt>Projection upside</dt>
-          <dd><strong id="audit-upside"></strong><span id="audit-points-unit">pts</span></dd>
-          <dd class="audit-metric-note">Across flagged teams</dd>
+        <div class="audit-metric audit-metric-points" id="audit-projection-metric">
+          <dt>Biggest upgrade</dt>
+          <dd><strong id="audit-biggest-upgrade"></strong><span id="audit-points-unit">pts</span></dd>
+          <dd class="audit-metric-note" id="audit-projection-tier"></dd>
         </div>
       </dl>
       <p id="audit-coverage" class="audit-coverage" hidden></p>
@@ -99,7 +99,8 @@
       <details class="audit-method audit-panel">
         <summary>How flags are calculated</summary>
         <p>A lineup gap is flagged when an eligible bench player with a game still to play can fill a bye, out or empty slot. FLEX moves can free up another position. Kickoff locks, injured reserve and taxi slots are enforced.</p>
-        <p>Projection upgrades compare Sleeper’s weekly stat forecasts using this league’s scoring. Each suggested swap adds at least 3.5 projected points. Injury uncertainty and gaps without a verified replacement appear under Review.</p>
+        <p>Bench options are compared with the submitted lineup using this league’s scoring. An upgrade starts at 3.5 projected points, Major at 5 and Severe at 7.5. Each comparison is independent, so options can share a starter.</p>
+        <p>Questionable and doubtful bench players with positive projections can qualify for an upgrade. Starting injury concerns and gaps without a verified replacement appear under Review.</p>
       </details>
     </section>
 

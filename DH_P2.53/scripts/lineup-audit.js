@@ -1,4 +1,4 @@
-import { auditLeague, getStartingSlots, needsAttention, upside } from './lineup-audit-analysis.js?v=DH3.96-lineup-audit';
+import { auditLeague, biggestUpgrade, getStartingSlots, needsAttention, projectionSeverity } from './lineup-audit-analysis.js?v=DH3.97-lineup-audit-severity';
 
 const SLEEPER = 'https://api.sleeper.app';
 const USERNAME_KEY = 'sleeper_username';
@@ -16,6 +16,7 @@ const points = new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maxi
 const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 const slotNames = { SUPER_FLEX: 'SUPERFLEX', REC_FLEX: 'WR/TE', WRRB_FLEX: 'WR/RB', IDP_FLEX: 'IDP FLEX' };
 const teamStatuses = { fix: 'Fix lineup', upgrade: 'Upgrade available', review: 'Review', clear: 'No flags', idle: 'No matchup' };
+const upgradeLabels = { upgrade: 'Projection upgrade', major: 'Major upgrade', severe: 'Severe upgrade' };
 const recentRequests = new Map();
 let session;
 let report;
@@ -228,21 +229,24 @@ function playerMeta(player) {
 function renderSwap(swap, fix) {
   const row = element('li', 'audit-finding');
   row.dataset.kind = fix ? 'fix' : 'upgrade';
+  if (!fix) row.dataset.severity = swap.severity;
   const head = element('div', 'audit-finding-head');
-  const detail = fix ? swap.outgoing?.status || 'Empty slot' : 'Projection upgrade';
+  const detail = fix ? swap.outgoing?.status || 'Empty slot' : upgradeLabels[swap.severity];
   const gain = fix ? null : element('strong', 'audit-finding-gain', `+${points.format(swap.gain)} pts`);
   head.append(element('span', 'audit-slot', slotNames[swap.slot] || swap.slot), element('span', 'audit-finding-type', detail));
   if (gain) head.append(gain);
 
   const comparison = element('div', 'audit-comparison');
   const chained = swap.moves.length > 1;
-  for (const [role, player] of [['Current', swap.outgoing], [chained ? 'From bench' : 'Start', swap.incoming]]) {
+  const benchRole = fix && !chained ? 'Start' : 'Bench option';
+  for (const [role, player] of [['Current', swap.outgoing], [benchRole, swap.incoming]]) {
     const side = element('div', 'audit-comparison-player');
     const projection = player?.projection;
     const description = [playerMeta(player), Number.isFinite(projection) && (!fix || role !== 'Current')
       ? `${points.format(projection)} proj` : ''].filter(Boolean).join(' · ');
     side.append(element('span', 'audit-player-role', role), element('strong', '', player?.name || 'Empty'));
     if (description) side.append(element('small', '', description));
+    if (player?.availability === 'watch') side.append(element('small', 'audit-player-injury', player.status));
     comparison.append(side);
     if (role === 'Current') {
       const arrow = element('span', 'audit-swap-arrow', '→');
@@ -254,6 +258,25 @@ function renderSwap(swap, fix) {
   if (chained) {
     const moves = swap.moves.map(({ slot, player }, index) => `${index === swap.moves.length - 1 ? 'Start' : 'Move'} ${player.name} at ${slotNames[slot] || slot}`);
     row.append(element('p', 'audit-moves', moves.join(' → ')));
+  }
+  return row;
+}
+
+function renderUpgrade(swap, gapPlayers) {
+  // Highlight the largest upgrade for this bench player and let the commissioner
+  // inspect any other starters they could replace in the current lineup.
+  const row = renderSwap(swap, false);
+  if (gapPlayers.has(swap.incoming.id)) {
+    row.append(element('p', 'audit-gap-overlap', 'This bench player also fills a flagged lineup gap.'));
+  }
+  if (swap.alternatives.length) {
+    const details = element('details', 'audit-alternatives');
+    const count = swap.alternatives.length;
+    details.append(element('summary', '', `Compare ${count} other ${count === 1 ? 'starter' : 'starters'}`));
+    const list = element('ul', 'audit-alternative-swaps');
+    list.append(...swap.alternatives.map(alternative => renderSwap(alternative, false)));
+    details.append(list);
+    row.append(details);
   }
   return row;
 }
@@ -277,6 +300,10 @@ function renderPlayerList(players, slots) {
 function renderTeam(team) {
   const card = element('article', 'audit-team');
   card.dataset.status = team.status;
+  const fixes = team.fixes || [];
+  const upgrades = team.upgrades || [];
+  const severity = upgrades[0]?.severity;
+  if (severity) card.dataset.severity = severity;
   const head = element('header', 'audit-team-head');
   const initials = team.name.trim().split(/\s+/).slice(0, 2).map(word => [...word][0]).join('').toUpperCase();
   const tile = element('span', 'audit-team-tile', initials || '#');
@@ -285,10 +312,16 @@ function renderTeam(team) {
   identity.append(element('h3', '', team.name));
   const subtitle = [team.manager === team.name ? '' : team.manager, team.isMine ? 'Your team' : ''].filter(Boolean).join(' · ');
   if (subtitle) identity.append(element('p', '', subtitle));
-  head.append(tile, identity, element('span', 'audit-team-status', teamStatuses[team.status]));
+  const teamLabel = team.status === 'upgrade' && severity !== 'upgrade' ? upgradeLabels[severity] : teamStatuses[team.status];
+  head.append(tile, identity, element('span', 'audit-team-status', teamLabel));
   card.append(head);
 
-  const findings = [...(team.fixes || []).map(swap => renderSwap(swap, true)), ...(team.upgrades || []).map(swap => renderSwap(swap, false))];
+  const gapPlayers = new Set(fixes.map(fix => fix.incoming.id));
+  const findings = [
+    ...upgrades.filter(swap => swap.severity === 'severe').map(swap => renderUpgrade(swap, gapPlayers)),
+    ...fixes.map(swap => renderSwap(swap, true)),
+    ...upgrades.filter(swap => swap.severity !== 'severe').map(swap => renderUpgrade(swap, gapPlayers)),
+  ];
   if (findings.length) {
     const list = element('ul', 'audit-findings');
     list.append(...findings);
@@ -346,12 +379,17 @@ function renderReport(now, playersAvailable) {
   const checked = report.teams.filter(team => team.starters).length;
   const flagged = report.teams.filter(needsAttention).length;
   const fixes = report.teams.reduce((total, team) => total + (team.fixes?.length || 0), 0);
-  const gain = report.teams.reduce((total, team) => total + upside(team), 0);
+  // Bench comparisons can compete for the same slot. Highlight the largest
+  // single upgrade so the league summary reflects a real option.
+  const gain = Math.max(0, ...report.teams.map(biggestUpgrade));
+  const severity = projectionSeverity(gain);
   byId('flagged').textContent = flagged;
   byId('checked').textContent = `/ ${checked} checked`;
   byId('meter-fill').style.width = `${checked ? flagged / checked * 100 : 0}%`;
   byId('gaps').textContent = fixes;
-  byId('upside').textContent = report.projectionsAvailable ? `${gain ? '+' : ''}${points.format(gain)}` : '—';
+  byId('projection-metric').dataset.severity = severity || '';
+  byId('biggest-upgrade').textContent = report.projectionsAvailable ? `${gain ? '+' : ''}${points.format(gain)}` : '—';
+  byId('projection-tier').textContent = severity ? upgradeLabels[severity] : report.projectionsAvailable ? 'No qualifying swaps' : 'Forecasts unavailable';
   byId('points-unit').hidden = !report.projectionsAvailable;
   const coverage = [];
   if (!playersAvailable) coverage.push('Sleeper player availability is unavailable. Refresh to retry the audit.');

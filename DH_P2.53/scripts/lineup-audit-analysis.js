@@ -1,6 +1,6 @@
-// Lineup Audit compares the current Sleeper matchup with playable bench options
-// and produces a plan the commissioner can review on the page.
-export const UPGRADE_THRESHOLD = 3.5;
+// Lineup Audit compares the current Sleeper matchup with playable bench options.
+const UPGRADE_THRESHOLDS = { upgrade: 3.5, major: 5, severe: 7.5 };
+const SCORE_EPSILON = 1e-9;
 
 const NON_STARTING_SLOTS = new Set(['BN', 'BENCH', 'IR', 'RES', 'RESERVE', 'TAXI']);
 const FLEX_POSITIONS = {
@@ -18,12 +18,21 @@ const UNAVAILABLE = new Map(Object.entries({
   inactive: 'Inactive', na: 'Inactive', practicesquad: 'Practice squad',
 }));
 const STARTED = new Set(['in_game', 'in_progress', 'complete', 'final', 'closed', 'post_game', 'suspended']);
+const TEAM_PRIORITY = { severe: 0, fix: 1, major: 2, upgrade: 3, review: 4, clear: 5, idle: 6 };
 
 const normalizeTeam = value => TEAM_ALIASES[value] || value;
 const normalizeStatus = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const playerId = value => value == null || value === '' || String(value) === '0' ? null : String(value);
 const isGap = player => !player || player.availability === 'bye' || player.availability === 'out';
 const byProjection = (a, b) => (b.projection ?? -Infinity) - (a.projection ?? -Infinity) || a.name.localeCompare(b.name);
+const byGain = (a, b) => b.gain - a.gain;
+
+export function projectionSeverity(gain) {
+  // Tolerate floating-point noise at an exact inclusive scoring boundary.
+  if (gain >= UPGRADE_THRESHOLDS.severe - SCORE_EPSILON) return 'severe';
+  if (gain >= UPGRADE_THRESHOLDS.major - SCORE_EPSILON) return 'major';
+  return gain >= UPGRADE_THRESHOLDS.upgrade - SCORE_EPSILON ? 'upgrade' : null;
+}
 
 export function getStartingSlots(rosterPositions = []) {
   return Array.isArray(rosterPositions) ? rosterPositions.filter(slot => !NON_STARTING_SLOTS.has(slot)) : [];
@@ -110,7 +119,11 @@ function describePlayer(id, player, stats, scoring, scoreProjection, weekSchedul
   const injury = normalizeStatus(player?.metadata?.[injuryKey] || player?.injury_status);
   const unavailable = UNAVAILABLE.get(injury) || UNAVAILABLE.get(normalizeStatus(player?.status));
   const lock = game?.lock || (unavailable && !team ? 'open' : 'unknown');
-  if (unavailable) return { ...base, availability: 'out', status: unavailable, lock };
+  if (unavailable) {
+    // A pregame out designation overrides any stale forecast. Keep the forecast
+    // for locked players, who may have played before their status was updated.
+    return { ...base, availability: 'out', status: unavailable, lock, projection: lock === 'locked' ? base.projection : 0 };
+  }
   if (['q', 'questionable', 'd', 'doubtful'].includes(injury)) {
     return { ...base, availability: 'watch', status: ['d', 'doubtful'].includes(injury) ? 'Doubtful' : 'Questionable', lock };
   }
@@ -139,22 +152,18 @@ function findSwapPaths(lineup, slots, benchPlayer) {
   return paths;
 }
 
-function planSwaps(starters, slots, bench) {
+function planAvailabilityFixes(starters, slots, bench) {
   const lineup = [...starters];
   const candidates = bench.filter(player => player.availability === 'available' && player.lock === 'open').sort(byProjection);
   const originalSlots = new Map(starters.flatMap((player, index) => player ? [[player.id, index]] : []));
-  const promoted = new Set();
   const fixes = [];
-  const upgrades = [];
 
-  // Fill as many availability gaps as possible before optimizing points. Each
-  // successful path adds a distinct bench player, with earlier fills movable to
-  // let a later player use their slot. Reconstruct the final moves for display.
+  // Each availability move adds a distinct playable bench player. Earlier fills
+  // can move to make room for later ones. Reconstruct the resulting moves for display.
   for (const player of candidates) {
     const path = findSwapPaths(lineup, slots, player).find(({ outgoing }) => isGap(outgoing));
     if (!path) continue;
     path.moves.forEach(move => { lineup[move.index] = move.player; });
-    promoted.add(player.id);
   }
   for (const [index, outgoing] of starters.entries()) {
     if (!isGap(outgoing) || lineup[index] === outgoing) continue;
@@ -167,26 +176,32 @@ function planSwaps(starters, slots, bench) {
     }
     fixes.push({ index, slot: slots[index], outgoing, incoming: moves.at(-1).player, moves });
   }
+  return fixes;
+}
 
-  // Evaluate each scored bench option against the lowest projected starter it
-  // can legally replace. Apply accepted swaps in order so advice can coexist.
-  for (const player of candidates) {
-    if (promoted.has(player.id) || player.projection === null) continue;
-    const path = findSwapPaths(lineup, slots, player)
-      .filter(({ outgoing }) => !isGap(outgoing) && outgoing.availability !== 'unknown'
-        && originalSlots.has(outgoing.id) && outgoing.projection !== null)
-      .sort((a, b) => a.outgoing.projection - b.outgoing.projection)[0];
-    if (!path) continue;
-    const gain = player.projection - path.outgoing.projection;
-    if (gain < UPGRADE_THRESHOLD - 1e-9) continue;
-    path.moves.forEach(move => { lineup[move.index] = move.player; });
-    upgrades.push({
-      slot: slots[path.index], outgoing: path.outgoing, incoming: player, gain,
-      moves: path.moves.slice().reverse().map(move => ({ slot: slots[move.index], player: move.player })),
-    });
+function findProjectionUpgrades(starters, slots, bench) {
+  const upgrades = [];
+  // Every projected bench option is compared against the submitted lineup.
+  // Lineup fixes and competing bench options can share a player or target.
+  for (const incoming of bench) {
+    const canPlay = incoming.availability === 'available' || (incoming.availability === 'watch' && incoming.projection > 0);
+    if (incoming.lock !== 'open' || incoming.projection === null || !canPlay) continue;
+
+    const comparisons = [];
+    for (const { index, outgoing, moves } of findSwapPaths(starters, slots, incoming)) {
+      if (isGap(outgoing) || outgoing.availability === 'unknown' || outgoing.projection === null) continue;
+      const gain = incoming.projection - outgoing.projection;
+      const severity = projectionSeverity(gain);
+      if (!severity) continue;
+      comparisons.push({
+        slot: slots[index], outgoing, incoming, gain, severity,
+        moves: moves.slice().reverse().map(move => ({ slot: slots[move.index], player: move.player })),
+      });
+    }
+    const [best, ...alternatives] = comparisons.sort(byGain);
+    if (best) upgrades.push({ ...best, alternatives });
   }
-
-  return { fixes, upgrades };
+  return upgrades.sort(byGain);
 }
 
 function auditTeam(team, roster, matchup, slots, getPlayer) {
@@ -209,7 +224,8 @@ function auditTeam(team, roster, matchup, slots, getPlayer) {
   const bench = [...new Set(benchIds)].filter(id => id && !excluded.has(id) && (!rosterIds || rosterIds.has(id)))
     .map(getPlayer).sort(byProjection);
 
-  const { fixes, upgrades } = planSwaps(starters, slots, bench);
+  const fixes = planAvailabilityFixes(starters, slots, bench);
+  const upgrades = findProjectionUpgrades(starters, slots, bench);
   const filled = new Set(fixes.map(fix => fix.index));
   const notes = [];
   if (!starterIds.length && !bench.length) {
@@ -259,12 +275,19 @@ export function auditLeague({ league, rosters, users, matchups, userId, players,
     const team = { id: roster.roster_id, name, manager, isMine: roster.owner_id === userId || roster.co_owners?.includes(userId) };
     return auditTeam(team, roster, matchupByRoster.get(roster.roster_id), slots, getPlayer);
   });
-  const priority = { fix: 0, upgrade: 1, review: 2, clear: 3, idle: 4 };
-  teams.sort((a, b) => priority[a.status] - priority[b.status] || (b.fixes?.length || 0) - (a.fixes?.length || 0)
-    || upside(b) - upside(a) || a.name.localeCompare(b.name));
+  // Bring the largest Severe flags to the top of the board. Lineup gaps stay
+  // ahead of the smaller projection tiers.
+  teams.sort((a, b) => teamPriority(a) - teamPriority(b) || biggestUpgrade(b) - biggestUpgrade(a)
+    || (b.fixes?.length || 0) - (a.fixes?.length || 0) || a.name.localeCompare(b.name));
   return { teams, slots, byesVerified: weekSchedule.fullSchedules.size >= 32,
-    projectionsAvailable: [...playerCache.values()].some(player => player.projection !== null) };
+    projectionsAvailable: [...playerCache.values()].some(player => !isGap(player) && player.projection !== null) };
 }
 
-export const upside = team => (team.upgrades || []).reduce((total, swap) => total + swap.gain, 0);
+function teamPriority(team) {
+  const severity = team.upgrades?.[0]?.severity;
+  if (severity === 'severe' || team.status === 'upgrade') return TEAM_PRIORITY[severity];
+  return TEAM_PRIORITY[team.status];
+}
+
+export const biggestUpgrade = team => team.upgrades?.[0]?.gain ?? 0;
 export const needsAttention = team => team.status === 'fix' || team.status === 'upgrade';
