@@ -70,7 +70,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player-id { 
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero h2 .ss-player-name-button { text-wrap: wrap; overflow-wrap: anywhere; }
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score { padding-block-end: 5px; }
 /* Size the projection gradient to the value and give its last glyph room. */
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score strong { align-self: flex-start; padding-inline-end: 4px; }
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score strong {align-self: auto;padding-inline-end: 4px;}
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player > .ss-preview-matchup { flex: none; margin-block-start: auto; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-projection-insight { padding: 6px 2px; font-size: 9px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-projection-insight > .ss-micro-label { font-size: 6px; }
