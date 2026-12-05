@@ -15,10 +15,11 @@ const yardage = points => ({ rec_yd: points * 10 });
 function audit({ slots, starters, bench = [], reserve = [], taxi = [], matchup = {}, matchups, ...changes }) {
   const ids = [...starters, ...bench, ...reserve, ...taxi].filter(Boolean);
   const roster = { roster_id: 1, owner_id: 'owner', players: ids, reserve, taxi };
-  const companion = { user_id: 'owner', display_name: 'Manager', metadata: { team_name: 'My Team' } };
+  const companion = { user_id: 'owner', username: 'manager_handle', display_name: 'Manager', avatar: 'account-avatar',
+    metadata: { team_name: 'My Team', avatar: 'https://sleepercdn.com/avatars/league-avatar' } };
   return auditLeague({
     league: { season, roster_positions: [...slots, 'BN', 'RES', 'TAXI'], scoring_settings: { rec_yd: 0.1 } },
-    rosters: [roster], users: [companion], userId: 'owner', players: {}, projections: {},
+    rosters: [roster], users: [companion], players: {}, projections: {},
     matchups: matchups || [{ roster_id: 1, matchup_id: 1, starters, players: ids, ...matchup }],
     schedule: [game], scores: [score], week, now, scoreProjection: scoring.scoreProjection,
     ...changes,
@@ -36,8 +37,9 @@ test('flags exactly +3.5 under league scoring and ignores a smaller gain', () =>
   assert.equal(teams[0].upgrades[0].incoming.id, 'wrBench');
   assert.equal(teams[0].upgrades[0].severity, 'upgrade');
   assert.ok(Math.abs(biggestUpgrade(teams[0]) - 3.5) < 1e-9);
-  assert.equal(teams[0].name, 'My Team');
-  assert.equal(teams[0].isMine, true);
+  assert.equal(teams[0].username, 'manager_handle');
+  assert.equal(teams[0].leagueAvatar, 'https://sleepercdn.com/avatars/league-avatar');
+  assert.equal(teams[0].avatar, 'account-avatar');
 });
 
 test('scores TE premium using the league settings rather than the listed PPR total', () => {

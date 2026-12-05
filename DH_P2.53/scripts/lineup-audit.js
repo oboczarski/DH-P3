@@ -1,4 +1,4 @@
-import { auditLeague, biggestUpgrade, getStartingSlots, needsAttention, projectionSeverity } from './lineup-audit-analysis.js?v=DH3.97-lineup-audit-severity';
+import { auditLeague, biggestUpgrade, getStartingSlots, needsAttention, projectionSeverity } from './lineup-audit-analysis.js?v=DH3.98-lineup-audit-layout';
 
 const SLEEPER = 'https://api.sleeper.app';
 const USERNAME_KEY = 'sleeper_username';
@@ -9,9 +9,13 @@ const connectForm = byId('connect');
 const handleInput = byId('handle');
 const accountButton = byId('account');
 const controls = byId('controls');
-const leagueSelect = byId('league');
+const leagueButton = byId('league');
+const leagueMenu = byId('league-menu');
+const moreButton = byId('more-toggle');
+const moreMenu = byId('more-menu');
 const refreshButton = byId('refresh');
 const filters = byId('filters');
+const filterButtons = [...filters.querySelectorAll('button')];
 const points = new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 const slotNames = { SUPER_FLEX: 'SUPERFLEX', REC_FLEX: 'WR/TE', WRRB_FLEX: 'WR/RB', IDP_FLEX: 'IDP FLEX' };
@@ -22,6 +26,7 @@ let session;
 let report;
 let requestVersion = 0;
 let filter = 'flagged';
+let activeLeagueIndex = 0;
 
 function readStorage(key) {
   try { return localStorage.getItem(key) || ''; } catch { return ''; }
@@ -56,6 +61,32 @@ function sharedJson(path, maxAge, refresh) {
   return promise;
 }
 
+async function fetchLeagueOwners(leaguePath, rosterRequest, connectedUser) {
+  const [rosters, leagueUsers] = await Promise.all([
+    rosterRequest,
+    requestJson(`${leaguePath}/users`).catch(() => []),
+  ]);
+  if (!Array.isArray(rosters)) return [];
+  const members = new Map((Array.isArray(leagueUsers) ? leagueUsers : []).map(member => [member.user_id, member]));
+  const ownerIds = [...new Set(rosters.map(roster => roster.owner_id).filter(Boolean))];
+
+  // League member records carry custom avatars but may omit the handle. Resolve
+  // handles by user ID and reuse profiles across leagues, while keeping league art local.
+  return Promise.all(ownerIds.map(async id => {
+    const member = members.get(id);
+    let profile = id === connectedUser.user_id ? connectedUser : null;
+    if (!profile && (!member?.username || !member?.avatar)) {
+      profile = await sharedJson(`/v1/user/${encodeURIComponent(id)}`, 900_000, false);
+    }
+    return {
+      user_id: id,
+      username: member?.username || profile?.username,
+      avatar: member?.avatar || profile?.avatar,
+      metadata: member?.metadata,
+    };
+  }));
+}
+
 function showMessage(message = '', busy = false) {
   const node = byId('message');
   node.hidden = !message;
@@ -69,6 +100,90 @@ function showAccountForm(show, username = session?.username || '') {
   handleInput.value = username;
   accountButton.setAttribute('aria-expanded', String(show));
   byId('cancel').hidden = !session;
+}
+
+function resetReport() {
+  byId('results').hidden = true;
+  report = null;
+  for (const button of filterButtons) {
+    button.disabled = true;
+    button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+    button.querySelector('.audit-filter-count').textContent = '';
+  }
+}
+
+function syncNavigation() {
+  // Keep the same account and league routing conventions as LeagueHub while the
+  // page owns its simpler link-based navigation.
+  const username = session?.username || readStorage(USERNAME_KEY);
+  for (const link of document.querySelectorAll('.audit-nav [data-nav-session]')) {
+    const url = new URL(link.href);
+    const type = link.dataset.navSession;
+    if (type === 'trophy') {
+      url.pathname = username ? `/user/${encodeURIComponent(username)}` : '/';
+    } else {
+      if (username) url.searchParams.set('username', username);
+      else url.searchParams.delete('username');
+      if (type === 'rosters' || type === 'leaguehub') {
+        const previous = type === 'rosters' ? readStorage(ROSTERS_LEAGUE_KEY + username) : '';
+        const leagueId = previous || session?.leagueId;
+        if (leagueId) url.searchParams.set('leagueId', leagueId);
+        else url.searchParams.delete('leagueId');
+      }
+    }
+    link.href = url.href;
+  }
+}
+
+function setMoreMenu(open) {
+  if (open) setLeagueMenu(false);
+  moreButton.setAttribute('aria-expanded', String(open));
+  moreMenu.hidden = !open;
+}
+
+// The LeagueHub-style picker keeps keyboard focus on the combobox. The active
+// option changes with the arrow keys and becomes the selected league on commit.
+function focusLeagueOption(index) {
+  const options = [...leagueMenu.children];
+  if (!options.length) return;
+  activeLeagueIndex = Math.min(options.length - 1, Math.max(0, index));
+  for (const [optionIndex, option] of options.entries()) {
+    option.classList.toggle('is-focused', activeLeagueIndex === optionIndex);
+  }
+  const active = options[activeLeagueIndex];
+  leagueButton.setAttribute('aria-activedescendant', active.id);
+  active.scrollIntoView({ block: 'nearest' });
+}
+
+function setLeagueMenu(open) {
+  if (open && leagueButton.disabled) return;
+  leagueButton.setAttribute('aria-expanded', String(open));
+  leagueMenu.hidden = !open;
+  if (open) {
+    setMoreMenu(false);
+    focusLeagueOption([...leagueMenu.children].findIndex(option => option.dataset.leagueId === session?.leagueId));
+  } else {
+    leagueButton.removeAttribute('aria-activedescendant');
+  }
+}
+
+function populateLeagueMenu(leagues) {
+  leagueMenu.replaceChildren(...leagues.map((league, index) => {
+    const option = element('div', 'audit-league-option', league.name || 'Sleeper league');
+    option.id = `audit-league-option-${index}`;
+    option.dataset.leagueId = league.league_id;
+    option.setAttribute('role', 'option');
+    option.setAttribute('aria-selected', 'false');
+    return option;
+  }));
+}
+
+function chooseLeague(leagueId) {
+  setLeagueMenu(false);
+  leagueButton.focus({ preventScroll: true });
+  if (!leagueId || session?.leagueId === leagueId) return;
+  filter = 'flagged';
+  inspectLeague(leagueId);
 }
 
 const bestBall = league => Number(league.settings?.best_ball) > 0;
@@ -85,9 +200,10 @@ async function connect(rawUsername, refresh = false) {
   }
   const request = ++requestVersion;
   showAccountForm(false);
+  setLeagueMenu(false);
   controls.hidden = !refresh;
-  byId('results').hidden = true;
-  leagueSelect.disabled = true;
+  resetReport();
+  leagueButton.disabled = true;
   showMessage(refresh ? 'Refreshing Sleeper data…' : 'Loading your Sleeper leagues…', true);
 
   try {
@@ -114,32 +230,33 @@ async function connect(rawUsername, refresh = false) {
     const url = new URL(location.href);
     url.searchParams.set('username', username);
     history.replaceState(history.state, '', url);
-    byId('username').textContent = `@${user.username || username}`;
-    accountButton.setAttribute('aria-label', `Switch Sleeper username. Connected as @${user.username || username}`);
-    accountButton.hidden = false;
+    byId('username').textContent = user.username || username;
+    accountButton.setAttribute('aria-label', `Change user. Connected as @${user.username || username}`);
+    byId('context').hidden = false;
     byId('week').hidden = false;
-    byId('week-season').textContent = currentWeek(nfl) ? `${season} NFL` : `${season} SEASON`;
-    byId('week-label').textContent = currentWeek(nfl) ? `Week ${currentWeek(nfl)}` : 'Offseason';
+    const week = currentWeek(nfl);
+    byId('week').textContent = week ? `${season} NFL · Week ${week}` : `${season} NFL · Offseason`;
+    syncNavigation();
 
     const activeFirst = [...session.leagues].sort((a, b) => Number(b.status === 'in_season' && !bestBall(b))
       - Number(a.status === 'in_season' && !bestBall(a)));
     const preferred = [previousLeague, readStorage(LEAGUE_KEY + username), readStorage(ROSTERS_LEAGUE_KEY + username)]
       .find(id => session.leagues.some(league => league.league_id === id));
-    leagueSelect.replaceChildren(...activeFirst.map(league => new Option(league.name || 'Sleeper league', league.league_id)));
+    populateLeagueMenu(activeFirst);
     if (!activeFirst.length) {
+      controls.hidden = true;
       showMessage(`Sleeper found no ${season} NFL leagues for this account.`);
       return;
     }
     controls.hidden = false;
-    leagueSelect.disabled = false;
-    leagueSelect.value = preferred || activeFirst[0].league_id;
+    leagueButton.disabled = false;
     if (!refresh) filter = 'flagged';
-    await inspectLeague(leagueSelect.value, refresh);
+    await inspectLeague(preferred || activeFirst[0].league_id, refresh);
   } catch (error) {
     if (request !== requestVersion) return;
     console.warn('Could not load Lineup Audit leagues', error);
     showMessage('Sleeper leagues couldn’t load. Try again in a moment.');
-    leagueSelect.disabled = !session?.leagues.length;
+    leagueButton.disabled = !session?.leagues.length;
     if (!refresh) showAccountForm(true, username);
   }
 }
@@ -152,8 +269,11 @@ async function inspectLeague(leagueId, refresh = false) {
   const week = currentWeek(nfl);
   session.leagueId = leagueId;
   writeStorage(LEAGUE_KEY + session.username, leagueId);
-  byId('results').hidden = true;
-  report = null;
+  byId('league-value').textContent = league.name || 'Sleeper league';
+  leagueButton.title = byId('league-value').textContent;
+  for (const option of leagueMenu.children) option.setAttribute('aria-selected', String(option.dataset.leagueId === leagueId));
+  syncNavigation();
+  resetReport();
 
   if (bestBall(league)) {
     showMessage('This Best Ball league sets its lineups automatically. Choose a league with manual lineups to run the audit.');
@@ -180,9 +300,10 @@ async function inspectLeague(leagueId, refresh = false) {
   const leaguePath = `/v1/league/${encodeURIComponent(leagueId)}`;
   const slatePath = `/nfl/regular/${league.season}`;
   try {
+    const rosterRequest = requestJson(`${leaguePath}/rosters`);
     const [rosters, users, matchups, players, schedule, scores, projections] = await Promise.all([
-      requestJson(`${leaguePath}/rosters`),
-      requestJson(`${leaguePath}/users`).catch(() => []),
+      rosterRequest,
+      fetchLeagueOwners(leaguePath, rosterRequest, user),
       requestJson(`${leaguePath}/matchups/${week}`),
       sharedJson('/v1/players/nfl', 300_000, refresh),
       sharedJson(`/schedule${slatePath}`, 120_000, refresh),
@@ -202,7 +323,7 @@ async function inspectLeague(leagueId, refresh = false) {
     // settings. The resolved feed and lineup state belong only to Lineup Audit.
     const now = Date.now();
     report = auditLeague({
-      league, rosters, matchups, users: Array.isArray(users) ? users : [], userId: user.user_id,
+      league, rosters, matchups, users,
       players: players || {}, schedule: Array.isArray(schedule) ? schedule : [], scores: Array.isArray(scores) ? scores : [],
       projections: projections || {}, scoreProjection: window.LeagueHubAnalysis.scoreProjection, week, now,
     });
@@ -245,8 +366,12 @@ function renderSwap(swap, fix) {
     const description = [playerMeta(player), Number.isFinite(projection) && (!fix || role !== 'Current')
       ? `${points.format(projection)} proj` : ''].filter(Boolean).join(' · ');
     side.append(element('span', 'audit-player-role', role), element('strong', '', player?.name || 'Empty'));
-    if (description) side.append(element('small', '', description));
-    if (player?.availability === 'watch') side.append(element('small', 'audit-player-injury', player.status));
+    const context = element('small', '', description);
+    if (player?.availability === 'watch') {
+      if (description) context.append(' · ');
+      context.append(element('span', 'audit-player-injury', player.status));
+    }
+    if (context.textContent) side.append(context);
     comparison.append(side);
     if (role === 'Current') {
       const arrow = element('span', 'audit-swap-arrow', '→');
@@ -297,6 +422,39 @@ function renderPlayerList(players, slots) {
   return list;
 }
 
+function avatarUrl(avatar) {
+  if (typeof avatar !== 'string' || !avatar) return '';
+  if (/^[\w-]+$/.test(avatar)) return `https://sleepercdn.com/avatars/thumbs/${avatar}`;
+  try {
+    const url = new URL(avatar);
+    return url.origin === 'https://sleepercdn.com' && /^\/(avatars|uploads|images)\//.test(url.pathname) ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+function renderTeamTile(team) {
+  const initial = [...team.username][0]?.toUpperCase() || '–';
+  const tile = element('span', 'audit-team-tile', initial);
+  tile.setAttribute('aria-hidden', 'true');
+  const sources = [...new Set([avatarUrl(team.leagueAvatar), avatarUrl(team.avatar)].filter(Boolean))];
+  if (!sources.length) return tile;
+
+  // Use the league avatar first, then the account avatar. Leave the initial in
+  // place when neither image loads or the roster has no manager.
+  const image = element('img');
+  image.alt = '';
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.addEventListener('error', () => {
+    if (sources.length) image.src = sources.shift();
+    else image.remove();
+  });
+  image.src = sources.shift();
+  tile.append(image);
+  return tile;
+}
+
 function renderTeam(team) {
   const card = element('article', 'audit-team');
   card.dataset.status = team.status;
@@ -305,15 +463,9 @@ function renderTeam(team) {
   const severity = upgrades[0]?.severity;
   if (severity) card.dataset.severity = severity;
   const head = element('header', 'audit-team-head');
-  const initials = team.name.trim().split(/\s+/).slice(0, 2).map(word => [...word][0]).join('').toUpperCase();
-  const tile = element('span', 'audit-team-tile', initials || '#');
-  tile.setAttribute('aria-hidden', 'true');
-  const identity = element('div', 'audit-team-title');
-  identity.append(element('h3', '', team.name));
-  const subtitle = [team.manager === team.name ? '' : team.manager, team.isMine ? 'Your team' : ''].filter(Boolean).join(' · ');
-  if (subtitle) identity.append(element('p', '', subtitle));
+  const identity = element('h3', 'audit-team-title', team.username || `Roster ${team.id}`);
   const teamLabel = team.status === 'upgrade' && severity !== 'upgrade' ? upgradeLabels[severity] : teamStatuses[team.status];
-  head.append(tile, identity, element('span', 'audit-team-status', teamLabel));
+  head.append(renderTeamTile(team), identity, element('span', 'audit-team-status', teamLabel));
   card.append(head);
 
   const gapPlayers = new Set(fixes.map(fix => fix.incoming.id));
@@ -359,10 +511,11 @@ const hasReview = team => team.status === 'review' || team.notes?.length || team
 
 function renderTeams() {
   const groups = { flagged: report.teams.filter(needsAttention), review: report.teams.filter(hasReview), all: report.teams };
-  for (const button of filters.querySelectorAll('button')) {
+  for (const button of filterButtons) {
     const key = button.dataset.filter;
+    button.disabled = false;
     button.setAttribute('aria-pressed', String(key === filter));
-    button.querySelector('span').textContent = groups[key].length;
+    button.querySelector('.audit-filter-count').textContent = groups[key].length;
   }
   const visible = groups[filter];
   const host = byId('teams');
@@ -385,7 +538,6 @@ function renderReport(now, playersAvailable) {
   const severity = projectionSeverity(gain);
   byId('flagged').textContent = flagged;
   byId('checked').textContent = `/ ${checked} checked`;
-  byId('meter-fill').style.width = `${checked ? flagged / checked * 100 : 0}%`;
   byId('gaps').textContent = fixes;
   byId('projection-metric').dataset.severity = severity || '';
   byId('biggest-upgrade').textContent = report.projectionsAvailable ? `${gain ? '+' : ''}${points.format(gain)}` : '—';
@@ -422,9 +574,40 @@ byId('cancel').addEventListener('click', () => {
   accountButton.focus();
   if (controls.hidden) connect(session.username, true);
 });
-leagueSelect.addEventListener('change', () => {
-  filter = 'flagged';
-  inspectLeague(leagueSelect.value);
+leagueButton.addEventListener('click', () => setLeagueMenu(leagueMenu.hidden));
+leagueButton.addEventListener('keydown', event => {
+  const key = event.key;
+  if (key === 'Tab') setLeagueMenu(false);
+  if (key === 'Escape' && !leagueMenu.hidden) {
+    event.preventDefault();
+    setLeagueMenu(false);
+  }
+  if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(key)) {
+    event.preventDefault();
+    const wasOpen = !leagueMenu.hidden;
+    if (!wasOpen) setLeagueMenu(true);
+    if (key === 'Home') focusLeagueOption(0);
+    else if (key === 'End') focusLeagueOption(leagueMenu.children.length - 1);
+    else if (wasOpen) focusLeagueOption(activeLeagueIndex + (key === 'ArrowDown' ? 1 : -1));
+  }
+  if ((key === 'Enter' || key === ' ') && !leagueMenu.hidden) {
+    event.preventDefault();
+    chooseLeague(leagueMenu.children[activeLeagueIndex]?.dataset.leagueId);
+  }
+});
+leagueMenu.addEventListener('click', event => chooseLeague(event.target.closest('[role="option"]')?.dataset.leagueId));
+moreButton.addEventListener('click', () => setMoreMenu(moreMenu.hidden));
+document.addEventListener('click', event => {
+  if (!moreMenu.hidden && !byId('more').contains(event.target)) setMoreMenu(false);
+  if (!leagueMenu.hidden && !byId('league-control').contains(event.target)) setLeagueMenu(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || moreMenu.hidden) return;
+  setMoreMenu(false);
+  moreButton.focus();
+});
+byId('more').addEventListener('focusout', event => {
+  if (!event.currentTarget.contains(event.relatedTarget)) setMoreMenu(false);
 });
 refreshButton.addEventListener('click', () => connect(session.username, true));
 filters.addEventListener('click', event => {
@@ -435,4 +618,5 @@ filters.addEventListener('click', event => {
 });
 
 const params = new URLSearchParams(location.search);
+syncNavigation();
 connect(params.get('username')?.trim() || readStorage(USERNAME_KEY));

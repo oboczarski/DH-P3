@@ -255,7 +255,7 @@ function auditTeam(team, roster, matchup, slots, getPlayer) {
   return { ...team, status, fixes, upgrades, notes, missingProjection, starters, bench, reserved: reserved.size };
 }
 
-export function auditLeague({ league, rosters, users, matchups, userId, players, schedule, scores, projections, scoreProjection, week, now = Date.now() }) {
+export function auditLeague({ league, rosters, users, matchups, players, schedule, scores, projections, scoreProjection, week, now = Date.now() }) {
   const slots = getStartingSlots(league.roster_positions);
   const weekSchedule = buildWeekSchedule(schedule, scores, week, now);
   const matchupByRoster = new Map(matchups.map(matchup => [matchup.roster_id, matchup]));
@@ -270,15 +270,20 @@ export function auditLeague({ league, rosters, users, matchups, userId, players,
 
   const teams = rosters.map(roster => {
     const owner = userById.get(roster.owner_id);
-    const manager = owner?.display_name || owner?.username || '';
-    const name = owner?.metadata?.team_name || roster.metadata?.team_name || manager || `Team ${roster.roster_id}`;
-    const team = { id: roster.roster_id, name, manager, isMine: roster.owner_id === userId || roster.co_owners?.includes(userId) };
+    // Use the manager's Sleeper identity for audit cards. League-specific avatars
+    // come from the member entry for the league being audited.
+    const team = {
+      id: roster.roster_id,
+      username: owner?.username?.trim() || '',
+      leagueAvatar: owner?.metadata?.avatar,
+      avatar: owner?.avatar,
+    };
     return auditTeam(team, roster, matchupByRoster.get(roster.roster_id), slots, getPlayer);
   });
   // Bring the largest Severe flags to the top of the board. Lineup gaps stay
   // ahead of the smaller projection tiers.
   teams.sort((a, b) => teamPriority(a) - teamPriority(b) || biggestUpgrade(b) - biggestUpgrade(a)
-    || (b.fixes?.length || 0) - (a.fixes?.length || 0) || a.name.localeCompare(b.name));
+    || (b.fixes?.length || 0) - (a.fixes?.length || 0) || a.username.localeCompare(b.username) || a.id - b.id);
   return { teams, slots, byesVerified: weekSchedule.fullSchedules.size >= 32,
     projectionsAvailable: [...playerCache.values()].some(player => !isGap(player) && player.projection !== null) };
 }
