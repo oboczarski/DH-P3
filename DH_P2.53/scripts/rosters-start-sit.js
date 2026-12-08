@@ -135,7 +135,7 @@
     const compound = start > 1 && /^(?:st\.?|van|von|de|del|la)$/i.test(parts[start - 1]);
     return `${parts[0][0].toUpperCase()}. ${compound ? parts.slice(start - 1).join(' ') : surname}`;
   };
-  // Start/Sit uses one outward chevron beside the centered advantage. The
+  // Start/Sit uses one outward chevron beside the centered section lead. The
   // ordinary comparison still renders its original arrow markup.
   function directedDifference(amount, side, useChevron) {
     const value = `<span class="ss-delta-amount">${escape(amount)}</span>`;
@@ -541,7 +541,12 @@
     // decision as the bar. A tie or unavailable rank gives neither side a glow.
     const chevrons = side => !useTableIcons ? '' : `<svg class="ss-stat-chevrons ss-side-${side}${comparisonState(winner, side)}" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="${side === 0 ? 'M7 2.5 2.5 7 7 11.5 M12.5 2.5 8 7 12.5 11.5' : 'M1.5 2.5 6 7 1.5 11.5 M7 2.5 11.5 7 7 11.5'}"/></svg>`;
     const labelMarkup = useTableIcons ? `<span class="ss-metric-caption">${statIcon('column', key)}<span>${escape(label)}</span></span>` : `<span>${escape(label)}</span>`;
-    return `<div class="ss-metric-row${!isNumeric ? ' ss-text-row' : ''}" data-ss-stat="${key}">${plotMarkup(0)}<div class="ss-metric-label">${chevrons(0)}<button class="ss-metric-help" type="button" data-ss-help="${key}" aria-expanded="false" aria-controls="ss-help-${key}" aria-label="Explain ${escape(label)}" title="${escape(description)}">${labelMarkup}${diff ? `<small class="ss-difference${differenceWinner === null ? '' : ` ss-side-${differenceWinner}`}">${directedDifference(diff, differenceWinner, useTableIcons)}</small>` : ''}</button>${chevrons(1)}</div>${plotMarkup(1)}<p class="ss-metric-explanation" id="ss-help-${key}" hidden>${escape(description)}</p></div>`;
+    // In Start/Sit the chevrons flanking each chip provide its direction.
+    // The signed difference inside the chip is text only.
+    const differenceMarkup = diff
+      ? `<small class="ss-difference${differenceWinner === null ? '' : ` ss-side-${differenceWinner}`}">${directedDifference(diff, useTableIcons ? null : differenceWinner)}</small>`
+      : '';
+    return `<div class="ss-metric-row${!isNumeric ? ' ss-text-row' : ''}" data-ss-stat="${key}">${plotMarkup(0)}<div class="ss-metric-label">${chevrons(0)}<button class="ss-metric-help" type="button" data-ss-help="${key}" aria-expanded="false" aria-controls="ss-help-${key}" aria-label="Explain ${escape(label)}" title="${escape(description)}">${labelMarkup}${differenceMarkup}</button>${chevrons(1)}</div>${plotMarkup(1)}<p class="ss-metric-explanation" id="ss-help-${key}" hidden>${escape(description)}</p></div>`;
   }
   function measureStatPlots(mount) {
     // Text uses real responsive font metrics, including percentages, large

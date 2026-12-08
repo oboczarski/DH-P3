@@ -180,7 +180,7 @@
 // Refresh the LeagueHub-style audit shell, controls and username/avatar renderer.
 // Refresh the compact audit rows, mobile summary and projection flag rules together.
 // Refresh the restored audit cards and six-column mobile summary together.
-const CACHE_NAME = 'DH4.03-start-sit-score';
+const CACHE_NAME = 'DH4.04-start-sit-section-lead';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install

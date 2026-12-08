@@ -283,25 +283,25 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-stat-chevrons {
   height: var(--ss-stat-chevron);
   color: #8c9ebc35;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] :is(.ss-stat-chevrons, .ss-delta-arrow) {
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] :is(.ss-stat-chevrons, .ss-section-margin > .ss-delta-arrow) {
   fill: none;
   stroke: currentColor;
   stroke-width: 2.15;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] :is(.ss-stat-chevrons.ss-leading, .ss-delta-arrow) {
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] :is(.ss-stat-chevrons.ss-leading, .ss-section-margin > .ss-delta-arrow) {
   color: var(--ss-player);
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ss-player) 45%, transparent));
   margin: 0 2px;
 }
 
-/* Anchor the Start/Sit chevron to the edge of the centered amount. Keeping
-   it out of layout also centers the section total and the tied state. */
+/* Keep the total centered below STAT while the section lead chevron sits
+   alongside it. Individual metric chips use the flanking rank chevrons. */
 body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(.ss-difference,.ss-section-margin) { display: inline-flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] span.ss-delta-arrow {font-family: 'M PLUS Rounded 1c',sans-serif;font-size: 0;line-height: 1;font-weight: 500;}
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] :is(.ss-difference, .ss-section-margin) { position: relative; }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-delta-arrow {
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-section-margin { position: relative; }
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-section-margin > .ss-delta-arrow {
   position: absolute;
   top: 50%;
   width: 6px;
@@ -309,8 +309,8 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-delta-arrow {
   transform: translateY(-50%);
   pointer-events: none;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-side-0 > .ss-delta-arrow { right: calc(100% + 1.5px); }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-side-1 > .ss-delta-arrow {left: calc(100% + 1.5px);}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-section-margin.ss-side-0 > .ss-delta-arrow { right: calc(100% + 1.5px); }
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-section-margin.ss-side-1 > .ss-delta-arrow { left: calc(100% + 1.5px); }
 
 /* Rank-based stat bars dim only the trailing fill and its label stack.
    Hue stays intact; tied ranks and unqualified values receive no loser state. */

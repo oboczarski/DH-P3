@@ -940,7 +940,7 @@ test('comparison names add first initials and retain compound surnames and suffi
 
 // Difference chips describe the advantage in stat units, while the bars and
 // section tally continue to compare published positional ranks independently.
-test('Start/Sit stat differences point one chevron at the raw advantage and preserve signed amounts', () => {
+test('Start/Sit stat chips show signed differences with chevrons only outside the chip', () => {
   const { metricRow } = harness().window.RostersStartSit;
   const players = [{ pos: 'QB', labels: {}, metrics: {} }, { pos: 'QB', labels: {}, metrics: {} }];
   const row = (key, a, b, displayA = String(a), displayB = String(b)) => {
@@ -949,11 +949,12 @@ test('Start/Sit stat differences point one chevron at the raw advantage and pres
     return metricRow(key, players, true);
   };
   const right = row('fpts', 10, 15);
-  assert.match(right, /ss-difference ss-side-1"><span class="ss-delta-amount">\+5<\/span><svg class="ss-delta-arrow"[^>]*><path d="M1\.75 2\.5 6\.25 7 1\.75 11\.5"\/><\/svg>/, 'point toward the greater stat even when the other positional rank is better');
-  assert.equal((right.match(/class="ss-delta-arrow"/g) || []).length, 1);
+  assert.match(right, /ss-difference ss-side-1"><span class="ss-delta-amount">\+5<\/span><\/small>/, 'color the greater stat even when the other positional rank is better');
+  assert.doesNotMatch(right, /ss-delta-arrow/);
+  assert.match(right, /ss-stat-chevrons ss-side-0 ss-leading[^]*<button[^]*<\/button><svg class="ss-stat-chevrons ss-side-1 ss-trailing/);
   assert.match(metricRow('fpts', players), /<span class="ss-delta-arrow"[^>]*>→<\/span>/);
-  assert.match(row('fpts', -2, -5), /ss-difference ss-side-0"><svg class="ss-delta-arrow"[^>]*><path d="M6\.25 2\.5 1\.75 7 6\.25 11\.5"\/><\/svg><span class="ss-delta-amount">\+3/);
-  assert.match(row('pass_int', 4, 1), /ss-difference ss-side-1"><span class="ss-delta-amount">-3<\/span><svg class="ss-delta-arrow"/);
+  assert.match(row('fpts', -2, -5), /ss-difference ss-side-0"><span class="ss-delta-amount">\+3<\/span><\/small>/);
+  assert.match(row('pass_int', 4, 1), /ss-difference ss-side-1"><span class="ss-delta-amount">-3<\/span><\/small>/);
   const percent = row('cmp_pct', 70.5, 65.2, '70.5%', '65.2%');
   assert.match(percent, /ss-delta-amount">\+5.3%<\/span>/);
   assert.doesNotMatch(percent, / pp/);
