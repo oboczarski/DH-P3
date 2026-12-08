@@ -100,7 +100,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score-label 
   text-wrap: nowrap;
 }
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-preview-projection .ss-hero-score-label {flex-direction: column;align-items: flex-start;}
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score-label > span {font-size: 11px;font-weight: 500;color: #bac9df;letter-spacing: -0.2px;}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score-label > span {font-size: 10px;font-weight: 400;color: #bac9df;letter-spacing: -0.2px;}
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score-label > small {margin-top: 0;line-height: 0.7;font-weight: 500;}
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score :is(b, strong) {
   min-width: 0;

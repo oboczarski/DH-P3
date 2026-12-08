@@ -13,6 +13,7 @@ body[data-page="rosters"] :is(.ss-preview, .ss-dashboard, .ss-reopen) {
   --ss-line: #a1bbdf1b;
   --ss-cyan: #76e8ef;
   --ss-violet: #be9bff;
+  --ss-preview-dots: radial-gradient(circle, #c9d9f01F 0.1px, transparent .85px) 0 0 / 5px 5px;
   color: var(--ss-text);
   font-family: 'Google Sans', 'Product Sans', Arial, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -86,8 +87,7 @@ body[data-page="rosters"] #tradeSimulator.ss-preview-mount { left: 8px; right: 8
 body[data-page="rosters"] .ss-preview {display: flex;flex-direction: column;max-height: 66dvh;border-radius: 21px;overflow: hidden;position: relative;isolation: isolate;}
 body[data-page="rosters"] .ss-preview::before {
   content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse at 3% 90%, #168daf28, transparent 52%), radial-gradient(ellipse at 95% 100%, #7445b73b, transparent 52%), radial-gradient(circle, #c9d9f015 .6px, transparent .85px);
-  background-size: auto, auto, 6px 6px;
+  background: radial-gradient(ellipse at 3% 90%, #168daf28, transparent 52%), radial-gradient(ellipse at 95% 100%, #7445b73b, transparent 52%), var(--ss-preview-dots);
 }
 body[data-page="rosters"] .ss-preview-header {display: flex;align-items: center;justify-content: space-between;padding: 6px 13px 6px;border-bottom: 1px solid var(--ss-line);gap: 6px;}
 body[data-page="rosters"] .ss-preview-header h3 { color: #ecf1fa; font-size: 19px; letter-spacing: -.5px; font-weight: 500; }
@@ -167,7 +167,18 @@ body[data-page="rosters"] .ss-mini-timeline > span {display: block;color: #8fa4b
 body[data-page="rosters"] .ss-spark-empty { min-height: 35px; display: flex; align-items: center; color: #8899b4; font-size: 9px; }
 /* Shade the complete preview matchup area from its divider through the button
    with that player's assigned color, extending to the card's clipped edges. */
-body[data-page="rosters"] .ss-preview-matchup {flex: 1;margin-inline: calc(-1 * var(--ss-preview-inset));padding-inline: var(--ss-preview-inset);border-top: 1px solid #a0c6ef17;background: linear-gradient(135deg,rgba(var(--ss-player-rgb),.09),rgba(var(--ss-player-rgb),.04));}
+body[data-page="rosters"] .ss-preview-matchup {
+  --ss-matchup-tint: linear-gradient(135deg, rgba(var(--ss-player-rgb), 0.07), rgba(var(--ss-player-rgb), 0.01));
+  flex: 1;
+  margin-inline: calc(-1 * var(--ss-preview-inset));
+  padding-inline: var(--ss-preview-inset);
+  border-top: 1px solid #a0c6ef17;
+  background: var(--ss-matchup-tint);
+}
+/* Layer the tray's dots over the player tint in the comparison matchup. */
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player > .ss-preview-matchup {
+  background: var(--ss-preview-dots), var(--ss-matchup-tint);
+}
 body[data-page="rosters"] .ss-preview-matchup .ss-opponent {border-top: 0;}
 body[data-page="rosters"] .ss-opponent {display: flex;justify-content: space-between;align-items: center;gap: 4px;border-top: 1px solid #a0c6ef17;padding: 3px 0;min-width: 0;}
 body[data-page="rosters"] .ss-opponent > span:first-child {display: flex;flex-wrap: wrap;align-items: center;gap: 6px;margin-left: 8px;}
