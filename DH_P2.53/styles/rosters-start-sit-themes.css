@@ -233,7 +233,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-players i {al
    the rank-win lead directly beneath STAT within the existing compact row. */
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-stat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-stat > i { line-height: 1; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-stat > .ss-section-margin {color: var(--ss-player,#8699b4);font-family: 'Google Sans Code',monospace;font-size: 9px;font-weight: 500;line-height: 1;letter-spacing: 0;opacity: 1;white-space: nowrap;}
+body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-stat > .ss-section-margin {color: var(--ss-player,#8699b4);font-family: 'Google Sans Code',monospace;font-size: 10px;font-weight: 500;line-height: 1;letter-spacing: 0;opacity: 1;white-space: nowrap;}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metrics { padding: 0 7px 3px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-row {--ss-value-space: 52px;grid-template-columns: minmax(0,1fr) var(--ss-stat-center) minmax(0,1fr);column-gap: 0;row-gap: 0;min-height: 22px;padding: 0px 0;border-bottom: 1px solid #a0b0c000;}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-row + .ss-metric-row { border-top-color: #9bb7db14; }
@@ -293,6 +293,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] :is(.ss-stat-chevrons
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] :is(.ss-stat-chevrons.ss-leading, .ss-delta-arrow) {
   color: var(--ss-player);
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ss-player) 45%, transparent));
+  margin: 0 2px;
 }
 
 /* Anchor the Start/Sit chevron to the edge of the centered amount. Keeping
@@ -309,7 +310,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-delta-arrow {
   pointer-events: none;
 }
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-side-0 > .ss-delta-arrow { right: calc(100% + 1.5px); }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-side-1 > .ss-delta-arrow { left: calc(100% + 1.5px); }
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-side-1 > .ss-delta-arrow {left: calc(100% + 1.5px);}
 
 /* Rank-based stat bars dim only the trailing fill and its label stack.
    Hue stays intact; tied ranks and unqualified values receive no loser state. */
