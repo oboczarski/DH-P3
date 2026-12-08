@@ -74,7 +74,8 @@ test('Start/Sit starts at positional production, keeps Fantasy above the switche
       const ids = markup => [...markup.matchAll(/id="ss-section-([^"]+)"/g)].map(([, id]) => id);
       const initial = comparisonMarkup(model, players, 'weekly', groups);
       assert.deepEqual(ids(initial), ['fantasy', groups[0].id, 'radar']);
-      assert.match(initial, /ss-radar-note[^]*?<\/section>\s*<section class="ss-panel ss-production"/);
+      assert.match(initial, /id="ss-radar-heading">Performance radar<\/h3><section class="ss-panel ss-performance" id="ss-section-radar" aria-labelledby="ss-radar-heading"/);
+      assert.match(initial, /ss-radar-note[^]*?<\/section>\s*<h3 class="ss-positional-heading" id="ss-yards-heading">Yards by phase<\/h3><section class="ss-panel ss-production" aria-labelledby="ss-yards-heading"/);
       for (const group of groups) {
         const markup = comparisonMarkup(model, players, 'weekly', groups, group);
         assert.ok(markup.indexOf('id="ss-section-fantasy"') < markup.indexOf('id="ss-positional-heading"'));
@@ -91,7 +92,9 @@ test('Start/Sit starts at positional production, keeps Fantasy above the switche
     const groups = startSitStatGroups(players);
     assert.equal(groups.length, 0);
     const mixed = comparisonMarkup({ players, season, isStartSit: true }, players, 'weekly', groups);
-    assert.doesNotMatch(mixed, /ss-stat-switcher|ss-positional-heading/);
+    assert.doesNotMatch(mixed, /ss-stat-switcher|id="ss-positional-heading"/);
+    assert.match(mixed, /id="ss-radar-heading">Performance radar<\/h3>/);
+    assert.match(mixed, /id="ss-yards-heading">Yards by phase<\/h3>/);
     assert.deepEqual([...mixed.matchAll(/id="ss-section-([^"]+)"/g)].map(([, id]) => id), ['info', 'fantasy', 'overview', 'ceiling', 'radar']);
     checkIcons(mixed);
     const regular = comparisonMarkup({ players, season }, players, 'weekly');
@@ -99,7 +102,7 @@ test('Start/Sit starts at positional production, keeps Fantasy above the switche
     assert.match(regular, /Bar length = positional rank/);
     assert.match(regular, /scroll horizontally for more weeks/);
     assert.ok(regular.indexOf('Yards by phase') < regular.indexOf('id="ss-section-radar"'));
-    assert.doesNotMatch(regular, /ss-stat-switcher|rosters-start-sit-stats\.svg/);
+    assert.doesNotMatch(regular, /ss-stat-switcher|ss-positional-heading|rosters-start-sit-stats\.svg/);
   }
 });
 
@@ -241,20 +244,24 @@ test('Start/Sit hero shares the preview rank, scoring and full matchup while Tra
   const matchupSection = markup => markup.slice(markup.indexOf('<div class="ss-preview-matchup">')).split('</article>')[0].trim();
   const hero = playerHero(player, 0, 7, true);
   assert.match(hero, /ss-player-index.*RB·24 <span>\(110\.2\)<\/span>/);
+  assert.match(hero, /class="ss-hero-team"><img class="ss-logo [^>]*src="[^"]*\/buf\.svg"[^>]*><span>BUF<\/span><\/span>/);
   assert.match(hero, /ss-hero-score ss-preview-numbers.*<strong>0\.0<\/strong><small class="ss-projection-matchup"[^>]*>@ HOU \(7\)<\/small>.*SEASON PPG<\/span><b>18\.4<\/b><small>RB · 12<\/small>/);
-  assert.doesNotMatch(hero, /ss-hero-baseline|ss-leading|ss-trailing/);
+  assert.doesNotMatch(hero, /ss-side-marker|ss-hero-baseline|ss-leading|ss-trailing/);
   assert.equal(matchupSection(hero), matchupSection(renderPreview([player])));
   assert.match(hero, /data-start-sit-matchup-id="one" aria-label="Matchup Breakdown for Player one">/);
 
-  const bye = { ...player, metrics: {}, projection: null, projectionDisplay: '—', canBreakdown: false,
+  const bye = { ...player, team: 'BAL', metrics: {}, projection: null, projectionDisplay: '—', canBreakdown: false,
     matchup: { opponent: 'BYE', isBye: true }, matchupMetric: null };
-  const byeHero = playerHero(bye, 0, 7, true);
+  const byeHero = playerHero(bye, 1, 7, true);
+  assert.match(byeHero, /class="ss-hero-team"><img class="ss-logo [^>]*src="[^"]*\/bal\.svg"[^>]*><span>BAL<\/span><\/span>/);
   assert.match(byeHero, /RB·— <span>\(—\)<\/span>/);
   assert.match(byeHero, /<strong>—<\/strong><small class="ss-projection-matchup">BYE<\/small>.*<small>RB · —<\/small>/);
   assert.equal(matchupSection(byeHero), matchupSection(renderPreview([bye])));
   assert.match(byeHero, /disabled title="Bye week"/);
+  assert.doesNotMatch(byeHero, /ss-side-marker/);
 
   const tradeHero = playerHero(player, 0, 7, false);
+  assert.match(tradeHero, /class="ss-side-marker">A<\/span>/);
   assert.match(tradeHero, /ss-hero-baseline.*ss-opponent/);
   assert.doesNotMatch(tradeHero, /ss-preview-matchup|data-start-sit-matchup-id/);
 });
@@ -640,13 +647,18 @@ test('Start/Sit rail uses published ceiling and recorded CSV PPR even in a custo
     const rail = markup.match(/<svg class="ss-spectrum-rail"[^]*?<\/svg>/g);
     for (const svg of rail) {
       assert.deepEqual(Array.from(svg.matchAll(/class="ss-rail-tick"[^>]+>(\d+)</g), match => Number(match[1])), [0, 10, 20, 30, 40]);
-      assert.match(svg, /<rect x="10" y="39" width="200" height="10"/);
+      assert.match(svg, /<rect x="10" y="46" width="200" height="10"/);
+      assert.equal((svg.match(/class="ss-rail-key" x="[^"]+" y="17"/g) || []).length, 3);
+      assert.equal((svg.match(/class="ss-rail-value" x="[^"]+" y="35"/g) || []).length, 3);
+      assert.equal((svg.match(/class="ss-rail-extreme" x="[^"]+" y="66"/g) || []).length, 2);
+      assert.equal((svg.match(/class="ss-rail-tick" x="[^"]+" y="86"/g) || []).length, 5);
+      assert.match(svg, /<path d="M10 71 v6"/);
     }
     const stems = [...rail[0].matchAll(/<line x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)"/g)];
     assert.equal(stems.length, 5);
-    for (const [, x1, y1, x2, y2] of stems) {
+    for (const [index, [, x1, y1, x2, y2]] of stems.entries()) {
       assert.equal(x1, x2);
-      assert.equal(Number(y2) - Number(y1), 6);
+      assert.equal(Number(y2) - Number(y1), index < 3 ? 6 : 2.5);
     }
     assert.match(rail[0], /<line x1="210"[^]*?<text class="ss-rail-extreme"[^>]+>MAX 51\.0\*<\/text>/);
     assert.match(rail[0], /<line x1="10"[^]*?<text class="ss-rail-extreme"[^>]+>MIN -2\.0<\/text>/);

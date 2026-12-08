@@ -61,12 +61,14 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-score strong {ba
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-score:where(:not(.ss-preview-numbers)) strong {font-size: 23px;line-height: 1;}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-score .ss-eyebrow {font-size: 8.5px;letter-spacing: 0;font-family: 'Google Sans Flex';font-variation-settings: "slnt" -6;}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-player-id {gap: 6px;font-size: 14px;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-player-id .ss-logo {height: 19px;width: 19px;}
+body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-player-id .ss-logo {height: 21px;width: 21px;}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-player > .ss-opponent { padding: 5px 0; }
 /* Start/Sit hero cards place the preview's scoring and matchup below the
    player name on phones. The inset keeps the matchup flush with the card. */
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player { display: flex; flex-direction: column; }
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player-id { gap: 4px; }
+/* Keep the abbreviation and logo together at the end of the Start/Sit ID row. */
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-team { display: flex; flex: none; align-items: center; gap: 4px; margin-inline-start: auto; white-space: nowrap; }
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero h2 .ss-player-name-button { text-wrap: wrap; overflow-wrap: anywhere; }
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score { padding-block-end: 5px; }
 /* Size the projection gradient to the value and give its last glyph room. */
@@ -88,7 +90,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chart-legend i { heig
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-timeline-chart { height: 198px; background: none; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-weekly-table summary { padding: 6px 10px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chart-caption { padding-inline: 10px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-rings {padding: 3px 9px 3px;gap: 8px;margin: 0;}
+body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-rings {padding: 3px 9px 0px;gap: 8px;margin: 0;}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-player { min-width: 0; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-player + .ss-consistency-player { border-left: 1px solid #a7bce317; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-player > strong {display: flex;gap: 5px;align-items: center;max-width: 100%;margin: 0 0 1px;font-size: 14px;font-weight: 300;overflow-wrap: anywhere;letter-spacing: -0.02em;font-family: 'Google Sans Flex';}
@@ -253,10 +255,11 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-stat-chevrons.ss-
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ss-player) 45%, transparent));
 }
 
-/* Metric and section-lead arrows sit on the side they point toward. Only
-   the arrow receives the requested rounded font and extra half pixel. */
+/* Start/Sit shows the arrow on the winning side of the stat difference
+   or the section's rank-win total, using the same color as the amount. */
 body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(.ss-difference,.ss-section-margin) { display: inline-flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-delta-arrow {font-family: 'M PLUS Rounded 1c',sans-serif;font-size: 0;line-height: 1;font-weight: 500;}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-delta-arrow { font-size: 10px; }
 
 /* Rank-based stat bars dim only the trailing fill and its label stack.
    Hue stays intact; tied ranks and unqualified values receive no loser state. */
@@ -271,7 +274,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-dm-gauges {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 0 12px;
+  padding: 4px 0 6px;
   width: 100%;
   height: calc(var(--ss-dial-display-size) * 1px);
   zoom: 1.1;
@@ -349,11 +352,6 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-radar-spoke {
   stroke-width: 1;
   stroke-dasharray: none;
   vector-effect: non-scaling-stroke;
-}
-
-/* Start/Sit's yards panel now follows the radar outside the analytics grid. */
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-performance + .ss-production {
-  margin-top: 8px;
 }
 
 /* The phone header fits both named icon controls without pushing the title
@@ -483,30 +481,33 @@ body[data-page="rosters"] .ss-start-sit-stats {
   margin-block: 8px;
 }
 body[data-page="rosters"] .ss-start-sit-stats--switchable { overflow-anchor: none; }
-/* Separate Fantasy from the positional filters. The heading lines up with
-   the dock on both phone and desktop widths. */
+/* Use the same divider for the stat dock, the radar, and yards by phase.
+   Each heading follows the width of the content immediately below it. */
 body[data-page="rosters"] .ss-positional-stats {
   --ss-positional-width: 520px;
   margin-top: 15px;
 }
-body[data-page="rosters"] .ss-start-sit-stats .ss-positional-heading {
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-positional-heading {
   display: flex;
   align-items: center;
   gap: 10px;
-  width: min(100%, var(--ss-positional-width));
+  width: min(100%, var(--ss-positional-width, 100%));
   margin: 0 auto 6px;
   padding-inline: 2px;
   color: #c5d4ec;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.25;
+  text-transform: capitalize;
 }
-body[data-page="rosters"] .ss-positional-heading::after {
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-positional-heading::after {
   content: "";
   flex: 1;
   height: 1px;
   background: linear-gradient(90deg, #9ab2db42, #9ab2db0d);
 }
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-dashboard-scroll > .ss-positional-heading { margin-top: 12px; }
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-positional-heading + .ss-performance { margin-top: 0; }
 body[data-page="rosters"] .ss-stat-switcher {
   position: sticky;
   top: 0;
@@ -611,7 +612,7 @@ body[data-page="rosters"] .ss-start-sit-stats #ss-section-info .ss-metric-value 
 @media (min-width: 869px) {
   body[data-page="rosters"] .ss-start-sit-stats { --ss-stat-center: 74px; }
   body[data-page="rosters"] .ss-positional-stats { --ss-positional-width: 580px; margin-top: 18px; }
-  body[data-page="rosters"] .ss-start-sit-stats .ss-positional-heading { font-size: 13px; }
+  body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-positional-heading { font-size: 13px; }
   body[data-page="rosters"] .ss-stat-switcher button { min-height: 60px; gap: 4px; font-size: 14px; border-radius: 24px / 28px; }
   body[data-page="rosters"] .ss-stat-switcher .ss-stat-icon { width: 28px; height: 28px; }
   body[data-page="rosters"] .ss-active-stat-panels { gap: 10px; }

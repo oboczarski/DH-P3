@@ -396,8 +396,12 @@
   // Compact port of Spectrum · Player Lab's spectrumRail: tinted callouts,
   // hollow rings, a glowing interval, diamond extremes and a one-point ruler.
   function spectrumRail(player, side, stats, palette) {
-    const id = `ss-spectrum-${side}`, left = 10, right = 210, y = 44, thickness = 10, limit = 40;
-    const stemLength = 6;
+    const id = `ss-spectrum-${side}`, left = 10, right = 210, trackY = 46, thickness = 10, limit = 40;
+    const y = trackY + thickness / 2;
+    // The upper callouts follow the track. The shorter extreme stems leave
+    // room for the MIN/MAX labels to stay at their original ruler spacing.
+    const stemLength = 6, extremeStemLength = 2.5;
+    const valueY = y - 16, keyY = valueY - 18;
     // Both rails keep the same ruler. Clamp plotted positions at the ends
     // while preserving the recorded scores in the text and accessible label.
     const x = score => left + Math.max(0, Math.min(limit, score)) * (right - left) / limit;
@@ -408,7 +412,7 @@
     const labels = spreadRailLabels(positions, left, right, 39);
     const colors = [palette.stops[0], palette.stops[1], palette.stops.at(-1)];
     const defs = comparisonGradientStops(palette).map(({ offset, color }) => `<stop offset="${offset}" stop-color="${color}"/>`).join('');
-    const track = (start, end, fill) => `<rect x="${start}" y="${y - thickness / 2}" width="${end - start}" height="${thickness}" rx="${thickness / 2}" fill="${fill}"/>`;
+    const track = (start, end, fill) => `<rect x="${start}" y="${trackY}" width="${end - start}" height="${thickness}" rx="${thickness / 2}" fill="${fill}"/>`;
     const band = stats.floor !== null && stats.ceiling !== null && positions[2] > positions[0]
       ? track(positions[0], positions[2], `url(#${id}-fill)`) : '';
     const markers = keys.map((key, i) => {
@@ -416,7 +420,7 @@
       const color = `color-mix(in srgb,${colors[i]},white ${[26, 37, 30][i]}%)`;
       const marker = stats[key] === null ? ''
         : `<line x1="${pin}" y1="${y - 5 - stemLength}" x2="${pin}" y2="${y - 5}" stroke="${color}" stroke-width=".85"/><circle cx="${pin}" cy="${y}" r="4.5" fill="#131928" stroke="${color}" stroke-width="1.4"/><circle cx="${pin}" cy="${y}" r="1.7" fill="${color}"/>`;
-      return `<g><text class="ss-rail-key" x="${label}" y="9" fill="color-mix(in srgb,${color},white 74%)">${key.toUpperCase()}</text><text class="ss-rail-value" x="${label}" y="28" fill="${color}">${fmt(stats[key])}</text>${marker}</g>`;
+      return `<g><text class="ss-rail-key" x="${label}" y="${keyY}" fill="color-mix(in srgb,${color},white 74%)">${key.toUpperCase()}</text><text class="ss-rail-value" x="${label}" y="${valueY}" fill="${color}">${fmt(stats[key])}</text>${marker}</g>`;
     }).join('');
     const extremes = [stats.min, stats.max];
     const extremeLabels = spreadRailLabels(extremes.map((score, i) => score === null ? [30, 190][i] : x(score)), left + 5, right - 5, 43);
@@ -428,7 +432,7 @@
       const overlaps = keys.some((key, j) => stats[key] !== null && Math.abs(positions[j] - pin) < 6);
       const diamondY = y + (overlaps ? 5 : 0);
       const marker = score === null ? ''
-        : `<line x1="${pin}" y1="${diamondY + 2}" x2="${pin}" y2="${diamondY + 2 + stemLength}" stroke="#aeb7ca" stroke-width=".75"/><path d="M${pin} ${diamondY - 2.3} l2.3 2.3 -2.3 2.3 -2.3 -2.3Z" fill="#222c40" stroke="#dbdfed" stroke-width=".85"/>`;
+        : `<line x1="${pin}" y1="${diamondY + 2}" x2="${pin}" y2="${diamondY + 2 + extremeStemLength}" stroke="#aeb7ca" stroke-width=".75"/><path d="M${pin} ${diamondY - 2.3} l2.3 2.3 -2.3 2.3 -2.3 -2.3Z" fill="#222c40" stroke="#dbdfed" stroke-width=".85"/>`;
       return `<g>${marker}<text class="ss-rail-extreme" x="${label}" y="66" fill="#d6dbeb">${i ? 'MAX' : 'MIN'} ${fmt(score)}${capped ? '*' : ''}</text></g>`;
     }).join('');
     const ticks = [];
@@ -590,15 +594,32 @@
       </div>
     </div>`;
   }
-  function production(players) {
+  // Start/Sit uses the Positional stats divider above each panel and keeps
+  // its icon and context inside. Trade keeps its title inside the panel.
+  function comparisonPanelTitles(title, symbol, context, dividerId) {
+    const caption = `<span class="ss-micro-label">${escape(context)}</span>`;
+    return {
+      divider: dividerId ? `<h3 class="ss-positional-heading" id="${dividerId}">${title}</h3>` : '',
+      header: `<header class="ss-panel-header"><div>${icon(symbol)}${dividerId ? caption : `<h3>${title}</h3>`}</div>${dividerId ? '' : caption}</header>`,
+    };
+  }
+  function production(players, isStartSit) {
     const phases = [['pass_yd', 'Passing', '#9eb8f9'], ['rush_yd', 'Rushing', '#75d9c9'], ['rec_yd', 'Receiving', '#b99ae9']];
     const available = phases.filter(([key]) => players.some(player => number(player.metrics[key]?.value) !== null));
     const max = Math.max(1, ...players.map(player => available.reduce((sum, [key]) => sum + Math.max(0, number(player.metrics[key]?.value) || 0), 0)));
-    return `<section class="ss-panel ss-production"><header class="ss-panel-header"><div>${icon('layers')}<h3>Yards by phase</h3></div><span class="ss-micro-label">SEASON TOTALS</span></header><div class="ss-production-content">${players.map((player, side) => `<div class="ss-production-player ss-side-${side}"><div><b>${escape(comparisonName(player))}</b><span>${available.length ? available.map(([key]) => fmt(player.metrics[key]?.value, 0)).join(' / ') : '—'}</span></div><div class="ss-production-track">${available.map(([key, label, color]) => `<i style="width:${Math.max(0, number(player.metrics[key]?.value) || 0) / max * 100}%;--phase:${color}" title="${label}: ${fmt(player.metrics[key]?.value, 0)} yards"></i>`).join('')}</div></div>`).join('')}<div class="ss-production-legend">${available.map(([, label, color]) => `<span><i style="background:${color}"></i>${label}</span>`).join('')}</div><p>Shared scale · ${available.length ? 'Passing / Rushing / Receiving'.split(' / ').filter(label => available.some(([, phase]) => phase === label)).join(' / ') : 'No source totals'}</p></div></section>`;
+    const headingId = isStartSit ? 'ss-yards-heading' : '';
+    const { divider, header } = comparisonPanelTitles('Yards by phase', 'layers', 'SEASON TOTALS', headingId);
+    return `${divider}<section class="ss-panel ss-production"${headingId ? ` aria-labelledby="${headingId}"` : ''}>${header}<div class="ss-production-content">${players.map((player, side) => `<div class="ss-production-player ss-side-${side}"><div><b>${escape(comparisonName(player))}</b><span>${available.length ? available.map(([key]) => fmt(player.metrics[key]?.value, 0)).join(' / ') : '—'}</span></div><div class="ss-production-track">${available.map(([key, label, color]) => `<i style="width:${Math.max(0, number(player.metrics[key]?.value) || 0) / max * 100}%;--phase:${color}" title="${label}: ${fmt(player.metrics[key]?.value, 0)} yards"></i>`).join('')}</div></div>`).join('')}<div class="ss-production-legend">${available.map(([, label, color]) => `<span><i style="background:${color}"></i>${label}</span>`).join('')}</div><p>Shared scale · ${available.length ? 'Passing / Rushing / Receiving'.split(' / ').filter(label => available.some(([, phase]) => phase === label)).join(' / ') : 'No source totals'}</p></div></section>`;
   }
   function playerHero(player, side, week, isStartSit) {
+    // Start/Sit puts the logo before the abbreviation in the right-aligned
+    // team group. Trade retains its original identity row.
+    const sideMarker = isStartSit ? '' : `<span class="ss-side-marker">${side === 0 ? 'A' : 'B'}</span>`;
     const position = isStartSit ? `<span class="ss-player-index">${seasonFantasyPosition(player)}</span>` : `<span class="ss-pos-pill">${escape(player.pos)}</span>`;
-    const intro = `<article class="ss-hero-player ss-side-${side}">${logo(player.team, 'ss-hero-watermark')}<div class="ss-hero-player-id"><span class="ss-side-marker">${side === 0 ? 'A' : 'B'}</span>${position}<span>${escape(player.team)}</span>${logo(player.team)}</div><h2>${playerNameButton(player)}</h2>`;
+    const abbreviation = `<span>${escape(player.team)}</span>`;
+    const teamLogo = logo(player.team);
+    const team = isStartSit ? `<span class="ss-hero-team">${teamLogo}${abbreviation}</span>` : `${abbreviation}${teamLogo}`;
+    const intro = `<article class="ss-hero-player ss-side-${side}">${logo(player.team, 'ss-hero-watermark')}<div class="ss-hero-player-id">${sideMarker}${position}${team}</div><h2>${playerNameButton(player)}</h2>`;
     if (isStartSit) {
       return `${intro}<div class="ss-hero-score ss-preview-numbers">${scoringNumbers(player, week)}</div>${previewMatchup(player)}</article>`;
     }
@@ -850,7 +871,11 @@
     const selectedOptions = side => model.players.map(player => `<option value="${escape(player.id)}"${player.id === pair[side].id ? ' selected' : ''}>${escape(player.name)} · ${escape(player.pos)}</option>`).join('');
     const scoringViewport = model.isStartSit ? '' : ' tabindex="0" role="region" aria-label="Scoring Comparison; scroll horizontally for more weeks"';
     // Start/Sit groups season production after the performance radar.
-    const productionPanel = production(pair);
+    const productionPanel = production(pair, model.isStartSit);
+    const radarHeadingId = model.isStartSit ? 'ss-radar-heading' : '';
+    const radarContext = same ? `${pair[0].pos} · HEAD TO HEAD` : 'SHARED POSITION METRICS';
+    const radarTitle = comparisonPanelTitles('Performance radar', 'target', radarContext, radarHeadingId);
+    const radarLabel = radarHeadingId ? `aria-labelledby="${radarHeadingId}"` : 'aria-label="Performance radar"';
     const rankGuide = model.isStartSit ? '' : '<span>Bar length = positional rank · longer is stronger</span>';
     return `<div class="ss-dashboard" data-ss-theme="dm"${model.isStartSit ? ' data-ss-start-sit' : ''}${positionalStyle(palettes, pair[0].basePos || pair[0].pos)}><header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">START / SIT · COMPARISON</span><h1>Head to head<span class="ss-season-pill">${escape(model.season)}</span></h1></div></div><div class="ss-dashboard-actions"><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-close aria-label="Close player comparison">${icon('close')}</button></div></header>
       <div class="ss-dashboard-scroll"><div class="ss-comparison-pickers"><label class="ss-side-0"><span>A</span><select aria-label="First comparison player" data-ss-pick="0">${selectedOptions(0)}</select>${icon('down')}</label><button class="ss-swap ss-icon-button" type="button" data-ss-swap aria-label="Swap compared players">${icon('swap')}</button><label class="ss-side-1"><span>B</span><select aria-label="Second comparison player" data-ss-pick="1">${selectedOptions(1)}</select>${icon('down')}</label></div>
@@ -860,7 +885,7 @@
       <section class="ss-panel ss-reliability"><header class="ss-panel-header"><div>${icon('shield')}<h3>Consistency & ceiling</h3></div><span class="ss-micro-label">PPR BASELINE</span></header><div class="ss-consistency-rings">${pair.map((player, side) => ring(player, side, rails && palettes[side], rails?.[side])).join('')}</div>${rails ? '' : '<p class="ss-panel-note">CSTY% and CL · published season values</p>'}</section>${model.isStartSit ? '' : productionPanel}</div>
       ${detailHeading}<div class="ss-stat-contract"><span>${same ? `${escape(pair[0].pos)} · Game Logs season stats` : 'Mixed positions · Data Hub Overview'}</span>${rankGuide}</div>
       ${detailPanels}
-      <section class="ss-panel ss-performance" id="ss-section-radar" aria-label="Performance radar"><header class="ss-panel-header"><div>${icon('target')}<h3>Performance radar</h3></div><span class="ss-micro-label">${same ? `${escape(pair[0].pos)} · HEAD TO HEAD` : 'SHARED POSITION METRICS'}</span></header><div class="ss-radar-legend">${pair.map((player, side) => `<span class="ss-side-${side}"><i>${side === 0 ? '●' : '◆'}</i>${escape(comparisonName(player))}</span>`).join('')}<small>OUTWARD = STRONGER RANK</small></div><div class="ss-radar-region">${performanceRadar(pair, model.isStartSit)}</div><p class="ss-radar-note">${same ? 'Game Logs positional metrics' : 'Shared Game Logs metrics · each position retains its rank scale'} · A values above B · dimmed labels trail the other player. Unranked metrics keep their values and leave gaps.</p></section>
+      ${radarTitle.divider}<section class="ss-panel ss-performance" id="ss-section-radar" ${radarLabel}>${radarTitle.header}<div class="ss-radar-legend">${pair.map((player, side) => `<span class="ss-side-${side}"><i>${side === 0 ? '●' : '◆'}</i>${escape(comparisonName(player))}</span>`).join('')}<small>OUTWARD = STRONGER RANK</small></div><div class="ss-radar-region">${performanceRadar(pair, model.isStartSit)}</div><p class="ss-radar-note">${same ? 'Game Logs positional metrics' : 'Shared Game Logs metrics · each position retains its rank scale'} · A values above B · dimmed labels trail the other player. Unranked metrics keep their values and leave gaps.</p></section>
       ${model.isStartSit ? productionPanel : ''}
       <footer class="ss-data-note">${icon('target')}<p>FPTS & PPG follow your league scoring. Other season metrics, ceiling and consistency follow the published stats. Positional ranks retain Game Logs qualification. <span>— Unavailable &nbsp; · &nbsp; 0 Recorded zero &nbsp; · &nbsp; Dimmed label Trails the other player</span></p></footer></div></div>`;
   }
