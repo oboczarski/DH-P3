@@ -75,15 +75,15 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero h2 .ss-playe
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers {
   flex-direction: column;
   gap: 0;
-  margin-inline: 0;
   padding-block: 0px 0px;
+  margin: 0 2px;
 }
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr) fit-content(55%);
   align-items: center;
   gap: 6px;
-  padding: 3px 3px 1px;
+  padding: 2px 3px 1px;
   text-align: left;
   margin-left: 3px;
 }
@@ -93,14 +93,14 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score > .ss-
 }
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score-label {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 30%;
+  gap: 2px 32%;
   min-width: 0;
   line-height: 1.15;
+  text-wrap: nowrap;
 }
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-preview-projection .ss-hero-score-label {flex-direction: column;align-items: flex-start;}
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score-label > span {font-size: 11px;font-weight: 500;color: #bac9df;}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score-label > span {font-size: 11px;font-weight: 500;color: #bac9df;letter-spacing: -0.2px;}
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score-label > small {margin-top: 0;line-height: 0.7;font-weight: 500;}
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score :is(b, strong) {
   min-width: 0;
@@ -109,8 +109,8 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score :is(b,
   overflow-wrap: anywhere;
   text-align: right;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score b {font-size: 18px;font-weight: 500;color: #eef2ff;line-height: 1.1;}
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score strong {font-size: 25px;font-weight: 450;letter-spacing: -1.5px;}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score b {font-size: 16px;font-weight: 400;color: #eef2ff;line-height: 1.1;}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score strong {font-size: 22px;font-weight: 400;letter-spacing: -1.5px;padding-inline-end: 13px;}
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player > .ss-preview-matchup { flex: none; margin-block-start: auto; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-projection-insight { padding: 6px 2px; font-size: 9px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-projection-insight > .ss-micro-label {font-size: 8px;}
