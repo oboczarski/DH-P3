@@ -150,7 +150,7 @@ body[data-page="rosters"] .ss-preview-numbers > div + div { text-align: right; }
 body[data-page="rosters"] .ss-preview-numbers span {font-size: 9px;letter-spacing: 0;color: #a6b8d1;}
 body[data-page="rosters"] .ss-preview-numbers strong {color: var(--ss-player-bright);font-size: 22px;letter-spacing: -1px;font-weight: 400;line-height: 1;text-shadow: 0 0 16px rgba(var(--ss-player-rgb),.13);}
 body[data-page="rosters"] .ss-preview-numbers b { font-size: 17px; font-weight: 500; color: #d9e1ef; }
-body[data-page="rosters"] .ss-preview-numbers small {font-size: 9px;color: #91a2bc;margin-top: -3px;}
+body[data-page="rosters"] .ss-preview-numbers small {font-size: 11px;color: #91a2bc;margin-top: -3px;}
 /* Weekly matchup sits directly below projection, using schedule venue/rank.
    Muted green/rose distinguish higher and lower available projections. */
 body[data-page="rosters"] .ss-preview-numbers .ss-projection-matchup {margin-top: 0px;font-size: 10px;line-height: 0.9;overflow-wrap: anywhere;font-weight: 600;}

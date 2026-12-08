@@ -135,12 +135,14 @@
     const compound = start > 1 && /^(?:st\.?|van|von|de|del|la)$/i.test(parts[start - 1]);
     return `${parts[0][0].toUpperCase()}. ${compound ? parts.slice(start - 1).join(' ') : surname}`;
   };
-  // Shared difference markup places the arrow on the player's own side of
-  // the amount. Its separate span lets CSS style only the arrow glyph.
-  function directedDifference(amount, side) {
+  // Start/Sit uses one outward chevron beside the centered advantage. The
+  // ordinary comparison still renders its original arrow markup.
+  function directedDifference(amount, side, useChevron) {
     const value = `<span class="ss-delta-amount">${escape(amount)}</span>`;
     if (side === null) return value;
-    const arrow = `<span class="ss-delta-arrow" aria-hidden="true">${side === 0 ? '←' : '→'}</span>`;
+    const arrow = useChevron
+      ? `<svg class="ss-delta-arrow" viewBox="0 0 8 14" aria-hidden="true" focusable="false"><path d="${side === 0 ? 'M6.25 2.5 1.75 7 6.25 11.5' : 'M1.75 2.5 6.25 7 1.75 11.5'}"/></svg>`
+      : `<span class="ss-delta-arrow" aria-hidden="true">${side === 0 ? '←' : '→'}</span>`;
     return side === 0 ? `${arrow}${value}` : `${value}${arrow}`;
   }
   const icon = (name, extra = '') => {
@@ -211,8 +213,18 @@
     const rank = number(player.metrics.fpts?.rank);
     return `<b title="Season fantasy points rank and total · league scoring">${escape(player.pos)}·${rank ?? '—'} <span>(${escape(player.metrics.fpts?.display || '—')})</span></b>`;
   }
-  function scoringNumbers(player, week, projectionClass = '') {
-    return `<div class="ss-preview-projection${projectionClass}"><span>WEEK ${week || '—'} PROJ</span><strong>${escape(player.projectionDisplay || '—')}</strong>${projectionMatchup(player)}</div><div><span>SEASON PPG</span><b>${escape(player.metrics.ppg?.display || '—')}</b><small>${escape(player.pos)} · ${player.metrics.ppg?.rank ?? '—'}</small></div>`;
+  function scoringNumbers(player, week, { projectionClass = '', stacked = false } = {}) {
+    const projection = `<strong>${escape(player.projectionDisplay || '—')}</strong>`;
+    const matchup = projectionMatchup(player);
+    const ppg = `<b>${escape(player.metrics.ppg?.display || '—')}</b>`;
+    const ppgRank = `<small>${escape(player.pos)} · ${player.metrics.ppg?.rank ?? '—'}</small>`;
+    // Only the comparison hero puts PPG above projection and places the
+    // matchup under the week label. Both layouts show the same source values.
+    if (stacked) {
+      return `<div><div class="ss-hero-score-label"><span>PPG</span>${ppgRank}</div>${ppg}</div>
+        <div class="ss-preview-projection"><div class="ss-hero-score-label"><span>WK·${week || '—'} PROJ</span>${matchup}</div>${projection}</div>`;
+    }
+    return `<div class="ss-preview-projection${projectionClass}"><span>WEEK ${week || '—'} PROJ</span>${projection}${matchup}</div><div><span>SEASON PPG</span>${ppg}${ppgRank}</div>`;
   }
 
   // Native buttons keep both heading/name areas keyboard-accessible while the
@@ -260,7 +272,7 @@
       return `<article class="ss-preview-player ss-side-${index % 2}" aria-label="${escape(player.name)} preview">
         <div class="ss-preview-player-top"><span class="ss-player-index">0${index + 1} <i></i>${seasonFantasyPosition(player)}</span><button class="ss-remove" type="button" data-ss-remove="${escape(player.id)}" aria-label="Remove ${escape(player.name)}">${icon('close')}</button></div>
         <div class="ss-preview-identity"><h4>${playerNameButton(player)}</h4>${logo(player.team)}</div>
-        <div class="ss-preview-numbers">${scoringNumbers(player, week, projectionState(player, players))}</div>
+        <div class="ss-preview-numbers">${scoringNumbers(player, week, { projectionClass: projectionState(player, players) })}</div>
         <div class="ss-mini-timeline"><span>Last 5 Games</span>${sparkline(player.weekly, `preview-${player.id}`, index)}</div>
         ${previewMatchup(player)}
       </article>`;
@@ -529,7 +541,7 @@
     // decision as the bar. A tie or unavailable rank gives neither side a glow.
     const chevrons = side => !useTableIcons ? '' : `<svg class="ss-stat-chevrons ss-side-${side}${comparisonState(winner, side)}" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="${side === 0 ? 'M7 2.5 2.5 7 7 11.5 M12.5 2.5 8 7 12.5 11.5' : 'M1.5 2.5 6 7 1.5 11.5 M7 2.5 11.5 7 7 11.5'}"/></svg>`;
     const labelMarkup = useTableIcons ? `<span class="ss-metric-caption">${statIcon('column', key)}<span>${escape(label)}</span></span>` : `<span>${escape(label)}</span>`;
-    return `<div class="ss-metric-row${!isNumeric ? ' ss-text-row' : ''}" data-ss-stat="${key}">${plotMarkup(0)}<div class="ss-metric-label">${chevrons(0)}<button class="ss-metric-help" type="button" data-ss-help="${key}" aria-expanded="false" aria-controls="ss-help-${key}" aria-label="Explain ${escape(label)}" title="${escape(description)}">${labelMarkup}${diff ? `<small class="ss-difference${differenceWinner === null ? '' : ` ss-side-${differenceWinner}`}">${directedDifference(diff, differenceWinner)}</small>` : ''}</button>${chevrons(1)}</div>${plotMarkup(1)}<p class="ss-metric-explanation" id="ss-help-${key}" hidden>${escape(description)}</p></div>`;
+    return `<div class="ss-metric-row${!isNumeric ? ' ss-text-row' : ''}" data-ss-stat="${key}">${plotMarkup(0)}<div class="ss-metric-label">${chevrons(0)}<button class="ss-metric-help" type="button" data-ss-help="${key}" aria-expanded="false" aria-controls="ss-help-${key}" aria-label="Explain ${escape(label)}" title="${escape(description)}">${labelMarkup}${diff ? `<small class="ss-difference${differenceWinner === null ? '' : ` ss-side-${differenceWinner}`}">${directedDifference(diff, differenceWinner, useTableIcons)}</small>` : ''}</button>${chevrons(1)}</div>${plotMarkup(1)}<p class="ss-metric-explanation" id="ss-help-${key}" hidden>${escape(description)}</p></div>`;
   }
   function measureStatPlots(mount) {
     // Text uses real responsive font metrics, including percentages, large
@@ -549,7 +561,7 @@
   // Each section counts only head-to-head qualified positional rank wins.
   // Missing ranks never award a win; tied ranks contribute no lead. Keep the
   // compact margin below STAT, colored toward the side with more stat wins.
-  function sectionRankMargin(section, players) {
+  function sectionRankMargin(section, players, useChevron) {
     const wins = [0, 0];
     let comparable = 0;
     section.stats.forEach(key => {
@@ -560,7 +572,7 @@
       if (winner !== null) wins[winner] += 1;
     });
     const margin = wins[0] - wins[1], winner = margin === 0 ? null : margin > 0 ? 0 : 1;
-    const label = directedDifference(winner === null ? comparable ? 'EVEN' : '—' : `+${Math.abs(margin)}`, winner);
+    const label = directedDifference(winner === null ? comparable ? 'EVEN' : '—' : `+${Math.abs(margin)}`, winner, useChevron);
     const description = !comparable ? 'No comparable positional ranks' : winner === null
       ? `Ranked stat wins tied: ${wins[0]} to ${wins[1]}`
       : `${comparisonName(players[winner])} leads by ${Math.abs(margin)} ranked stat${Math.abs(margin) === 1 ? '' : 's'} (${wins[winner]} to ${wins[1 - winner]})`;
@@ -572,7 +584,7 @@
       const heading = useTableIcons && label && !section.id.startsWith('general-') ? label : section.label.toLowerCase();
       const sectionIcon = useTableIcons ? statIcon('group', section.id)
         : icon(section.id.includes('efficiency') ? 'spark' : section.id.includes('production') ? 'chart' : section.id === 'info' ? 'target' : 'layers');
-      return `<section class="ss-stat-section ss-panel" id="ss-section-${section.id}" data-ss-stat-group="${section.id}" aria-label="${escape(useTableIcons ? heading : section.label)}"><header class="ss-section-heading"><span class="ss-section-icon">${sectionIcon}</span><div>${useTableIcons ? '' : `<span class="ss-eyebrow">${String(index + 1).padStart(2, '0')} / SEASON DETAIL</span>`}<h3>${escape(heading)}</h3></div>${useTableIcons ? '' : `<span class="ss-stat-count">${section.stats.length}<small>STATS</small></span>`}</header><div class="ss-section-players"><span class="ss-side-0">${escape(comparisonName(players[0]))}</span>${sectionRankMargin(section, players)}<span class="ss-side-1">${escape(comparisonName(players[1]))}</span></div><div class="ss-metrics">${section.stats.map(key => metricRow(key, players, useTableIcons)).join('')}</div></section>`;
+      return `<section class="ss-stat-section ss-panel" id="ss-section-${section.id}" data-ss-stat-group="${section.id}" aria-label="${escape(useTableIcons ? heading : section.label)}"><header class="ss-section-heading"><span class="ss-section-icon">${sectionIcon}</span><div>${useTableIcons ? '' : `<span class="ss-eyebrow">${String(index + 1).padStart(2, '0')} / SEASON DETAIL</span>`}<h3>${escape(heading)}</h3></div>${useTableIcons ? '' : `<span class="ss-stat-count">${section.stats.length}<small>STATS</small></span>`}</header><div class="ss-section-players"><span class="ss-side-0">${escape(comparisonName(players[0]))}</span>${sectionRankMargin(section, players, useTableIcons)}<span class="ss-side-1">${escape(comparisonName(players[1]))}</span></div><div class="ss-metrics">${section.stats.map(key => metricRow(key, players, useTableIcons)).join('')}</div></section>`;
     }).join('');
   }
 
@@ -621,7 +633,7 @@
     const team = isStartSit ? `<span class="ss-hero-team">${teamLogo}${abbreviation}</span>` : `${abbreviation}${teamLogo}`;
     const intro = `<article class="ss-hero-player ss-side-${side}">${logo(player.team, 'ss-hero-watermark')}<div class="ss-hero-player-id">${sideMarker}${position}${team}</div><h2>${playerNameButton(player)}</h2>`;
     if (isStartSit) {
-      return `${intro}<div class="ss-hero-score ss-preview-numbers">${scoringNumbers(player, week)}</div>${previewMatchup(player)}</article>`;
+      return `${intro}<div class="ss-hero-score ss-preview-numbers">${scoringNumbers(player, week, { stacked: true })}</div>${previewMatchup(player)}</article>`;
     }
     const proj = number(player.projection);
     const ppg = number(player.metrics.ppg?.value);

@@ -56,7 +56,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-player {
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero { gap: 6px; border-radius: 12px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-player { padding: 4px var(--ss-preview-inset, 9px) 0; border-radius: 12px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-player.ss-side-1 { background: radial-gradient(ellipse at 100% 0,rgba(var(--ss-player-rgb),.18),transparent 70%),linear-gradient(205deg,#30233e,#19182e 60%,#201c32) padding-box,linear-gradient(215deg,rgba(var(--ss-player-rgb),.58),#b9a0e71a 55%,rgba(var(--ss-player-rgb),.23)) border-box; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero h2 {min-height: 0;margin: 1px 0 3px;font-size: 17px;line-height: 1;letter-spacing: -.5px;text-wrap: nowrap;}
+body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero h2 {min-height: 0;margin: 1px 0 3px;font-size: 16px;line-height: 1;letter-spacing: -.5px;text-wrap: nowrap;}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-score strong {background-image: linear-gradient(125deg,var(--ss-player-bright),var(--ss-player) 58%,var(--ss-player-mid));}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-score:where(:not(.ss-preview-numbers)) strong {font-size: 23px;line-height: 1;}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-score .ss-eyebrow {font-size: 8.5px;letter-spacing: 0;font-family: 'Google Sans Flex';font-variation-settings: "slnt" -6;}
@@ -70,9 +70,47 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player-id { 
 /* Keep the abbreviation and logo together at the end of the Start/Sit ID row. */
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-team { display: flex; flex: none; align-items: center; gap: 4px; margin-inline-start: auto; white-space: nowrap; }
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero h2 .ss-player-name-button { text-wrap: wrap; overflow-wrap: anywhere; }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score { padding-block-end: 5px; }
-/* Size the projection gradient to the value and give its last glyph room. */
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score strong {align-self: auto;padding-inline-end: 4px;}
+/* Stack PPG and projection inside the Start/Sit hero score. Each row pairs
+   its context with a right-aligned value and keeps the projection gradient. */
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers {
+  flex-direction: column;
+  gap: 0;
+  margin-inline: 0;
+  padding-block: 0px 0px;
+}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(55%);
+  align-items: center;
+  gap: 6px;
+  padding: 3px 3px 1px;
+  text-align: left;
+  margin-left: 3px;
+}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score > .ss-preview-projection {
+  padding-block: 3px 5px;
+  border-top: 1px solid #a0c6ef17;
+}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 30%;
+  min-width: 0;
+  line-height: 1.15;
+}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-preview-projection .ss-hero-score-label {flex-direction: column;align-items: flex-start;}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score-label > span {font-size: 11px;font-weight: 500;color: #bac9df;}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score-label > small {margin-top: 0;line-height: 0.7;font-weight: 500;}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score :is(b, strong) {
+  min-width: 0;
+  padding-inline-end: 3px;
+  line-height: 1;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score b {font-size: 18px;font-weight: 500;color: #eef2ff;line-height: 1.1;}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score strong {font-size: 25px;font-weight: 450;letter-spacing: -1.5px;}
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player > .ss-preview-matchup { flex: none; margin-block-start: auto; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-projection-insight { padding: 6px 2px; font-size: 9px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-projection-insight > .ss-micro-label {font-size: 8px;}
@@ -244,22 +282,34 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-stat-chevrons {
   width: var(--ss-stat-chevron);
   height: var(--ss-stat-chevron);
   color: #8c9ebc35;
+}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] :is(.ss-stat-chevrons, .ss-delta-arrow) {
   fill: none;
   stroke: currentColor;
   stroke-width: 2.15;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-stat-chevrons.ss-leading {
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] :is(.ss-stat-chevrons.ss-leading, .ss-delta-arrow) {
   color: var(--ss-player);
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ss-player) 45%, transparent));
 }
 
-/* Start/Sit shows the arrow on the winning side of the stat difference
-   or the section's rank-win total, using the same color as the amount. */
+/* Anchor the Start/Sit chevron to the edge of the centered amount. Keeping
+   it out of layout also centers the section total and the tied state. */
 body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(.ss-difference,.ss-section-margin) { display: inline-flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-delta-arrow {font-family: 'M PLUS Rounded 1c',sans-serif;font-size: 0;line-height: 1;font-weight: 500;}
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-delta-arrow { font-size: 10px; }
+body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] span.ss-delta-arrow {font-family: 'M PLUS Rounded 1c',sans-serif;font-size: 0;line-height: 1;font-weight: 500;}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] :is(.ss-difference, .ss-section-margin) { position: relative; }
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-delta-arrow {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 10.5px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-side-0 > .ss-delta-arrow { right: calc(100% + 1.5px); }
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-side-1 > .ss-delta-arrow { left: calc(100% + 1.5px); }
 
 /* Rank-based stat bars dim only the trailing fill and its label stack.
    Hue stays intact; tied ranks and unqualified values receive no loser state. */
@@ -394,7 +444,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-radar-spoke {
   body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-score .ss-eyebrow { font-size: 7px; }
   body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-baseline { padding: 6px 0; }
   body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-baseline b { font-size: 17px; }
-  /* Desktop keeps the scoring columns together to the right of the name
+  /* Desktop keeps the scoring rows together to the right of the name
      and gives the shared matchup section the full width of the hero card. */
   body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player { display: grid; }
   body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score { grid-area: 2 / 2; justify-self: end; width: 100%; max-width: 170px; }

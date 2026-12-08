@@ -233,11 +233,13 @@ test('preview shows season positional FPTS rank/total and schedule matchup direc
   assert.match(markup, />vs\. NYJ \(21\)<\/small>/);
   assert.match(markup, /ss-preview-projection ss-leading/);
   assert.match(markup, /ss-preview-projection ss-trailing/);
+  assert.match(markup, /<span>SEASON PPG<\/span><b>18\.4<\/b><small>RB · 12<\/small>/);
+  assert.doesNotMatch(markup, /ss-hero-score-label/);
   assert.equal((markup.match(/>Last 5 Games<\/span>/g) || []).length, 2);
   assert.match(markup, />Matchup Breakdown /);
 });
 
-test('Start/Sit hero shares the preview rank, scoring and full matchup while Trade keeps its compact hero', () => {
+test('Start/Sit hero stacks PPG above projection and preserves the preview rank and full matchup', () => {
   const { playerHero } = harness().window.RostersStartSit;
   const player = { ...previewPlayer('one', 0), canBreakdown: true,
     matchupMetric: { team: 'HOU', actualRank: 7, actual: { avg: 8.1 }, expectedAvg: 6.7, sosRank: 15, deltaPerGame: 1.4 } };
@@ -245,7 +247,8 @@ test('Start/Sit hero shares the preview rank, scoring and full matchup while Tra
   const hero = playerHero(player, 0, 7, true);
   assert.match(hero, /ss-player-index.*RB·24 <span>\(110\.2\)<\/span>/);
   assert.match(hero, /class="ss-hero-team"><img class="ss-logo [^>]*src="[^"]*\/buf\.svg"[^>]*><span>BUF<\/span><\/span>/);
-  assert.match(hero, /ss-hero-score ss-preview-numbers.*<strong>0\.0<\/strong><small class="ss-projection-matchup"[^>]*>@ HOU \(7\)<\/small>.*SEASON PPG<\/span><b>18\.4<\/b><small>RB · 12<\/small>/);
+  assert.match(hero, /ss-hero-score ss-preview-numbers"><div><div class="ss-hero-score-label"><span>PPG<\/span><small>RB · 12<\/small><\/div><b>18\.4<\/b><\/div>\s*<div class="ss-preview-projection">/);
+  assert.match(hero, /<span>WK·7 PROJ<\/span><small class="ss-projection-matchup"[^>]*>@ HOU \(7\)<\/small><\/div><strong>0\.0<\/strong>/);
   assert.doesNotMatch(hero, /ss-side-marker|ss-hero-baseline|ss-leading|ss-trailing/);
   assert.equal(matchupSection(hero), matchupSection(renderPreview([player])));
   assert.match(hero, /data-start-sit-matchup-id="one" aria-label="Matchup Breakdown for Player one">/);
@@ -255,7 +258,8 @@ test('Start/Sit hero shares the preview rank, scoring and full matchup while Tra
   const byeHero = playerHero(bye, 1, 7, true);
   assert.match(byeHero, /class="ss-hero-team"><img class="ss-logo [^>]*src="[^"]*\/bal\.svg"[^>]*><span>BAL<\/span><\/span>/);
   assert.match(byeHero, /RB·— <span>\(—\)<\/span>/);
-  assert.match(byeHero, /<strong>—<\/strong><small class="ss-projection-matchup">BYE<\/small>.*<small>RB · —<\/small>/);
+  assert.match(byeHero, /<span>PPG<\/span><small>RB · —<\/small><\/div><b>—<\/b>/);
+  assert.match(byeHero, /<span>WK·7 PROJ<\/span><small class="ss-projection-matchup">BYE<\/small><\/div><strong>—<\/strong>/);
   assert.equal(matchupSection(byeHero), matchupSection(renderPreview([bye])));
   assert.match(byeHero, /disabled title="Bye week"/);
   assert.doesNotMatch(byeHero, /ss-side-marker/);
@@ -936,22 +940,27 @@ test('comparison names add first initials and retain compound surnames and suffi
 
 // Difference chips describe the advantage in stat units, while the bars and
 // section tally continue to compare published positional ranks independently.
-test('stat difference chips show signed raw advantages and use % for percentage gaps', () => {
+test('Start/Sit stat differences point one chevron at the raw advantage and preserve signed amounts', () => {
   const { metricRow } = harness().window.RostersStartSit;
   const players = [{ pos: 'QB', labels: {}, metrics: {} }, { pos: 'QB', labels: {}, metrics: {} }];
   const row = (key, a, b, displayA = String(a), displayB = String(b)) => {
     players[0].metrics[key] = { value: a, display: displayA, rank: 2 };
     players[1].metrics[key] = { value: b, display: displayB, rank: 8 };
-    return metricRow(key, players);
+    return metricRow(key, players, true);
   };
-  assert.match(row('fpts', 10, 15), /ss-difference ss-side-1[^>]*><span class="ss-delta-amount">\+5<\/span><span class="ss-delta-arrow"[^>]*>→/, 'point toward the higher stat even when the other positional rank is better');
-  assert.match(row('fpts', -2, -5), /ss-difference ss-side-0[^>]*><span class="ss-delta-arrow"[^>]*>←<\/span><span class="ss-delta-amount">\+3/);
-  assert.match(row('pass_int', 4, 1), /ss-difference ss-side-1[^>]*><span class="ss-delta-amount">-3<\/span><span class="ss-delta-arrow"[^>]*>→/);
+  const right = row('fpts', 10, 15);
+  assert.match(right, /ss-difference ss-side-1"><span class="ss-delta-amount">\+5<\/span><svg class="ss-delta-arrow"[^>]*><path d="M1\.75 2\.5 6\.25 7 1\.75 11\.5"\/><\/svg>/, 'point toward the greater stat even when the other positional rank is better');
+  assert.equal((right.match(/class="ss-delta-arrow"/g) || []).length, 1);
+  assert.match(metricRow('fpts', players), /<span class="ss-delta-arrow"[^>]*>→<\/span>/);
+  assert.match(row('fpts', -2, -5), /ss-difference ss-side-0"><svg class="ss-delta-arrow"[^>]*><path d="M6\.25 2\.5 1\.75 7 6\.25 11\.5"\/><\/svg><span class="ss-delta-amount">\+3/);
+  assert.match(row('pass_int', 4, 1), /ss-difference ss-side-1"><span class="ss-delta-amount">-3<\/span><svg class="ss-delta-arrow"/);
   const percent = row('cmp_pct', 70.5, 65.2, '70.5%', '65.2%');
   assert.match(percent, /ss-delta-amount">\+5.3%<\/span>/);
   assert.doesNotMatch(percent, / pp/);
-  assert.match(row('fpts', 0, 0), />EVEN<\/span>/);
-  assert.doesNotMatch(row('fpts', 1, null, '1', '—'), /←|→/);
+  const tie = row('fpts', 0, 0);
+  assert.match(tie, />EVEN<\/span>/);
+  assert.doesNotMatch(tie, /ss-delta-arrow/);
+  assert.doesNotMatch(row('fpts', 1, null, '1', '—'), /ss-delta-arrow/);
 });
 
 test('section header removes side letters and reports the net qualified rank-win lead', () => {
@@ -963,16 +972,17 @@ test('section header removes side letters and reports the net qualified rank-win
   }));
   players[0].metrics.unqualified.rank = null;
   players[0].metrics.missing.value = null;
-  let markup = statSections(players);
+  const sectionMarkup = pair => statSections(pair, [section], true);
+  let markup = sectionMarkup(players);
   assert.match(markup, /<span class="ss-side-0">F. Alpha<\/span>/);
   assert.match(markup, /<span class="ss-side-1">S. Beta<\/span>/);
   assert.doesNotMatch(markup, /<small>[AB]<\/small>/);
   assert.match(markup, /F. Alpha leads by 3 ranked stats \(5 to 2\)/);
-  assert.match(markup, /ss-section-margin ss-side-0[^>]*><span class="ss-delta-arrow"[^>]*>←<\/span><span class="ss-delta-amount">\+3/);
-  markup = statSections([...players].reverse());
-  assert.match(markup, /ss-section-margin ss-side-1[^>]*><span class="ss-delta-amount">\+3<\/span><span class="ss-delta-arrow"[^>]*>→/);
+  assert.match(markup, /ss-section-margin ss-side-0[^>]*><svg class="ss-delta-arrow"[^>]*><path[^>]*\/><\/svg><span class="ss-delta-amount">\+3/);
+  markup = sectionMarkup([...players].reverse());
+  assert.match(markup, /ss-section-margin ss-side-1[^>]*><span class="ss-delta-amount">\+3<\/span><svg class="ss-delta-arrow"/);
   players.forEach(player => section.stats.forEach(key => player.metrics[key].rank = 3));
-  assert.match(statSections(players), /ss-section-margin[^>]*><span class="ss-delta-amount">EVEN<\/span>/);
+  assert.match(sectionMarkup(players), /ss-section-margin[^>]*><span class="ss-delta-amount">EVEN<\/span><\/small>/);
   players.forEach(player => section.stats.forEach(key => player.metrics[key].rank = null));
-  assert.match(statSections(players), /No comparable positional ranks[^>]*><span class="ss-delta-amount">—<\/span>/);
+  assert.match(sectionMarkup(players), /No comparable positional ranks[^>]*><span class="ss-delta-amount">—<\/span><\/small>/);
 });
