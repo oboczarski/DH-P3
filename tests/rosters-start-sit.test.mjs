@@ -161,6 +161,29 @@ test('weekly/cumulative chart series align calendar weeks and preserve gaps, zer
   assert.deepEqual(JSON.parse(JSON.stringify(seriesFor(players, 'weekly'))).series, [[0, -2, null, 8], [4, null, 3, null]]);
 });
 
+test('Start/Sit legend counts wins only in weeks with scores for both players', () => {
+  const context = harness();
+  const { comparisonMarkup } = context.window.RostersStartSit;
+  const players = ['Rome Odunze', 'Malik Nabers'].map(name =>
+    context.buildRostersDecisionPlayer({ id: name, pos: 'WR', name }));
+  players[0].weekly = [
+    { week: 1, points: 0 }, { week: 2, points: 12 }, { week: 3, points: 5 },
+    { week: 4, points: null, status: 'BYE' }, { week: 5, points: 20 }, { week: 6, points: 8 },
+  ];
+  players[1].weekly = [
+    { week: 1, points: -1 }, { week: 2, points: 9 }, { week: 3, points: 5 },
+    { week: 4, points: 20 }, { week: 6, points: 10 },
+  ];
+  const model = { players, season: '2026', isStartSit: true };
+  const legend = markup => markup.match(/<div class="ss-chart-legend">(.*?)<\/div>/)[1];
+  for (const mode of ['weekly', 'cumulative']) {
+    const rendered = legend(comparisonMarkup(model, players, mode));
+    assert.match(rendered, /R\. Odunze&nbsp;\[2\].*M\. Nabers&nbsp;\[1\]/);
+  }
+  assert.match(legend(comparisonMarkup(model, [...players].reverse(), 'weekly')), /M\. Nabers&nbsp;\[1\].*R\. Odunze&nbsp;\[2\]/);
+  assert.doesNotMatch(legend(comparisonMarkup({ ...model, isStartSit: false }, players, 'weekly')), /\[\d+\]/);
+});
+
 test('comparison bars retain the same percentage units as the Game Logs display', () => {
   const context = harness();
   context.state.playerSeasonStats.one = { expl_ru_pct: .125, dp_pct: .25 };
