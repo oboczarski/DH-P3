@@ -181,7 +181,8 @@
 // Refresh the compact audit rows, mobile summary and projection flag rules together.
 // Refresh the restored audit cards and six-column mobile summary together.
 // Refresh the Rosters weekly opponent marks, BYE chips and mobile chart fit together.
-const CACHE_NAME = 'DH4.08-consistency-week-fit';
+// Refresh the mobile Consistency panel with the x-axis against the bottom border.
+const CACHE_NAME = 'DH4.09-consistency-axis-fit';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install

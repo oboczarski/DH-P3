@@ -7111,20 +7111,21 @@ body[data-page="rosters"] #game-logs-modal.is-team-view .team-modal-pane {
 @media (max-width: 868px) {
   body[data-page="rosters"] #game-logs-modal #gamelogs-tab-pane {--gamelogs-body-height: 405px;}
 
-  /* Fit the plot to the actual mobile body height, leaving a little space
-     below the axis. The profile and navigation keep their own dimensions. */
+  /* Fit the plot to the mobile Consistency panel and bring its x-axis down
+     to the inside edge of the panel border. */
   body[data-page="rosters"] #game-logs-modal #consistency-container {
     container: rosters-consistency / size;
+    padding-bottom: 0;
   }
   body[data-page="rosters"] #game-logs-modal .consistency-shell {
     min-height: 0;
-    padding-bottom: 0.25rem;
   }
   body[data-page="rosters"] #game-logs-modal .consistency-chart-shell {
     flex: 1 1 0;
     min-height: 7rem;
   }
   body[data-page="rosters"] #game-logs-modal .weekly-chart-box { min-height: 0; }
+  body[data-page="rosters"] #game-logs-modal .weekly-chart-x-axis { bottom: 0; }
 }
 
 @media (max-width: 680px) {
@@ -7601,7 +7602,6 @@ body[data-page="rosters"] #game-logs-modal #consistency-container .hud-eyebrow {
 /* On short phones, reclaim space inside the chart summary before the plot
    gets too shallow. Leave room above high points for their value labels. */
 @container rosters-consistency (max-height: 15rem) {
-  body[data-page="rosters"] #game-logs-modal .consistency-shell { padding-bottom: 1px; }
   body[data-page="rosters"] #game-logs-modal .consistency-hud { padding: 0; gap: 0; }
   body[data-page="rosters"] #game-logs-modal .consistency-hud .hud-segment { gap: 0; }
   body[data-page="rosters"] #game-logs-modal .consistency-hud .hud-context { font-size: 0.52rem; }
