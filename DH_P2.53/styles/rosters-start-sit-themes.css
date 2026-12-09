@@ -70,47 +70,31 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player-id { 
 /* Keep the abbreviation and logo together at the end of the Start/Sit ID row. */
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-team { display: flex; flex: none; align-items: center; gap: 4px; margin-inline-start: auto; white-space: nowrap; }
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero h2 .ss-player-name-button { text-wrap: wrap; overflow-wrap: anywhere; }
-/* Stack PPG and projection inside the Start/Sit hero score. Each row pairs
-   its context with a right-aligned value and keeps the projection gradient. */
+/* Match VII-75's two centered score columns in the comparison hero.
+   The preview tray retains its own spacing and rank typography. */
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers {
-  flex-direction: column;
-  gap: 0;
-  padding-block: 0px 0px;
-  margin: 0 2px;
+  justify-content: center;
+  gap: 14px;
+  padding-block-end: 5px;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) fit-content(55%);
-  align-items: center;
-  gap: 6px;
-  padding: 2px 3px 1px;
-  text-align: left;
-  margin-left: 3px;
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers > div {
+  text-align: center;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score > .ss-preview-projection {
-  padding-block: 3px 5px;
-  border-top: 1px solid #a0c6ef17;
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers > div + div {
+  border-left: 1px dotted #aab3;
+  padding-left: 15px;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score-label {
-  display: flex;
-  align-items: baseline;
-  gap: 2px 32%;
-  min-width: 0;
-  line-height: 1.15;
-  text-wrap: nowrap;
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers strong {
+  padding-inline-end: 4px;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-preview-projection .ss-hero-score-label {flex-direction: column;align-items: flex-start;}
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score-label > span {font-size: 10px;font-weight: 400;color: #bac9df;letter-spacing: -0.2px;}
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score-label > small {margin-top: 0;line-height: 0.7;font-weight: 500;}
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score :is(b, strong) {
-  min-width: 0;
-  padding-inline-end: 3px;
-  line-height: 1;
-  overflow-wrap: anywhere;
-  text-align: right;
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers > div + div > small {
+  font-size: 9px;
+  word-spacing: normal;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score b {font-size: 16px;font-weight: 400;color: #eef2ff;line-height: 1.1;}
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score strong {font-size: 22px;font-weight: 400;letter-spacing: -1.5px;padding-inline-end: 13px;}
+body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers .ss-projection-matchup {
+  margin-left: 0;
+  word-spacing: normal;
+}
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player > .ss-preview-matchup { flex: none; margin-block-start: auto; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-projection-insight { padding: 6px 2px; font-size: 9px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-projection-insight > .ss-micro-label {font-size: 8px;}
@@ -445,7 +429,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-radar-spoke {
   body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-score .ss-eyebrow { font-size: 7px; }
   body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-baseline { padding: 6px 0; }
   body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-baseline b { font-size: 17px; }
-  /* Desktop keeps the scoring rows together to the right of the name
+  /* Desktop keeps the scoring columns together to the right of the name
      and gives the shared matchup section the full width of the hero card. */
   body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player { display: grid; }
   body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score { grid-area: 2 / 2; justify-self: end; width: 100%; max-width: 170px; }

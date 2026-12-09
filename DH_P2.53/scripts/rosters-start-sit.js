@@ -213,18 +213,9 @@
     const rank = number(player.metrics.fpts?.rank);
     return `<b title="Season fantasy points rank and total · league scoring">${escape(player.pos)}·${rank ?? '—'} <span>(${escape(player.metrics.fpts?.display || '—')})</span></b>`;
   }
-  function scoringNumbers(player, week, { projectionClass = '', stacked = false } = {}) {
-    const projection = `<strong>${escape(player.projectionDisplay || '—')}</strong>`;
-    const matchup = projectionMatchup(player);
-    const ppg = `<b>${escape(player.metrics.ppg?.display || '—')}</b>`;
-    const ppgRank = `<small>${escape(player.pos)} · ${player.metrics.ppg?.rank ?? '—'}</small>`;
-    // Only the comparison hero puts PPG above projection and places the
-    // matchup under the week label. Both layouts show the same source values.
-    if (stacked) {
-      return `<div><div class="ss-hero-score-label"><span>PPG</span>${ppgRank}</div>${ppg}</div>
-        <div class="ss-preview-projection"><div class="ss-hero-score-label"><span>WK·${week || '—'} PROJ</span>${matchup}</div>${projection}</div>`;
-    }
-    return `<div class="ss-preview-projection${projectionClass}"><span>WEEK ${week || '—'} PROJ</span>${projection}${matchup}</div><div><span>SEASON PPG</span>${ppg}${ppgRank}</div>`;
+  function scoringNumbers(player, week, projectionClass = '') {
+    return `<div class="ss-preview-projection${projectionClass}"><span>WEEK ${week || '—'} PROJ</span><strong>${escape(player.projectionDisplay || '—')}</strong>${projectionMatchup(player)}</div>`
+      + `<div><span>SEASON PPG</span><b>${escape(player.metrics.ppg?.display || '—')}</b><small>${escape(player.pos)} · ${player.metrics.ppg?.rank ?? '—'}</small></div>`;
   }
 
   // Native buttons keep both heading/name areas keyboard-accessible while the
@@ -272,7 +263,7 @@
       return `<article class="ss-preview-player ss-side-${index % 2}" aria-label="${escape(player.name)} preview">
         <div class="ss-preview-player-top"><span class="ss-player-index">0${index + 1} <i></i>${seasonFantasyPosition(player)}</span><button class="ss-remove" type="button" data-ss-remove="${escape(player.id)}" aria-label="Remove ${escape(player.name)}">${icon('close')}</button></div>
         <div class="ss-preview-identity"><h4>${playerNameButton(player)}</h4>${logo(player.team)}</div>
-        <div class="ss-preview-numbers">${scoringNumbers(player, week, { projectionClass: projectionState(player, players) })}</div>
+        <div class="ss-preview-numbers">${scoringNumbers(player, week, projectionState(player, players))}</div>
         <div class="ss-mini-timeline"><span>Last 5 Games</span>${sparkline(player.weekly, `preview-${player.id}`, index)}</div>
         ${previewMatchup(player)}
       </article>`;
@@ -638,7 +629,7 @@
     const team = isStartSit ? `<span class="ss-hero-team">${teamLogo}${abbreviation}</span>` : `${abbreviation}${teamLogo}`;
     const intro = `<article class="ss-hero-player ss-side-${side}">${logo(player.team, 'ss-hero-watermark')}<div class="ss-hero-player-id">${sideMarker}${position}${team}</div><h2>${playerNameButton(player)}</h2>`;
     if (isStartSit) {
-      return `${intro}<div class="ss-hero-score ss-preview-numbers">${scoringNumbers(player, week, { stacked: true })}</div>${previewMatchup(player)}</article>`;
+      return `${intro}<div class="ss-hero-score ss-preview-numbers">${scoringNumbers(player, week)}</div>${previewMatchup(player)}</article>`;
     }
     const proj = number(player.projection);
     const ppg = number(player.metrics.ppg?.value);

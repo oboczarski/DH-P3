@@ -234,12 +234,11 @@ test('preview shows season positional FPTS rank/total and schedule matchup direc
   assert.match(markup, /ss-preview-projection ss-leading/);
   assert.match(markup, /ss-preview-projection ss-trailing/);
   assert.match(markup, /<span>SEASON PPG<\/span><b>18\.4<\/b><small>RB · 12<\/small>/);
-  assert.doesNotMatch(markup, /ss-hero-score-label/);
   assert.equal((markup.match(/>Last 5 Games<\/span>/g) || []).length, 2);
   assert.match(markup, />Matchup Breakdown /);
 });
 
-test('Start/Sit hero stacks PPG above projection and preserves the preview rank and full matchup', () => {
+test('Start/Sit hero puts projection before PPG and preserves the preview rank and full matchup', () => {
   const { playerHero } = harness().window.RostersStartSit;
   const player = { ...previewPlayer('one', 0), canBreakdown: true,
     matchupMetric: { team: 'HOU', actualRank: 7, actual: { avg: 8.1 }, expectedAvg: 6.7, sosRank: 15, deltaPerGame: 1.4 } };
@@ -247,8 +246,7 @@ test('Start/Sit hero stacks PPG above projection and preserves the preview rank 
   const hero = playerHero(player, 0, 7, true);
   assert.match(hero, /ss-player-index.*RB·24 <span>\(110\.2\)<\/span>/);
   assert.match(hero, /class="ss-hero-team"><img class="ss-logo [^>]*src="[^"]*\/buf\.svg"[^>]*><span>BUF<\/span><\/span>/);
-  assert.match(hero, /ss-hero-score ss-preview-numbers"><div><div class="ss-hero-score-label"><span>PPG<\/span><small>RB · 12<\/small><\/div><b>18\.4<\/b><\/div>\s*<div class="ss-preview-projection">/);
-  assert.match(hero, /<span>WK·7 PROJ<\/span><small class="ss-projection-matchup"[^>]*>@ HOU \(7\)<\/small><\/div><strong>0\.0<\/strong>/);
+  assert.match(hero, /ss-hero-score ss-preview-numbers"><div class="ss-preview-projection"><span>WEEK 7 PROJ<\/span><strong>0\.0<\/strong><small class="ss-projection-matchup"[^>]*>@ HOU \(7\)<\/small><\/div><div><span>SEASON PPG<\/span><b>18\.4<\/b><small>RB · 12<\/small>/);
   assert.doesNotMatch(hero, /ss-side-marker|ss-hero-baseline|ss-leading|ss-trailing/);
   assert.equal(matchupSection(hero), matchupSection(renderPreview([player])));
   assert.match(hero, /data-start-sit-matchup-id="one" aria-label="Matchup Breakdown for Player one">/);
@@ -258,8 +256,7 @@ test('Start/Sit hero stacks PPG above projection and preserves the preview rank 
   const byeHero = playerHero(bye, 1, 7, true);
   assert.match(byeHero, /class="ss-hero-team"><img class="ss-logo [^>]*src="[^"]*\/bal\.svg"[^>]*><span>BAL<\/span><\/span>/);
   assert.match(byeHero, /RB·— <span>\(—\)<\/span>/);
-  assert.match(byeHero, /<span>PPG<\/span><small>RB · —<\/small><\/div><b>—<\/b>/);
-  assert.match(byeHero, /<span>WK·7 PROJ<\/span><small class="ss-projection-matchup">BYE<\/small><\/div><strong>—<\/strong>/);
+  assert.match(byeHero, /<span>WEEK 7 PROJ<\/span><strong>—<\/strong><small class="ss-projection-matchup">BYE<\/small><\/div><div><span>SEASON PPG<\/span><b>—<\/b><small>RB · —<\/small>/);
   assert.equal(matchupSection(byeHero), matchupSection(renderPreview([bye])));
   assert.match(byeHero, /disabled title="Bye week"/);
   assert.doesNotMatch(byeHero, /ss-side-marker/);
