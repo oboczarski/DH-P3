@@ -36,6 +36,34 @@ function currentWeeks(latestRecordedWeek) {
   }]));
 }
 
+test('Rosters keeps scheduled opponents through absences and marks only confirmed byes', () => {
+  const source = fs.readFileSync(new URL('../DH_P2.53/scripts/rosters-gamelogs-consistency.js', import.meta.url), 'utf8');
+  const weeklyStats = {
+    1: { player: { opponent: '@ BUF', __hasRecordedStats: true, fpt_ppr: 0 } },
+    2: { player: { opponent: 'vs. JAC', __hasRecordedStats: false, proj: 'IR' } },
+    3: { player: { opponent: 'BYE', __hasRecordedStats: false } },
+    4: { player: { opponent: 'NA' }, peer: { __hasRecordedStats: true } },
+    5: { player: { opponent: 'vs BUF', __hasRecordedStats: false } },
+  };
+  const context = vm.createContext({
+    state: { currentGameLogsSeason: '2026', playerWeeklyStats: weeklyStats },
+    getRostersCombinedWeeklyStats: () => weeklyStats,
+    TEAM_COLORS: { BUF: '', JAX: '' },
+    ROSTERS_CONSISTENCY_RANK_MAX: { WR: 72 },
+  });
+  for (const name of ['getRostersConsistencyAxisWeeks', 'buildRostersConsistencyPanelData', 'pluralizeRostersWeeks']) {
+    vm.runInContext(source.match(new RegExp(`function ${name}\\([^]*?\\n}`))[0], context);
+  }
+  const player = { id: 'player', pos: 'WR' };
+  const current = context.buildRostersConsistencyPanelData(player);
+  assert.deepEqual(Array.from(current.axisWeeks), [1, 2, 3, 4]);
+  assert.deepEqual({ ...current.opponentsByWeek }, { 1: 'BUF', 2: 'JAX', 3: 'BYE' });
+
+  context.state.currentGameLogsSeason = '2025';
+  weeklyStats[2].player = { opponent: '@ BUF', __playedGame: false, proj: 'SUS' };
+  assert.equal(context.buildRostersConsistencyPanelData(player).opponentsByWeek[2], 'BUF');
+});
+
 for (const [label, filename, functionName, seasonKey] of implementations) {
   test(`${label}: archived 2025 consistency includes Weeks 1–18`, () => {
     const select = createSelector(filename, functionName, seasonKey);

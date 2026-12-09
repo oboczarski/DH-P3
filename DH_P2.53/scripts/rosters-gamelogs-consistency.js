@@ -516,19 +516,16 @@ function buildRostersConsistencyPanelData(player) {
   const axisWeeks = getRostersConsistencyAxisWeeks();
   if (!axisWeeks.length) return null;
   const position = String(player.pos || state.players?.[player.id]?.position || "FLEX").trim().toUpperCase();
-  // The x-axis uses played opponents from the selected season, even when a
-  // played week has no value for the selected metric. BYEs have no team logo.
+  // The axis follows the selected season's weekly matchups through injuries
+  // and absences. Participation still controls the plot and season summaries.
   const weeklyStats = getRostersCombinedWeeklyStats();
   const opponentsByWeek = {};
   axisWeeks.forEach((week) => {
     const stats = weeklyStats[week]?.[player.id];
     if (!stats?.opponent) return;
-    const played = stats.__playedGame ?? stats.__hasRecordedStats
-      ?? !shouldSkipRostersConsistencyWeek(stats, getRostersGameLogProjectionDisplay(stats));
-    if (!played) return;
     const opponent = stats.opponent.trim().replace(/^(?:@|vs\.?)\s*/i, "").toUpperCase();
     const team = ({ JAC: "JAX", LA: "LAR", WSH: "WAS" })[opponent] || opponent;
-    if (team !== "FA" && Object.hasOwn(TEAM_COLORS, team)) opponentsByWeek[week] = team;
+    if (team === "BYE" || (team !== "FA" && Object.hasOwn(TEAM_COLORS, team))) opponentsByWeek[week] = team;
   });
   // The base owns only player/axis context. The selected metric supplies both
   // chart and HUD values, avoiding a stale FPTS snapshot after stat switches.
@@ -893,15 +890,16 @@ function renderRostersConsistencyXAxis(data) {
   const totalSlots = weeks.length || 1;
   const spanSlots = Math.max(1, totalSlots - 1);
   const edgePaddingPct = getRostersEdgePaddingPct(totalSlots);
+  // Limit wide logos to the actual distance between ticks on dense phone axes.
+  const slotWidthPct = (100 - edgePaddingPct * 2) / spanSlots;
+  xAxisEl.style.setProperty("--axis-week-width", `${slotWidthPct}%`);
   if (edgePaddingPct > 0) {
     xAxisEl.dataset.padding = edgePaddingPct;
   } else {
     delete xAxisEl.dataset.padding;
   }
   weeks.forEach((week, slotIndex) => {
-    const pctX = totalSlots === 1
-      ? 50
-      : edgePaddingPct + ((100 - edgePaddingPct * 2) * (slotIndex / spanSlots));
+    const pctX = totalSlots === 1 ? 50 : edgePaddingPct + slotIndex * slotWidthPct;
     const label = document.createElement("span");
     const weekText = document.createElement("span");
     weekText.className = "axis-week-text";
@@ -918,15 +916,21 @@ function renderRostersConsistencyXAxis(data) {
     }
     label.append(weekText);
     const opponent = data?.opponentsByWeek?.[week];
-    if (opponent) {
+    if (opponent === "BYE") {
+      const bye = document.createElement("span");
+      bye.className = "axis-week-bye";
+      bye.textContent = "BYE";
+      label.append(bye);
+    } else if (opponent) {
       const logo = document.createElement("img");
       logo.className = "axis-week-opponent-logo";
+      logo.dataset.opponent = opponent;
       logo.src = `../assets/NFL_logos_svg/${opponent.toLowerCase()}.svg`;
       logo.alt = opponent;
       label.append(logo);
     }
     if (playedWeeks.size && !playedWeeks.has(week)) {
-      label.classList.add("axis-week-missed");
+      weekText.classList.add("axis-week-missed");
     }
     label.style.left = `${pctX}%`;
     xAxisEl.appendChild(label);

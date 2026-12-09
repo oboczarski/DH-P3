@@ -1044,11 +1044,16 @@ body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-grid {
    row keeps all week numbers aligned when a week has no opponent logo. */
 body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-x-axis > span {
   position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  /* Center both rows across the full bar, including its 1px top border. */
+  top: -1px;
+  bottom: 0;
+  transform: translateX(-50%);
   display: grid;
-  justify-items: center;
-  row-gap: 0px;
+  width: min(var(--axis-week-width), 2rem);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1em 0.7rem;
+  align-content: center;
+  place-items: center;
   line-height: 1;
   white-space: nowrap;
   text-align: center;
@@ -1056,27 +1061,55 @@ body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-x-axis > span {
 }
 
 body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-x-axis .axis-week-opponent-logo {
-  width: 0.75rem;
-  height: 100%;
-  object-fit: contain;
-  margin-top: 0px;
+  /* The SVGs have square canvases. Wider marks can fill more of the week
+     column by cropping transparent space above and below their artwork. */
+  width: min(calc(0.7rem * var(--logo-scale, 1)), calc(100% - 1px));
+  height: auto;
+  max-height: 0.7rem;
+  object-fit: cover;
+}
+
+/* Balance the visible artwork against the standard 0.7rem logos. Keep these
+   adjustments local to the axis so other uses of the same SVGs keep their size. */
+body[data-page="rosters"] #weekly-chart-x-axis [data-opponent="IND"] { --logo-scale: 0.85; }
+body[data-page="rosters"] #weekly-chart-x-axis [data-opponent="CHI"] { --logo-scale: 0.83; }
+body[data-page="rosters"] #weekly-chart-x-axis [data-opponent="LV"]  { --logo-scale: 0.82; }
+body[data-page="rosters"] #weekly-chart-x-axis [data-opponent="PIT"] { --logo-scale: 0.80; }
+body[data-page="rosters"] #weekly-chart-x-axis [data-opponent="ATL"] { --logo-scale: 0.90; }
+body[data-page="rosters"] #weekly-chart-x-axis [data-opponent="NYG"] { --logo-scale: 0.87; }
+body[data-page="rosters"] #weekly-chart-x-axis [data-opponent="HOU"] { --logo-scale: 0.91; }
+body[data-page="rosters"] #weekly-chart-x-axis [data-opponent="ARI"] { --logo-scale: 0.93; }
+body[data-page="rosters"] #weekly-chart-x-axis [data-opponent="BAL"] { --logo-scale: 1.19; }
+body[data-page="rosters"] #weekly-chart-x-axis [data-opponent="CAR"] { --logo-scale: 1.16; }
+body[data-page="rosters"] #weekly-chart-x-axis [data-opponent="NYJ"] { --logo-scale: 1.38; filter: brightness(1.55); }
+body[data-page="rosters"] #weekly-chart-x-axis [data-opponent="LAC"] { --logo-scale: 1.22; }
+body[data-page="rosters"] #weekly-chart-x-axis [data-opponent="DEN"] { --logo-scale: 1.13; }
+body[data-page="rosters"] #weekly-chart-x-axis [data-opponent="TEN"] { --logo-scale: 1.10; }
+
+body[data-page="rosters"] #weekly-chart-x-axis .axis-week-bye {
+  width: min(0.82rem, calc(100% - 1px));
+  line-height: 0.52rem;
+  border-radius: 2px;
+  background: rgba(156, 179, 215, 0.16);
+  box-shadow: inset 0 0 0 0.5px rgba(183, 204, 237, 0.28);
+  color: #d0dbed;
+  font-size: 0.36rem;
+  font-weight: 700;
+  letter-spacing: 0;
 }
 
 @media (max-width: 380px) {
-  /* A nearly full season needs narrower week columns on small phones. Keep
-     the same text height and shrink only the label and logo widths. */
+  /* Keep double-digit week labels legible on a full, narrow axis. */
   body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-x-axis:has(> span:nth-child(15)) .axis-week-text {
     transform: scaleX(0.8);
   }
-
-  body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-x-axis .axis-week-opponent-logo {
-    width: 0.8125rem;
-  }
 }
 
+/* Dim only the missed week's text so its opponent or BYE stays legible. */
 body[data-page="rosters"] :where(#game-logs-modal) .axis-week-missed {
   color: rgba(239, 246, 255, 0.38);
   opacity: 0.55;
+  text-shadow: none;
 }
 
 body[data-page="rosters"] :where(#game-logs-modal) .weekly-point::after {
@@ -3517,12 +3550,6 @@ body[data-page="rosters"] #game-logs-modal .stat-rank-suffix {
 
 body[data-page="rosters"] #game-logs-modal .stat-rank-annotation .stat-rank-number {
   line-height: 1;
-}
-
-body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-x-axis > span.axis-week-missed {
-  color: rgba(239, 246, 255, 0.38);
-  opacity: 0.55;
-  text-shadow: none;
 }
 
 @media (max-width: 680px) {
@@ -7083,6 +7110,21 @@ body[data-page="rosters"] #game-logs-modal.is-team-view .team-modal-pane {
 
 @media (max-width: 868px) {
   body[data-page="rosters"] #game-logs-modal #gamelogs-tab-pane {--gamelogs-body-height: 405px;}
+
+  /* Fit the plot to the actual mobile body height, leaving a little space
+     below the axis. The profile and navigation keep their own dimensions. */
+  body[data-page="rosters"] #game-logs-modal #consistency-container {
+    container: rosters-consistency / size;
+  }
+  body[data-page="rosters"] #game-logs-modal .consistency-shell {
+    min-height: 0;
+    padding-bottom: 0.25rem;
+  }
+  body[data-page="rosters"] #game-logs-modal .consistency-chart-shell {
+    flex: 1 1 0;
+    min-height: 7rem;
+  }
+  body[data-page="rosters"] #game-logs-modal .weekly-chart-box { min-height: 0; }
 }
 
 @media (max-width: 680px) {
@@ -7554,4 +7596,16 @@ body[data-page="rosters"] #game-logs-modal #consistency-container .hud-eyebrow {
   body[data-page="rosters"] #game-logs-modal .consistency-hud { padding: 0.3rem 0.5rem 0.15rem; }
   body[data-page="rosters"] #game-logs-modal .consistency-hud .metric-label {font-size: 0.55rem;letter-spacing: 0.02em;word-spacing: 0.1em;}
   body[data-page="rosters"] #game-logs-modal .consistency-hud .hud-insight-value {font-size: 0.6rem;margin-top: -2px;}
+}
+
+/* On short phones, reclaim space inside the chart summary before the plot
+   gets too shallow. Leave room above high points for their value labels. */
+@container rosters-consistency (max-height: 15rem) {
+  body[data-page="rosters"] #game-logs-modal .consistency-shell { padding-bottom: 1px; }
+  body[data-page="rosters"] #game-logs-modal .consistency-hud { padding: 0; gap: 0; }
+  body[data-page="rosters"] #game-logs-modal .consistency-hud .hud-segment { gap: 0; }
+  body[data-page="rosters"] #game-logs-modal .consistency-hud .hud-context { font-size: 0.52rem; }
+  body[data-page="rosters"] #game-logs-modal .consistency-hud .hud-metrics { margin: 0; gap: 1rem; }
+  body[data-page="rosters"] #game-logs-modal .consistency-chart-shell { min-height: 5.75rem; margin-top: 2px; }
+  body[data-page="rosters"] #game-logs-modal .weekly-chart-line-layer { top: 2.2rem; }
 }
