@@ -180,7 +180,8 @@
 // Refresh the LeagueHub-style audit shell, controls and username/avatar renderer.
 // Refresh the compact audit rows, mobile summary and projection flag rules together.
 // Refresh the restored audit cards and six-column mobile summary together.
-const CACHE_NAME = 'DH4.06-start-sit-score-columns';
+// Refresh the Rosters Consistency axis renderer and opponent logo styles together.
+const CACHE_NAME = 'DH4.07-consistency-opponent-logos';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install

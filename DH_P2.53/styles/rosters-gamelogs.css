@@ -1040,13 +1040,38 @@ body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-grid {
   background-size: 99% 28px;
 }
 
+/* Stack the week and opponent inside the existing axis space. The fixed logo
+   row keeps all week numbers aligned when a week has no opponent logo. */
 body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-x-axis > span {
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  row-gap: 0px;
+  line-height: 1;
   white-space: nowrap;
   text-align: center;
   pointer-events: none;
+}
+
+body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-x-axis .axis-week-opponent-logo {
+  width: 0.75rem;
+  height: 100%;
+  object-fit: contain;
+  margin-top: 0px;
+}
+
+@media (max-width: 380px) {
+  /* A nearly full season needs narrower week columns on small phones. Keep
+     the same text height and shrink only the label and logo widths. */
+  body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-x-axis:has(> span:nth-child(15)) .axis-week-text {
+    transform: scaleX(0.8);
+  }
+
+  body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-x-axis .axis-week-opponent-logo {
+    width: 0.8125rem;
+  }
 }
 
 body[data-page="rosters"] :where(#game-logs-modal) .axis-week-missed {
@@ -3046,6 +3071,7 @@ body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-x-axis {
   bottom: 1px;
   left: 0rem;
   right: 1px;
+  box-sizing: border-box;
   display: block;
   font-size: 0.7rem;
   color: rgba(239, 246, 255, 0.82);
@@ -3056,7 +3082,7 @@ body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-x-axis {
   padding: 0.25rem 0.35rem 0.25rem;
   letter-spacing: 0.04em;
   z-index: 5;
-  min-height: 1.6rem;
+  min-height: 1.5rem;
   overflow: visible;
 }
 
@@ -3418,7 +3444,7 @@ body[data-page="rosters"] #game-logs-modal .ownership-modal-content .ownership-m
   }
 
   body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-line-layer {
-    inset: 1.9rem 0.02rem 1rem 0.02rem;
+    inset: 1.5rem 0.02rem 1.4rem 0.02rem;
   }
 
   body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-x-axis {
@@ -3428,7 +3454,7 @@ body[data-page="rosters"] #game-logs-modal .ownership-modal-content .ownership-m
     right: -0.1rem;
     font-size: 0.52rem;
     padding: 0.08rem 0.18rem 0.12rem;
-    min-height: 1.3rem;
+    min-height: 1.5rem;
     font-weight: 800;
   }
 
@@ -4170,7 +4196,7 @@ body[data-page="rosters"] #game-logs-modal .gamelogs-view-option {
   }
 
   body[data-page="rosters"] :where(#game-logs-modal) .weekly-chart-x-axis .axis-week-prefix {
-    font-size: 0.7em;
+    font-size: 0.8em;
     letter-spacing: 0em;
     opacity: 11;
     font-weight: 400;

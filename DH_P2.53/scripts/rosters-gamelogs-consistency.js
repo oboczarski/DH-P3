@@ -516,12 +516,27 @@ function buildRostersConsistencyPanelData(player) {
   const axisWeeks = getRostersConsistencyAxisWeeks();
   if (!axisWeeks.length) return null;
   const position = String(player.pos || state.players?.[player.id]?.position || "FLEX").trim().toUpperCase();
+  // The x-axis uses played opponents from the selected season, even when a
+  // played week has no value for the selected metric. BYEs have no team logo.
+  const weeklyStats = getRostersCombinedWeeklyStats();
+  const opponentsByWeek = {};
+  axisWeeks.forEach((week) => {
+    const stats = weeklyStats[week]?.[player.id];
+    if (!stats?.opponent) return;
+    const played = stats.__playedGame ?? stats.__hasRecordedStats
+      ?? !shouldSkipRostersConsistencyWeek(stats, getRostersGameLogProjectionDisplay(stats));
+    if (!played) return;
+    const opponent = stats.opponent.trim().replace(/^(?:@|vs\.?)\s*/i, "").toUpperCase();
+    const team = ({ JAC: "JAX", LA: "LAR", WSH: "WAS" })[opponent] || opponent;
+    if (team !== "FA" && Object.hasOwn(TEAM_COLORS, team)) opponentsByWeek[week] = team;
+  });
   // The base owns only player/axis context. The selected metric supplies both
   // chart and HUD values, avoiding a stale FPTS snapshot after stat switches.
   return {
     playerId: player.id,
     position,
     axisWeeks,
+    opponentsByWeek,
     weekRangeLabel: axisWeeks[0] === axisWeeks.at(-1) ? `Week ${axisWeeks[0]}` : `Weeks ${axisWeeks[0]}–${axisWeeks.at(-1)}`,
     ceilingRankMax: ROSTERS_CONSISTENCY_RANK_MAX[position] || 32,
   };
@@ -869,8 +884,7 @@ function renderRostersConsistencyXAxis(data) {
     return;
   }
   xAxisEl.innerHTML = "";
-  // Match the shared Rosters/Stats modal axis contract so mobile styling can
-  // target the separate week prefix and number spans exactly the same way.
+  // Keep the compact mobile week prefix and number together above the logo.
   const isMobile = typeof window !== "undefined"
     && typeof window.matchMedia === "function"
     && window.matchMedia("(max-width: 540px)").matches;
@@ -889,6 +903,8 @@ function renderRostersConsistencyXAxis(data) {
       ? 50
       : edgePaddingPct + ((100 - edgePaddingPct * 2) * (slotIndex / spanSlots));
     const label = document.createElement("span");
+    const weekText = document.createElement("span");
+    weekText.className = "axis-week-text";
     if (isMobile) {
       const prefix = document.createElement("span");
       prefix.className = "axis-week-prefix";
@@ -896,9 +912,18 @@ function renderRostersConsistencyXAxis(data) {
       const number = document.createElement("span");
       number.className = "axis-week-number";
       number.textContent = `${week}`;
-      label.append(prefix, number);
+      weekText.append(prefix, number);
     } else {
-      label.textContent = `WK${week}`;
+      weekText.textContent = `WK${week}`;
+    }
+    label.append(weekText);
+    const opponent = data?.opponentsByWeek?.[week];
+    if (opponent) {
+      const logo = document.createElement("img");
+      logo.className = "axis-week-opponent-logo";
+      logo.src = `../assets/NFL_logos_svg/${opponent.toLowerCase()}.svg`;
+      logo.alt = opponent;
+      label.append(logo);
     }
     if (playedWeeks.size && !playedWeeks.has(week)) {
       label.classList.add("axis-week-missed");
