@@ -31,7 +31,7 @@ function harness(season = '2026') {
     + slice('function getOpponentDefenseRank(', 'let tableCoreLoaderPromise')
     + slice('function buildRostersDecisionPlayer(input) {', 'async function openRostersDecisionComparison(')
     // Test the actual private renderers without expanding the production API.
-    + presentation.replace('overviewSections: OVERVIEW', 'overviewSections: OVERVIEW, startSitStatGroups, metricRow, statSections, measureStatPlots, sparkline, shortName, projectionMatchup, projectionState, timelineOption, sizeTrajectory, playerHero, radarRadius, performanceRadar, comparisonPalettes, parseCssStops, spectrumStats, hudDial, ring, radarValue, comparisonName, comparisonMarkup, scoringLabelsFor, scoringLabelMarkup, directedDifference'), context);
+    + presentation.replace('overviewSections: OVERVIEW', 'overviewSections: OVERVIEW, startSitStatGroups, metricRow, statSections, measureStatPlots, sparkline, shortName, projectionMatchup, projectionState, timelineOption, playerHero, radarRadius, performanceRadar, comparisonPalettes, parseCssStops, spectrumStats, hudDial, ring, radarValue, comparisonName, comparisonMarkup, scoringLabelsFor, scoringLabelMarkup, directedDifference'), context);
   return context;
 }
 
@@ -67,16 +67,17 @@ test('Start/Sit starts at positional production, keeps Fantasy above the switche
     const { comparisonMarkup, startSitStatGroups } = context.window.RostersStartSit;
     for (const [pos, labels] of Object.entries(expectedLabels)) {
       const players = ['one', 'two'].map(id => context.buildRostersDecisionPlayer({ id, pos, name: `Player ${id}` }));
-      const model = { players, season, week: 10, isStartSit: true };
+      const model = { players, season, week: 10 };
       const groups = startSitStatGroups(players);
       assert.deepEqual(Array.from(groups, group => group.label), labels);
       assert.equal(groups[0].id, { QB: 'passing-production', RB: 'rushing-production', WR: 'receiving-production', TE: 'receiving-production' }[pos]);
       const ids = markup => [...markup.matchAll(/id="ss-section-([^"]+)"/g)].map(([, id]) => id);
       const initial = comparisonMarkup(model, players, 'weekly', groups);
       assert.deepEqual(ids(initial), ['fantasy', groups[0].id, 'radar']);
+      assert.match(initial, /class="ss-eyebrow">SEASON DETAIL<\/span><h3>fantasy<\/h3>/);
       assert.match(initial, /id="ss-radar-heading">Performance radar<\/h3><section class="ss-panel ss-performance" id="ss-section-radar" aria-labelledby="ss-radar-heading"/);
       assert.match(initial, /ss-radar-note[^]*?<\/section>\s*<h3 class="ss-positional-heading" id="ss-yards-heading">Yards by phase<\/h3><section class="ss-panel ss-production" aria-labelledby="ss-yards-heading"/);
-      for (const group of groups) {
+      for (const [index, group] of groups.entries()) {
         const markup = comparisonMarkup(model, players, 'weekly', groups, group);
         assert.ok(markup.indexOf('id="ss-section-fantasy"') < markup.indexOf('id="ss-positional-heading"'));
         assert.match(markup, /id="ss-positional-heading">Positional stats<\/h3>\s*<nav class="ss-stat-switcher" aria-labelledby="ss-positional-heading"/);
@@ -85,24 +86,27 @@ test('Start/Sit starts at positional production, keeps Fantasy above the switche
         assert.equal((markup.match(/aria-pressed="true" aria-controls="ss-active-stat-panels"/g) || []).length, 1);
         const selectedIds = group.id === 'general' ? ['general-production', 'general-efficiency'] : [group.id];
         assert.deepEqual(ids(markup), ['fantasy', ...selectedIds, 'radar']);
+        const headings = [...markup.matchAll(/<header class="ss-section-heading">([^]*?)<\/header>/g)].map(([, heading]) => heading);
+        assert.equal(headings.length, group.sections.length + 1);
+        headings.slice(1).forEach((heading, sectionIndex) => {
+          assert.match(heading, new RegExp(`class="ss-eyebrow">${String(index + 1).padStart(2, '0')} / SEASON DETAIL`));
+          assert.match(heading, /class="ss-section-icon"><svg class="ss-icon /);
+          assert.match(heading, new RegExp(`class="ss-stat-count">${group.sections[sectionIndex].stats.length}<small>STATS`));
+        });
         checkIcons(markup);
       }
     }
     const players = ['QB', 'WR'].map(pos => context.buildRostersDecisionPlayer({ id: pos, pos, name: `Player ${pos}` }));
     const groups = startSitStatGroups(players);
     assert.equal(groups.length, 0);
-    const mixed = comparisonMarkup({ players, season, isStartSit: true }, players, 'weekly', groups);
+    const mixed = comparisonMarkup({ players, season }, players, 'weekly', groups);
     assert.doesNotMatch(mixed, /ss-stat-switcher|id="ss-positional-heading"/);
     assert.match(mixed, /id="ss-radar-heading">Performance radar<\/h3>/);
     assert.match(mixed, /id="ss-yards-heading">Yards by phase<\/h3>/);
     assert.deepEqual([...mixed.matchAll(/id="ss-section-([^"]+)"/g)].map(([, id]) => id), ['info', 'fantasy', 'overview', 'ceiling', 'radar']);
     checkIcons(mixed);
-    const regular = comparisonMarkup({ players, season }, players, 'weekly');
-    assert.match(regular, /class="ss-chapters"/);
-    assert.match(regular, /Bar length = positional rank/);
-    assert.match(regular, /scroll horizontally for more weeks/);
-    assert.ok(regular.indexOf('Yards by phase') < regular.indexOf('id="ss-section-radar"'));
-    assert.doesNotMatch(regular, /ss-stat-switcher|ss-positional-heading|rosters-start-sit-stats\.svg/);
+    const trade = comparisonMarkup({ players, season, fromTrade: true }, players, 'weekly', groups);
+    assert.equal(trade, mixed.replace('START / SIT · COMPARISON', 'PLAYER COMPARISON'));
   }
 });
 
@@ -117,6 +121,30 @@ test('mixed-position schema is the full DataHub Overview in its displayed order'
   assert.deepEqual(keys.map(key => mapping[key]), Array.from(overview));
   const player = context.buildRostersDecisionPlayer({ id: 'one', pos: 'QB' });
   keys.forEach(key => assert.ok(key in player.metrics, key));
+});
+
+test('Trade Compare accepts two registry players alongside any non-player assets', async () => {
+  const context = harness();
+  const opened = [];
+  context.openRostersDecisionComparison = async (players, view) => opened.push({ ids: Array.from(players, player => player.id), view });
+  vm.runInContext(slice('function isRostersTradePlayer(', 'function renderPlayerComparison('), context);
+  context.state.userTeamName = 'Home';
+  context.state.players.two = { position: 'QB' };
+  context.state.players.three = { position: 'TE' };
+  const pick = { id: '2027-1', label: '2027 1st' };
+  const placeholder = { id: 'future', pos: 'WR' };
+  const home = [pick, { id: 'one', pos: 'RB' }];
+  const away = [{ id: 'two', pos: 'QB' }, placeholder];
+  context.state.tradeBlock = { Away: away, Home: home };
+  const view = { chartMode: 'cumulative' };
+  await context.handlePlayerCompare(view);
+  assert.deepEqual(opened, [{ ids: ['one', 'two'], view }]);
+  away.push({ id: 'three', pos: 'TE' });
+  await context.handlePlayerCompare(view);
+  assert.equal(opened.length, 1, 'three players stay ineligible');
+  context.state.tradeBlock = { Home: [pick], Away: away.slice(0, 2) };
+  await context.handlePlayerCompare();
+  assert.equal(opened.length, 1, 'one player plus non-player assets stays ineligible');
 });
 
 test('recorded zero and negative scores survive while BYE, zero snaps, future results and overlays do not', () => {
@@ -174,14 +202,15 @@ test('Start/Sit legend counts wins only in weeks with scores for both players', 
     { week: 1, points: -1 }, { week: 2, points: 9 }, { week: 3, points: 5 },
     { week: 4, points: 20 }, { week: 6, points: 10 },
   ];
-  const model = { players, season: '2026', isStartSit: true };
+  const model = { players, season: '2026' };
   const legend = markup => markup.match(/<div class="ss-chart-legend">(.*?)<\/div>/)[1];
   for (const mode of ['weekly', 'cumulative']) {
     const rendered = legend(comparisonMarkup(model, players, mode));
     assert.match(rendered, /R\. Odunze&nbsp;\[2\].*M\. Nabers&nbsp;\[1\]/);
   }
   assert.match(legend(comparisonMarkup(model, [...players].reverse(), 'weekly')), /M\. Nabers&nbsp;\[1\].*R\. Odunze&nbsp;\[2\]/);
-  assert.doesNotMatch(legend(comparisonMarkup({ ...model, isStartSit: false }, players, 'weekly')), /\[\d+\]/);
+  assert.equal(legend(comparisonMarkup({ ...model, fromTrade: true }, players, 'weekly')),
+    legend(comparisonMarkup(model, players, 'weekly')));
 });
 
 test('comparison bars retain the same percentage units as the Game Logs display', () => {
@@ -266,7 +295,7 @@ test('Start/Sit hero puts projection before PPG and preserves the preview rank a
   const player = { ...previewPlayer('one', 0), canBreakdown: true,
     matchupMetric: { team: 'HOU', actualRank: 7, actual: { avg: 8.1 }, expectedAvg: 6.7, sosRank: 15, deltaPerGame: 1.4 } };
   const matchupSection = markup => markup.slice(markup.indexOf('<div class="ss-preview-matchup">')).split('</article>')[0].trim();
-  const hero = playerHero(player, 0, 7, true);
+  const hero = playerHero(player, 0, 7);
   assert.match(hero, /ss-player-index.*RB·24 <span>\(110\.2\)<\/span>/);
   assert.match(hero, /class="ss-hero-team"><img class="ss-logo [^>]*src="[^"]*\/buf\.svg"[^>]*><span>BUF<\/span><\/span>/);
   assert.match(hero, /ss-hero-score ss-preview-numbers"><div class="ss-preview-projection"><span>WEEK 7 PROJ<\/span><strong>0\.0<\/strong><small class="ss-projection-matchup"[^>]*>@ HOU \(7\)<\/small><\/div><div><span>SEASON PPG<\/span><b>18\.4<\/b><small>RB · 12<\/small>/);
@@ -276,18 +305,13 @@ test('Start/Sit hero puts projection before PPG and preserves the preview rank a
 
   const bye = { ...player, team: 'BAL', metrics: {}, projection: null, projectionDisplay: '—', canBreakdown: false,
     matchup: { opponent: 'BYE', isBye: true }, matchupMetric: null };
-  const byeHero = playerHero(bye, 1, 7, true);
+  const byeHero = playerHero(bye, 1, 7);
   assert.match(byeHero, /class="ss-hero-team"><img class="ss-logo [^>]*src="[^"]*\/bal\.svg"[^>]*><span>BAL<\/span><\/span>/);
   assert.match(byeHero, /RB·— <span>\(—\)<\/span>/);
   assert.match(byeHero, /<span>WEEK 7 PROJ<\/span><strong>—<\/strong><small class="ss-projection-matchup">BYE<\/small><\/div><div><span>SEASON PPG<\/span><b>—<\/b><small>RB · —<\/small>/);
   assert.equal(matchupSection(byeHero), matchupSection(renderPreview([bye])));
   assert.match(byeHero, /disabled title="Bye week"/);
   assert.doesNotMatch(byeHero, /ss-side-marker/);
-
-  const tradeHero = playerHero(player, 0, 7, false);
-  assert.match(tradeHero, /class="ss-side-marker">A<\/span>/);
-  assert.match(tradeHero, /ss-hero-baseline.*ss-opponent/);
-  assert.doesNotMatch(tradeHero, /ss-preview-matchup|data-start-sit-matchup-id/);
 });
 
 test('projection comparison preserves numeric zero and leaves ties/status/missing data neutral', () => {
@@ -440,14 +464,12 @@ test('trajectory and DOM label statuses extend across injuries without inventing
   assert.equal(scoringLabelsFor(players, 'weekly')[1].text, 'DNP');
 });
 
-test('full-season trajectory reserves readable slots and every HTML score label', () => {
-  const { sizeTrajectory, timelineOption, scoringLabelsFor } = harness().window.RostersStartSit;
+test('full-season comparison retains every HTML score label in the fitted chart', () => {
+  const { timelineOption, scoringLabelsFor } = harness().window.RostersStartSit;
   const players = ['First', 'Second'].map(name => ({ name, weekly: Array.from({ length: 18 }, (_, index) => ({ week: index + 1, points: 30 })) }));
-  const node = { style: {} }, echarts = { graphic: { LinearGradient: class {} } };
+  const echarts = { graphic: { LinearGradient: class {} } };
   for (const mode of ['weekly', 'cumulative']) {
-    sizeTrajectory(node, players, mode);
-    const option = timelineOption(players, mode, echarts), labels = scoringLabelsFor(players, mode);
-    assert.ok((Number.parseInt(node.style.minWidth) - option.grid.left - option.grid.right) / 17 >= 34);
+    const option = timelineOption(players, mode, echarts, 320), labels = scoringLabelsFor(players, mode);
     assert.equal(option.xAxis.axisLabel.interval, 0);
     assert.equal(labels.length, 36);
     assert.equal(labels[17].text, mode === 'weekly' ? '30.0' : '540.0');
@@ -490,9 +512,10 @@ test('comparison loading shows real player identities, announces its state, and 
   const mount = { setAttribute: (key, value) => { attributes[key] = value; }, removeAttribute: key => { delete attributes[key]; },
     querySelector: () => button, addEventListener: (event, handler) => { listeners[event] = handler; },
     removeEventListener: event => { delete listeners[event]; } };
-  renderLoading({ mount, players: [previewPlayer('one'), previewPlayer('two')], season: '2026', onClose: () => { closed = true; } });
+  renderLoading({ mount, players: [previewPlayer('one'), previewPlayer('two')], season: '2026', fromTrade: true, onClose: () => { closed = true; } });
   assert.equal(attributes['aria-busy'], 'true');
   assert.match(mount.innerHTML, /ss-loading-dashboard/);
+  assert.match(mount.innerHTML, /class="ss-eyebrow">PLAYER COMPARISON<\/span>/);
   assert.match(mount.innerHTML, /role="status" aria-live="polite"/);
   assert.match(mount.innerHTML, />Player one<\/strong>/);
   assert.match(mount.innerHTML, />Player two<\/strong>/);
@@ -626,20 +649,20 @@ test('ordinary Rosters comparison HUD preserves recorded zero, unavailable value
   }
 });
 
-test('ordinary Rosters comparison retains one consistency dial and a separate plain ceiling row', () => {
-  const { ring } = harness().window.RostersStartSit;
+test('comparison shows one consistency dial and Spectrum Rail for each player', () => {
+  const { ring, spectrumStats, comparisonPalettes } = harness().window.RostersStartSit;
   const player = { ...previewPlayer('ceiling'), metrics: { csty_pct: { value: 50 }, ceiling: { value: 28, display: '28.0', rank: 1 } } };
-  const markup = ring(player, 0);
+  const palette = comparisonPalettes([player, player], true)[0];
+  const render = () => ring(player, 0, palette, spectrumStats(player));
+  const markup = render();
   assert.equal((markup.match(/class="progress-circle ss-hud-dial"/g) || []).length, 1);
   assert.match(markup, /<div class="progress-value">50%<\/div>\s*<div class="progress-label">Consistency<br \/>Rate<\/div>/);
-  assert.equal((markup.match(/class="ss-ceiling"/g) || []).length, 1);
-  assert.match(markup, /<div class="ss-ceiling"><span>CEILING<\/span><b>28.0<\/b><small>PPR pts<\/small>/);
-  assert.doesNotMatch(markup, /ss-v2-gauges|ss-consistency-ring/);
-  assert.doesNotMatch(markup, /CEILING · PPR|Arc = positional ceiling rank|ceiling: 28.0/);
+  assert.equal((markup.match(/class="ss-spectrum-rail"/g) || []).length, 1);
+  assert.match(markup, /ceiling 28\.0/);
   player.metrics.ceiling = { value: 0, display: '0.0', rank: null };
-  assert.match(ring(player, 0), /<span>CEILING<\/span><b>0.0<\/b>/);
+  assert.match(render(), /ceiling 0\.0/);
   player.metrics.ceiling = { value: null, display: '—', rank: null };
-  assert.match(ring(player, 0), /<span>CEILING<\/span><b>—<\/b>/);
+  assert.match(render(), /ceiling unavailable/);
 });
 
 test('Start/Sit rail uses published ceiling and recorded CSV PPR even in a custom league', () => {
@@ -665,7 +688,7 @@ test('Start/Sit rail uses published ceiling and recorded CSV PPR even in a custo
     assert.deepEqual({ ...stats }, { floor: 1, median: 2.5, ceiling: 30.75, min: -2, max: 51 });
     const other = context.buildRostersDecisionPlayer({ id: 'two', pos: 'QB', name: 'Other' });
     const players = [player, other];
-    const markup = comparisonMarkup({ players, season, isStartSit: true }, players, 'weekly');
+    const markup = comparisonMarkup({ players, season }, players, 'weekly');
     assert.equal((markup.match(/class="ss-spectrum-rail"/g) || []).length, 2);
     assert.doesNotMatch(markup, /class="ss-ceiling"|CSTY% and CL · published season values|NaN/);
     const rail = markup.match(/<svg class="ss-spectrum-rail"[^]*?<\/svg>/g);
@@ -690,12 +713,12 @@ test('Start/Sit rail uses published ceiling and recorded CSV PPR even in a custo
     assert.match(rail[1], /Other weekly PPR scores: floor unavailable, median unavailable, ceiling unavailable, min unavailable, max unavailable/);
     for (const [score, pin] of [[35, 185], [40, 210]]) {
       player.weekly[4].ppr = score;
-      const rendered = comparisonMarkup({ players, season, isStartSit: true }, players, 'weekly');
+      const rendered = comparisonMarkup({ players, season }, players, 'weekly');
       const max = rendered.match(/<g><line x1="([^"]+)"[^>]*\/><path[^>]*\/><text class="ss-rail-extreme"[^>]*>MAX ([^<]+)/);
       assert.deepEqual(max.slice(1), [String(pin), score.toFixed(1)]);
     }
     player.metrics.ceiling.value = 44.6;
-    const cappedCeiling = comparisonMarkup({ players, season, isStartSit: true }, players, 'weekly');
+    const cappedCeiling = comparisonMarkup({ players, season }, players, 'weekly');
     assert.match(cappedCeiling, /<text class="ss-rail-key" x="210"[^>]+>CEILING<\/text><text class="ss-rail-value" x="210"[^>]+>44\.6<\/text>/);
     for (const [scores, floor, median] of [[[0], null, 0], [[1, 5], null, 3], [[2, 2, 2], 2, 2]]) {
       const rail = spectrumStats({ weekly: scores.map(ppr => ({ ppr })), metrics: {} });
@@ -735,7 +758,7 @@ test('Start/Sit selects positional palettes by pair and uses the same colors for
       assert.equal(selected, comparisonPalettes(players, false));
       continue;
     }
-    const markup = comparisonMarkup({players, isStartSit:true}, players, 'weekly');
+    const markup = comparisonMarkup({ players }, players, 'weekly');
     const chart = timelineOption(players, 'weekly', echarts, 320, selected);
     if (positions[0] === 'QB') {
       const offsets = chart.series.map(series => Array.from(series.lineStyle.color.args[4], stop => stop.offset));
@@ -993,7 +1016,7 @@ test('section header removes side letters and reports the net qualified rank-win
   }));
   players[0].metrics.unqualified.rank = null;
   players[0].metrics.missing.value = null;
-  const sectionMarkup = pair => statSections(pair, [section], true);
+  const sectionMarkup = pair => statSections(pair, [section]);
   let markup = sectionMarkup(players);
   assert.match(markup, /<span class="ss-side-0">F. Alpha<\/span>/);
   assert.match(markup, /<span class="ss-side-1">S. Beta<\/span>/);

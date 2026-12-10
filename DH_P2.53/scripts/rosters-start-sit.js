@@ -235,9 +235,8 @@
     }));
   }
 
-  // Start/Sit cards render the full matchup, including the same disabled
-  // states and button as the preview. Trade comparisons use only the opponent.
-  function previewMatchup(player, compact = false) {
+  // Preview and comparison cards share the same matchup details and states.
+  function previewMatchup(player) {
     const metric = player.matchupMetric;
     const opponent = metric?.team || player.matchup?.opponent || '—';
     const team = String(opponent).trim().replace(/^(?:vs\.?|@)\s*/i, '').toUpperCase();
@@ -246,7 +245,6 @@
     const rank = metric?.actualRank;
     const color = player.matchupColor || '#aab6cb';
     const opponentRow = `<div class="ss-opponent"><span>${logo(team)}<b>${escape(opponent)}</b><span class="ss-opponent-pos">vs. ${escape(player.pos)}</span></span><span class="ss-rank-pill" style="--ss-rank:${color}" title="Positional defense rank · 1 = best defense / fewest fantasy points allowed">${rank ? `#${rank}<small> / 32</small>` : noGame ? 'BYE' : '—'}</span></div>`;
-    if (compact) return opponentRow;
     return `<div class="ss-preview-matchup">${opponentRow}
       <div class="ss-defense-grid" aria-label="Opponent defense metrics"><div><span>FPA/G</span><b style="color:${escape(player.actualColor || '#c3cedf')}">${fmt(metric?.actual?.avg)}</b></div><div><span>Expected/G</span><b style="color:${escape(player.sosColor || '#c3cedf')}">${fmt(metric?.expectedAvg)}</b></div><div><span>SOS Rk.</span><b style="color:${escape(player.sosColor || '#c3cedf')}">${metric?.sosRank ?? '—'}<small>${metric?.sosRank ? '/32' : ''}</small></b></div></div>
       <div class="ss-defense-footer"><span title="Actual fantasy points allowed minus expected points, per game">vs Expected <b>${number(metric?.deltaPerGame) === null ? '—' : sign(metric.deltaPerGame, 2)}</b></span><button type="button" data-start-sit-matchup-id="${escape(player.id)}" aria-label="Matchup Breakdown for ${escape(player.name)}"${player.canBreakdown ? '' : ` disabled title="${unavailable}"`}>Matchup Breakdown ${icon('arrow')}</button></div>
@@ -302,10 +300,10 @@
   // or a fabricated completion percentage; the surface stays motionless.
   function renderLoading(model) {
     disposeComparison();
-    const { mount, players, season, onClose } = model;
+    const { mount, players, season, fromTrade, onClose } = model;
     const pair = players.slice(0, 2);
     mount.setAttribute('aria-busy', 'true');
-    mount.innerHTML = `<div class="ss-dashboard ss-loading-dashboard" data-ss-theme="dm"${positionalStyle(comparisonPalettes(pair, model.isStartSit), pair[0]?.basePos || pair[0]?.pos)}><header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">START / SIT · PLAYER INTELLIGENCE</span><h1>Head to head<span class="ss-season-pill">${escape(season)}</span></h1></div></div><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-loading-close aria-label="Back to players" title="Back to players">${icon('close')}</button></header>
+    mount.innerHTML = `<div class="ss-dashboard ss-loading-dashboard" data-ss-theme="dm"${positionalStyle(comparisonPalettes(pair, true), pair[0]?.basePos || pair[0]?.pos)}><header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">${fromTrade ? 'PLAYER COMPARISON' : 'START / SIT · PLAYER INTELLIGENCE'}</span><h1>Head to head<span class="ss-season-pill">${escape(season)}</span></h1></div></div><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-loading-close aria-label="Back to players" title="Back to players">${icon('close')}</button></header>
       <div class="ss-dashboard-scroll ss-loading-stage"><div class="ss-loading-orbit" aria-hidden="true">${icon('layers')}</div><div class="ss-loading-copy" role="status" aria-live="polite"><span class="ss-eyebrow">YOUR COMPARISON IS TAKING SHAPE</span><h2>Bringing both players into focus.</h2><p>Preparing season stats, scoring history and matchup context.</p></div>
       <div class="ss-loading-pair">${pair.map((player, side) => `<article class="ss-loading-player ss-side-${side}">${logo(player.team)}<span>${escape(player.pos || player.basePos)}</span><strong>${escape(player.name || player.label)}</strong><div class="ss-loading-lines" aria-hidden="true"><i></i><i></i></div></article>`).join('')}<span class="ss-loading-versus" aria-hidden="true">VS</span></div>
       <div class="ss-loading-sections" aria-hidden="true">${[['chart', 'Scoring history'], ['layers', 'Season production'], ['shield', 'Matchup context']].map(([symbol, label]) => `<div>${icon(symbol)}<span>${label}</span><i></i></div>`).join('')}</div><span class="ss-loading-footnote">League scoring · ${escape(season)} season</span></div></div>`;
@@ -451,9 +449,7 @@
   }
 
   function ring(player, side, palette, stats) {
-    const detail = stats ? spectrumRail(player, side, stats, palette)
-      : `<div class="ss-ceiling"><span>CEILING</span><b>${escape(player.metrics.ceiling?.display || '—')}</b><small>PPR pts</small></div>`;
-    return `<div class="ss-consistency-player ss-side-${side}"><strong><i></i>${escape(comparisonName(player))}</strong><div class="ss-dm-gauges">${hudDial(player, palette)}</div>${detail}</div>`;
+    return `<div class="ss-consistency-player ss-side-${side}"><strong><i></i>${escape(comparisonName(player))}</strong><div class="ss-dm-gauges">${hudDial(player, palette)}</div>${spectrumRail(player, side, stats, palette)}</div>`;
   }
   function getSections(players) {
     return players[0].pos === players[1].pos && players[0].sections.length ? players[0].sections : OVERVIEW;
@@ -557,7 +553,7 @@
   // Each section counts only head-to-head qualified positional rank wins.
   // Missing ranks never award a win; tied ranks contribute no lead. Keep the
   // compact margin below STAT, colored toward the side with more stat wins.
-  function sectionRankMargin(section, players, useChevron) {
+  function sectionRankMargin(section, players) {
     const wins = [0, 0];
     let comparable = 0;
     section.stats.forEach(key => {
@@ -568,24 +564,29 @@
       if (winner !== null) wins[winner] += 1;
     });
     const margin = wins[0] - wins[1], winner = margin === 0 ? null : margin > 0 ? 0 : 1;
-    const label = directedDifference(winner === null ? comparable ? 'EVEN' : '—' : `+${Math.abs(margin)}`, winner, useChevron);
+    const label = directedDifference(winner === null ? comparable ? 'EVEN' : '—' : `+${Math.abs(margin)}`, winner, true);
     const description = !comparable ? 'No comparable positional ranks' : winner === null
       ? `Ranked stat wins tied: ${wins[0]} to ${wins[1]}`
       : `${comparisonName(players[winner])} leads by ${Math.abs(margin)} ranked stat${Math.abs(margin) === 1 ? '' : 's'} (${wins[winner]} to ${wins[1 - winner]})`;
     return `<div class="ss-section-stat"><i>STAT</i><small class="ss-section-margin${winner === null ? '' : ` ss-side-${winner}`}" aria-label="${escape(description)}" title="${escape(description)}">${label}</small></div>`;
   }
-  function statSections(players, sections = getSections(players), useTableIcons = false) {
+  function statSections(players, sections, groupNumber) {
     return sections.map((section, index) => {
-      const label = STAT_GROUP_LABELS[section.id];
-      const heading = useTableIcons && label && !section.id.startsWith('general-') ? label : section.label.toLowerCase();
-      const sectionIcon = useTableIcons ? statIcon('group', section.id)
-        : icon(section.id.includes('efficiency') ? 'spark' : section.id.includes('production') ? 'chart' : section.id === 'info' ? 'target' : 'layers');
-      return `<section class="ss-stat-section ss-panel" id="ss-section-${section.id}" data-ss-stat-group="${section.id}" aria-label="${escape(useTableIcons ? heading : section.label)}"><header class="ss-section-heading"><span class="ss-section-icon">${sectionIcon}</span><div>${useTableIcons ? '' : `<span class="ss-eyebrow">${String(index + 1).padStart(2, '0')} / SEASON DETAIL</span>`}<h3>${escape(heading)}</h3></div>${useTableIcons ? '' : `<span class="ss-stat-count">${section.stats.length}<small>STATS</small></span>`}</header><div class="ss-section-players"><span class="ss-side-0">${escape(comparisonName(players[0]))}</span>${sectionRankMargin(section, players, useTableIcons)}<span class="ss-side-1">${escape(comparisonName(players[1]))}</span></div><div class="ss-metrics">${section.stats.map(key => metricRow(key, players, useTableIcons)).join('')}</div></section>`;
+      // Keep the original Trade heading artwork and count. A switcher
+      // position applies to all panels in that tab, including General.
+      const ordinal = groupNumber === undefined ? index + 1 : groupNumber;
+      const eyebrow = ordinal === null ? 'SEASON DETAIL' : `${String(ordinal).padStart(2, '0')} / SEASON DETAIL`;
+      const sectionIcon = icon(section.id.includes('efficiency') ? 'spark' : section.id.includes('production') ? 'chart' : section.id === 'info' ? 'target' : 'layers');
+      return `<section class="ss-stat-section ss-panel" id="ss-section-${section.id}" data-ss-stat-group="${section.id}" aria-label="${escape(section.label)}">
+        <header class="ss-section-heading"><span class="ss-section-icon">${sectionIcon}</span><div><span class="ss-eyebrow">${eyebrow}</span><h3>${escape(section.label.toLowerCase())}</h3></div><span class="ss-stat-count">${section.stats.length}<small>STATS</small></span></header>
+        <div class="ss-section-players"><span class="ss-side-0">${escape(comparisonName(players[0]))}</span>${sectionRankMargin(section, players)}<span class="ss-side-1">${escape(comparisonName(players[1]))}</span></div>
+        <div class="ss-metrics">${section.stats.map(key => metricRow(key, players, true)).join('')}</div>
+      </section>`;
     }).join('');
   }
 
   function renderStartSitStats(players, sections, groups, activeGroup) {
-    if (!activeGroup) return `<div class="ss-start-sit-stats ss-stat-grid">${statSections(players, sections, true)}</div>`;
+    if (!activeGroup) return `<div class="ss-start-sit-stats ss-stat-grid">${statSections(players, sections)}</div>`;
     const fantasy = sections.filter(({ id }) => id === 'fantasy');
     const buttons = groups.map(({ id, label }) => {
       const [name, detail] = label.split(' ');
@@ -594,48 +595,36 @@
     // The labeled positional section starts after Fantasy. Its switcher only
     // replaces the panels below it, keeping the surrounding cards mounted.
     return `<div class="ss-start-sit-stats ss-start-sit-stats--switchable">
-      ${statSections(players, fantasy, true)}
+      ${statSections(players, fantasy, null)}
       <div class="ss-positional-stats">
         <h3 class="ss-positional-heading" id="ss-positional-heading">Positional stats</h3>
         <nav class="ss-stat-switcher" aria-labelledby="ss-positional-heading" data-group-count="${groups.length}">${buttons}</nav>
-        <div class="ss-active-stat-panels" id="ss-active-stat-panels" role="region" aria-labelledby="ss-stat-tab-${activeGroup.id}">${statSections(players, activeGroup.sections, true)}</div>
+        <div class="ss-active-stat-panels" id="ss-active-stat-panels" role="region" aria-labelledby="ss-stat-tab-${activeGroup.id}">${statSections(players, activeGroup.sections, groups.indexOf(activeGroup) + 1)}</div>
       </div>
     </div>`;
   }
-  // Start/Sit uses the Positional stats divider above each panel and keeps
-  // its icon and context inside. Trade keeps its title inside the panel.
+  // Both comparison entries use the Positional stats divider style above
+  // the radar and yardage panels, with the icon and context inside.
   function comparisonPanelTitles(title, symbol, context, dividerId) {
     const caption = `<span class="ss-micro-label">${escape(context)}</span>`;
     return {
-      divider: dividerId ? `<h3 class="ss-positional-heading" id="${dividerId}">${title}</h3>` : '',
-      header: `<header class="ss-panel-header"><div>${icon(symbol)}${dividerId ? caption : `<h3>${title}</h3>`}</div>${dividerId ? '' : caption}</header>`,
+      divider: `<h3 class="ss-positional-heading" id="${dividerId}">${title}</h3>`,
+      header: `<header class="ss-panel-header"><div>${icon(symbol)}${caption}</div></header>`,
     };
   }
-  function production(players, isStartSit) {
+  function production(players) {
     const phases = [['pass_yd', 'Passing', '#9eb8f9'], ['rush_yd', 'Rushing', '#75d9c9'], ['rec_yd', 'Receiving', '#b99ae9']];
     const available = phases.filter(([key]) => players.some(player => number(player.metrics[key]?.value) !== null));
     const max = Math.max(1, ...players.map(player => available.reduce((sum, [key]) => sum + Math.max(0, number(player.metrics[key]?.value) || 0), 0)));
-    const headingId = isStartSit ? 'ss-yards-heading' : '';
+    const headingId = 'ss-yards-heading';
     const { divider, header } = comparisonPanelTitles('Yards by phase', 'layers', 'SEASON TOTALS', headingId);
-    return `${divider}<section class="ss-panel ss-production"${headingId ? ` aria-labelledby="${headingId}"` : ''}>${header}<div class="ss-production-content">${players.map((player, side) => `<div class="ss-production-player ss-side-${side}"><div><b>${escape(comparisonName(player))}</b><span>${available.length ? available.map(([key]) => fmt(player.metrics[key]?.value, 0)).join(' / ') : '—'}</span></div><div class="ss-production-track">${available.map(([key, label, color]) => `<i style="width:${Math.max(0, number(player.metrics[key]?.value) || 0) / max * 100}%;--phase:${color}" title="${label}: ${fmt(player.metrics[key]?.value, 0)} yards"></i>`).join('')}</div></div>`).join('')}<div class="ss-production-legend">${available.map(([, label, color]) => `<span><i style="background:${color}"></i>${label}</span>`).join('')}</div><p>Shared scale · ${available.length ? 'Passing / Rushing / Receiving'.split(' / ').filter(label => available.some(([, phase]) => phase === label)).join(' / ') : 'No source totals'}</p></div></section>`;
+    return `${divider}<section class="ss-panel ss-production" aria-labelledby="${headingId}">${header}<div class="ss-production-content">${players.map((player, side) => `<div class="ss-production-player ss-side-${side}"><div><b>${escape(comparisonName(player))}</b><span>${available.length ? available.map(([key]) => fmt(player.metrics[key]?.value, 0)).join(' / ') : '—'}</span></div><div class="ss-production-track">${available.map(([key, label, color]) => `<i style="width:${Math.max(0, number(player.metrics[key]?.value) || 0) / max * 100}%;--phase:${color}" title="${label}: ${fmt(player.metrics[key]?.value, 0)} yards"></i>`).join('')}</div></div>`).join('')}<div class="ss-production-legend">${available.map(([, label, color]) => `<span><i style="background:${color}"></i>${label}</span>`).join('')}</div><p>Shared scale · ${available.length ? 'Passing / Rushing / Receiving'.split(' / ').filter(label => available.some(([, phase]) => phase === label)).join(' / ') : 'No source totals'}</p></div></section>`;
   }
-  function playerHero(player, side, week, isStartSit) {
-    // Start/Sit puts the logo before the abbreviation in the right-aligned
-    // team group. Trade retains its original identity row.
-    const sideMarker = isStartSit ? '' : `<span class="ss-side-marker">${side === 0 ? 'A' : 'B'}</span>`;
-    const position = isStartSit ? `<span class="ss-player-index">${seasonFantasyPosition(player)}</span>` : `<span class="ss-pos-pill">${escape(player.pos)}</span>`;
-    const abbreviation = `<span>${escape(player.team)}</span>`;
-    const teamLogo = logo(player.team);
-    const team = isStartSit ? `<span class="ss-hero-team">${teamLogo}${abbreviation}</span>` : `${abbreviation}${teamLogo}`;
-    const intro = `<article class="ss-hero-player ss-side-${side}">${logo(player.team, 'ss-hero-watermark')}<div class="ss-hero-player-id">${sideMarker}${position}${team}</div><h2>${playerNameButton(player)}</h2>`;
-    if (isStartSit) {
-      return `${intro}<div class="ss-hero-score ss-preview-numbers">${scoringNumbers(player, week)}</div>${previewMatchup(player)}</article>`;
-    }
-    const proj = number(player.projection);
-    const ppg = number(player.metrics.ppg?.value);
-    const difference = proj !== null && ppg !== null ? proj - ppg : null;
-    const noProjection = player.matchup?.isBye ? 'Bye week · no game' : proj === null && player.projectionDisplay !== '—' ? 'Weekly status' : 'Projection unavailable';
-    return `${intro}<div class="ss-hero-score"><span class="ss-eyebrow">WEEK ${week || '—'} PROJECTION</span><div><strong>${escape(player.projectionDisplay || '—')}</strong>${proj === null ? '' : '<small>PTS</small>'}</div><span class="ss-vs-average">${difference === null ? noProjection : `${sign(difference)} vs season PPG`}</span></div><div class="ss-hero-baseline"><div><span>SEASON PPG</span><b>${escape(player.metrics.ppg?.display || '—')}</b></div><div><span>FPTS</span><b>${escape(player.metrics.fpts?.display || '—')}</b></div><div><span>GAMES</span><b>${escape(player.metrics.games_played?.display || '—')}</b></div></div>${previewMatchup(player, true)}</article>`;
+  function playerHero(player, side, week) {
+    const team = `<span class="ss-hero-team">${logo(player.team)}<span>${escape(player.team)}</span></span>`;
+    return `<article class="ss-hero-player ss-side-${side}">${logo(player.team, 'ss-hero-watermark')}
+      <div class="ss-hero-player-id"><span class="ss-player-index">${seasonFantasyPosition(player)}</span>${team}</div>
+      <h2>${playerNameButton(player)}</h2><div class="ss-hero-score ss-preview-numbers">${scoringNumbers(player, week)}</div>${previewMatchup(player)}</article>`;
   }
   function weeklyTable(players) {
     const weeks = [...new Set(players.flatMap(player => player.weekly.map(item => item.week)))].sort((a, b) => a - b);
@@ -866,36 +855,27 @@
       }).join('')}</tr>`;
     }).join('')}</tbody></table></details></div></div>`;
   }
-  function comparisonMarkup(model, pair, chartMode, groups = [], activeGroup = groups[0]) {
-    const palettes = comparisonPalettes(pair, model.isStartSit);
-    const weeklyWins = model.isStartSit ? weeklyWinCounts(pair) : null;
-    const rails = model.isStartSit ? pair.map(spectrumStats) : null;
+  function comparisonMarkup(model, pair, chartMode, groups = startSitStatGroups(pair), activeGroup = groups[0]) {
+    const palettes = comparisonPalettes(pair, true);
+    const weeklyWins = weeklyWinCounts(pair);
+    const rails = pair.map(spectrumStats);
     const sections = getSections(pair);
     const same = pair[0].pos === pair[1].pos;
-    const metricCount = sections.reduce((sum, section) => sum + section.stats.length, 0);
-    const detailHeading = model.isStartSit ? '<div class="ss-detail-heading"><h2>Season stats</h2></div>'
-      : `<div class="ss-detail-heading"><div><span class="ss-eyebrow">THE COMPLETE PICTURE</span><h2>Every stat. Both players.</h2></div><span class="ss-detail-badge">${metricCount}<small>METRICS</small></span></div>`;
-    const detailPanels = model.isStartSit ? renderStartSitStats(pair, sections, groups, activeGroup)
-      : `<nav class="ss-chapters" aria-label="Stat sections">${sections.map(section => `<button type="button" data-ss-section="${section.id}">${escape(section.label.toLowerCase())}</button>`).join('')}<button type="button" data-ss-section="radar">${icon('target')} Radar</button></nav><div class="ss-stat-grid">${statSections(pair, sections)}</div>`;
+    const detailPanels = renderStartSitStats(pair, sections, groups, activeGroup);
     const selectedOptions = side => model.players.map(player => `<option value="${escape(player.id)}"${player.id === pair[side].id ? ' selected' : ''}>${escape(player.name)} · ${escape(player.pos)}</option>`).join('');
-    const scoringViewport = model.isStartSit ? '' : ' tabindex="0" role="region" aria-label="Scoring Comparison; scroll horizontally for more weeks"';
-    // Start/Sit groups season production after the performance radar.
-    const productionPanel = production(pair, model.isStartSit);
-    const radarHeadingId = model.isStartSit ? 'ss-radar-heading' : '';
+    const radarHeadingId = 'ss-radar-heading';
     const radarContext = same ? `${pair[0].pos} · HEAD TO HEAD` : 'SHARED POSITION METRICS';
     const radarTitle = comparisonPanelTitles('Performance radar', 'target', radarContext, radarHeadingId);
-    const radarLabel = radarHeadingId ? `aria-labelledby="${radarHeadingId}"` : 'aria-label="Performance radar"';
-    const rankGuide = model.isStartSit ? '' : '<span>Bar length = positional rank · longer is stronger</span>';
-    return `<div class="ss-dashboard" data-ss-theme="dm"${model.isStartSit ? ' data-ss-start-sit' : ''}${positionalStyle(palettes, pair[0].basePos || pair[0].pos)}><header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">START / SIT · COMPARISON</span><h1>Head to head<span class="ss-season-pill">${escape(model.season)}</span></h1></div></div><div class="ss-dashboard-actions"><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-close aria-label="Close player comparison">${icon('close')}</button></div></header>
+    return `<div class="ss-dashboard" data-ss-theme="dm" data-ss-start-sit${positionalStyle(palettes, pair[0].basePos || pair[0].pos)}><header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">${model.fromTrade ? 'PLAYER COMPARISON' : 'START / SIT · COMPARISON'}</span><h1>Head to head<span class="ss-season-pill">${escape(model.season)}</span></h1></div></div><div class="ss-dashboard-actions"><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-close aria-label="Close player comparison">${icon('close')}</button></div></header>
       <div class="ss-dashboard-scroll"><div class="ss-comparison-pickers"><label class="ss-side-0"><span>A</span><select aria-label="First comparison player" data-ss-pick="0">${selectedOptions(0)}</select>${icon('down')}</label><button class="ss-swap ss-icon-button" type="button" data-ss-swap aria-label="Swap compared players">${icon('swap')}</button><label class="ss-side-1"><span>B</span><select aria-label="Second comparison player" data-ss-pick="1">${selectedOptions(1)}</select>${icon('down')}</label></div>
-      <div class="ss-hero"><div class="ss-hero-orbit" aria-hidden="true"></div>${pair.map((player, side) => playerHero(player, side, model.week, model.isStartSit)).join('')}<span class="ss-hero-vs" aria-hidden="true">VS</span></div>
+      <div class="ss-hero"><div class="ss-hero-orbit" aria-hidden="true"></div>${pair.map((player, side) => playerHero(player, side, model.week)).join('')}<span class="ss-hero-vs" aria-hidden="true">VS</span></div>
       <div class="ss-projection-insight">${icon('pulse')}<span>${number(pair[0].projection) !== null && number(pair[1].projection) !== null ? Math.abs(pair[0].projection - pair[1].projection) < .05 ? 'Level projections for this week' : `<b class="ss-side-${pair[0].projection > pair[1].projection ? 0 : 1}">${escape(comparisonName(pair[pair[0].projection > pair[1].projection ? 0 : 1]))}</b> projects <strong>${fmt(Math.abs(pair[0].projection - pair[1].projection))}</strong> points higher` : 'Compare season production while projections are unavailable'}</span><span class="ss-micro-label">WK ${model.week || '—'} OUTLOOK</span></div>
-      <div class="ss-analytics-grid"><section class="ss-panel ss-timeline"><header class="ss-panel-header"><div>${icon('chart')}<h3>Scoring Comparison</h3></div><div class="ss-chart-toggle" role="group" aria-label="Scoring chart view"><button type="button" data-ss-chart="weekly" aria-pressed="${chartMode === 'weekly'}">Weekly</button><button type="button" data-ss-chart="cumulative" aria-pressed="${chartMode === 'cumulative'}">Cumulative</button></div></header><div class="ss-chart-legend">${pair.map((player, side) => `<span class="ss-side-${side}"><i></i>${escape(comparisonName(player))}${weeklyWins ? `&nbsp;[${weeklyWins[side]}]` : ''}</span>`).join('')}<span>LEAGUE PTS</span></div><div class="ss-timeline-viewport"${scoringViewport}><div class="ss-timeline-chart" role="img" aria-label="${chartMode === 'weekly' ? 'Weekly' : 'Cumulative'} fantasy points for ${escape(pair.map(player => player.name).join(' and '))}"></div></div><div class="ss-chart-caption"><span>Recorded games only</span><span>Unplayed weeks show status</span></div>${weeklyTable(pair)}</section>
-      <section class="ss-panel ss-reliability"><header class="ss-panel-header"><div>${icon('shield')}<h3>Consistency & ceiling</h3></div><span class="ss-micro-label">PPR BASELINE</span></header><div class="ss-consistency-rings">${pair.map((player, side) => ring(player, side, rails && palettes[side], rails?.[side])).join('')}</div>${rails ? '' : '<p class="ss-panel-note">CSTY% and CL · published season values</p>'}</section>${model.isStartSit ? '' : productionPanel}</div>
-      ${detailHeading}<div class="ss-stat-contract"><span>${same ? `${escape(pair[0].pos)} · Game Logs season stats` : 'Mixed positions · Data Hub Overview'}</span>${rankGuide}</div>
+      <div class="ss-analytics-grid"><section class="ss-panel ss-timeline"><header class="ss-panel-header"><div>${icon('chart')}<h3>Scoring Comparison</h3></div><div class="ss-chart-toggle" role="group" aria-label="Scoring chart view"><button type="button" data-ss-chart="weekly" aria-pressed="${chartMode === 'weekly'}">Weekly</button><button type="button" data-ss-chart="cumulative" aria-pressed="${chartMode === 'cumulative'}">Cumulative</button></div></header><div class="ss-chart-legend">${pair.map((player, side) => `<span class="ss-side-${side}"><i></i>${escape(comparisonName(player))}&nbsp;[${weeklyWins[side]}]</span>`).join('')}<span>LEAGUE PTS</span></div><div class="ss-timeline-viewport"><div class="ss-timeline-chart" role="img" aria-label="${chartMode === 'weekly' ? 'Weekly' : 'Cumulative'} fantasy points for ${escape(pair.map(player => player.name).join(' and '))}"></div></div><div class="ss-chart-caption"><span>Recorded games only</span><span>Unplayed weeks show status</span></div>${weeklyTable(pair)}</section>
+      <section class="ss-panel ss-reliability"><header class="ss-panel-header"><div>${icon('shield')}<h3>Consistency & ceiling</h3></div><span class="ss-micro-label">PPR BASELINE</span></header><div class="ss-consistency-rings">${pair.map((player, side) => ring(player, side, palettes[side], rails[side])).join('')}</div></section></div>
+      <div class="ss-detail-heading"><h2>Season stats</h2></div><div class="ss-stat-contract"><span>${same ? `${escape(pair[0].pos)} · Game Logs season stats` : 'Mixed positions · Data Hub Overview'}</span></div>
       ${detailPanels}
-      ${radarTitle.divider}<section class="ss-panel ss-performance" id="ss-section-radar" ${radarLabel}>${radarTitle.header}<div class="ss-radar-legend">${pair.map((player, side) => `<span class="ss-side-${side}"><i>${side === 0 ? '●' : '◆'}</i>${escape(comparisonName(player))}</span>`).join('')}<small>OUTWARD = STRONGER RANK</small></div><div class="ss-radar-region">${performanceRadar(pair, model.isStartSit)}</div><p class="ss-radar-note">${same ? 'Game Logs positional metrics' : 'Shared Game Logs metrics · each position retains its rank scale'} · A values above B · dimmed labels trail the other player. Unranked metrics keep their values and leave gaps.</p></section>
-      ${model.isStartSit ? productionPanel : ''}
+      ${radarTitle.divider}<section class="ss-panel ss-performance" id="ss-section-radar" aria-labelledby="${radarHeadingId}">${radarTitle.header}<div class="ss-radar-legend">${pair.map((player, side) => `<span class="ss-side-${side}"><i>${side === 0 ? '●' : '◆'}</i>${escape(comparisonName(player))}</span>`).join('')}<small>OUTWARD = STRONGER RANK</small></div><div class="ss-radar-region">${performanceRadar(pair, true)}</div><p class="ss-radar-note">${same ? 'Game Logs positional metrics' : 'Shared Game Logs metrics · each position retains its rank scale'} · A values above B · dimmed labels trail the other player. Unranked metrics keep their values and leave gaps.</p></section>
+      ${production(pair)}
       <footer class="ss-data-note">${icon('target')}<p>FPTS & PPG follow your league scoring. Other season metrics, ceiling and consistency follow the published stats. Positional ranks retain Game Logs qualification. <span>— Unavailable &nbsp; · &nbsp; 0 Recorded zero &nbsp; · &nbsp; Dimmed label Trails the other player</span></p></footer></div></div>`;
   }
 
@@ -964,21 +944,6 @@
   }
   function scoringLabelMarkup(items) {
     return items.map(item => `<span class="ss-score-label ss-side-${item.side}${item.status ? ' is-status' : ''} ${item.above ? 'is-above' : 'is-below'}" data-ss-score-side="${item.side}" data-ss-score-index="${item.index}">${escape(item.text)}</span>`).join('');
-  }
-  function sizeTrajectory(chartNode, players, mode) {
-    const items = scoringLabelsFor(players, mode), weeks = seriesFor(players, mode).weeks;
-    let labelWidth = Math.max(34, ...items.map(item => item.text.length * 5 + 14));
-    // Regular Rosters Compare keeps its scrollable label slots sized from the
-    // actual CSS chips. Start/Sit fits the full span inside the chart card.
-    if (chartNode.appendChild && document.createElement) {
-      const probe = document.createElement('div');
-      probe.className = 'ss-score-labels is-measuring';
-      probe.innerHTML = scoringLabelMarkup(items);
-      chartNode.appendChild(probe);
-      labelWidth = Math.max(34, ...[...probe.children].map(node => node.getBoundingClientRect().width + 8));
-      probe.remove();
-    }
-    chartNode.style.minWidth = `${Math.max(0, weeks.length - 1) * labelWidth + TIMELINE_GUTTERS.left + TIMELINE_GUTTERS.right}px`;
   }
   // Keep Start/Sit score chips at their week positions. If two chips collide
   // on a narrow or late-season chart, move the later chip by the smallest
@@ -1152,7 +1117,7 @@
       const token = sequence;
       const pair = ids.map(id => model.players.find(player => player.id === id));
       if (pair.some(player => !player)) return;
-      const groups = model.isStartSit ? startSitStatGroups(pair) : [];
+      const groups = startSitStatGroups(pair);
       const position = groups.length ? pair[0].pos : null;
       // Swaps and same-position picker changes retain the selected group.
       // Entering a different position starts at its own production panel.
@@ -1170,7 +1135,7 @@
         paint(`[data-ss-pick="${side}"]`);
       }));
       const chartNode = model.mount.querySelector('.ss-timeline-chart');
-      const palettes = comparisonPalettes(pair, model.isStartSit);
+      const palettes = comparisonPalettes(pair, true);
       const defaultStops = palettes.map(comparisonGradientStops);
       const lineStops = defaultStops.slice();
       // The mode toggle, resize observer and font refresh use the same
@@ -1178,11 +1143,10 @@
       const refreshChart = () => {
         const chart = mounted?.chart;
         if (sequence !== token || !chart || chart.isDisposed()) return;
-        if (!model.isStartSit) sizeTrajectory(chartNode, pair, chartMode);
         chart.resize();
-        const fitWidth = model.isStartSit ? chart.getWidth() : null;
+        const fitWidth = chart.getWidth();
         chart.setOption(timelineOption(pair, chartMode, window.echarts, fitWidth, palettes, lineStops), true);
-        renderScoringLabels(chart, pair, chartMode, model.isStartSit);
+        renderScoringLabels(chart, pair, chartMode, true);
       };
       const dashboard = model.mount.querySelector('.ss-dashboard');
       const gradientValues = new Map();
@@ -1218,10 +1182,6 @@
         refreshChart();
         chartNode.setAttribute('aria-label', `${chartMode} fantasy points for ${pair.map(player => player.name).join(' and ')}`);
       }));
-      model.mount.querySelectorAll('[data-ss-section]').forEach(button => button.addEventListener('click', () => {
-        model.mount.querySelector(`#ss-section-${button.dataset.ssSection}`)?.scrollIntoView({ behavior: 'instant', block: 'start' });
-        model.mount.querySelectorAll('[data-ss-section]').forEach(other => other.classList.toggle('is-active', other === button));
-      }));
       const statDock = model.mount.querySelector('.ss-stat-switcher');
       if (statDock) {
         const panel = model.mount.querySelector('#ss-active-stat-panels');
@@ -1237,7 +1197,7 @@
           const scrollTop = scroller.scrollTop;
           buttons.forEach(other => other.setAttribute('aria-pressed', String(other === button)));
           panel.setAttribute('aria-labelledby', button.id);
-          panel.innerHTML = statSections(pair, group.sections, true);
+          panel.innerHTML = statSections(pair, group.sections, index + 1);
           if (overlap > 0) scroller.scrollTop = scrollTop - overlap - 8;
           measureStatPlots(model.mount);
         }));
@@ -1266,13 +1226,11 @@
       const scroller = model.mount.querySelector('.ss-dashboard-scroll');
       mounted = { chart: null, observer: null, statsObserver, keyHandler, mount: model.mount,
         getView: () => ({ ids, chartMode, statPosition, activeStatGroupId, scroll: scroller?.scrollTop || 0 }) };
-      if (model.isStartSit) {
-        syncGradients();
-        // DevTools rules can change computed styles without a DOM mutation.
-        // Read them while Start/Sit is open and redraw only on a change.
-        mounted.gradientTimer = setInterval(syncGradients, 250);
-      }
-      statsObserver.observe(model.mount.querySelector('.ss-start-sit-stats, .ss-stat-grid'));
+      syncGradients();
+      // DevTools rules can change computed styles without a DOM mutation.
+      // Read them while the comparison is open and redraw only on a change.
+      mounted.gradientTimer = setInterval(syncGradients, 250);
+      statsObserver.observe(model.mount.querySelector('.ss-start-sit-stats'));
       measureStatPlots(model.mount);
       document.fonts?.ready.then(() => { if (sequence === token) measureStatPlots(model.mount); });
       if (!pair.some(player => player.weekly.length)) {
@@ -1281,7 +1239,7 @@
       }
       loadCharts().then(echarts => {
         if (sequence !== token || !chartNode.isConnected) return;
-        const chart = echarts.init(chartNode, null, { renderer: model.isStartSit ? 'svg' : 'canvas', devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2) });
+        const chart = echarts.init(chartNode, null, { renderer: 'svg', devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2) });
         mounted.chart = chart;
         refreshChart();
         mounted.observer = new ResizeObserver(refreshChart);

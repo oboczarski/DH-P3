@@ -1636,29 +1636,9 @@ if (pageType === 'rosters') {
     mainContent?.addEventListener('click', handleAssetClickForTrade);
     tradeSimulator.addEventListener('click', (e) => {
         const compareButton = e.target.closest('#comparePlayersButton');
-        if (compareButton) {
-            const isModalOpen = !playerComparisonModal.classList.contains('hidden');
-            if (isModalOpen) {
-                closeComparisonModal();
-            } else {
-                const selectedPlayers = state.isStartSitMode
-                    ? state.startSitSelections
-                    : Object.values(state.tradeBlock).flat().filter(asset => asset.pos !== 'DP');
-                const canCompare = state.isStartSitMode
-                    ? selectedPlayers.length >= 2
-                    : selectedPlayers.length === 2;
-                if (!canCompare) {
-                    showTemporaryTooltip(
-                        compareButton,
-                        state.isStartSitMode
-                            ? 'Select at least 2 players to compare.'
-                            : 'Please select exactly 2 players to compare.'
-                    );
-                    return;
-                }
-                handlePlayerCompare(e);
-            }
-        }
+        if (!compareButton || compareButton.disabled) return;
+        if (!playerComparisonModal.classList.contains('hidden')) closeComparisonModal();
+        else handlePlayerCompare();
     });
     compareButton?.addEventListener('click', handleCompareClick);
     positionalViewBtn?.addEventListener('click', () => setRosterView('positional'));
@@ -2459,10 +2439,7 @@ async function restoreRostersMobileView(view) {
     // Mobile Rosters can scroll the body itself in both directions.
     if (view.bodyScroll) document.body.scrollTo(...view.bodyScroll);
     syncRosterHeaderPosition();
-    if (view.comparison && (state.startSitSelections.length >= 2
-        || Object.values(state.tradeBlock).flat().filter(asset => asset.pos !== 'DP').length === 2)) {
-        await handlePlayerCompare(null, view.comparison);
-    }
+    if (view.comparison) await handlePlayerCompare(view.comparison);
 
     const savedPlayer = view.gameLogs;
     const player = state.players[savedPlayer?.id];
@@ -2800,7 +2777,7 @@ function getRostersPlayerMatchupWeeks(selection) {
 function getRostersMatchupController() {
     if (pageType !== 'rosters') return Promise.reject(new Error('Matchup Breakdown belongs to Rosters.'));
     if (!rostersMatchupsModulePromise) {
-        // Start/Sit and every Game Logs matchup shortcut share this owned panel.
+        // Both comparison entries and every Game Logs shortcut share this panel.
         rostersMatchupsModulePromise = import('../rosters/matchup-breakdown/modal.js?v=DH3.72-local-matchups')
             .then(({ createMatchupBreakdown }) => {
                 rostersMatchups = createMatchupBreakdown({
@@ -2827,12 +2804,13 @@ function getRostersMatchupController() {
     }
     return rostersMatchupsModulePromise;
 }
-// The Start/Sit preview and comparison launch the same controller with the
-// card's matchup and week. A swapped or closed comparison can discard a
-// pending launch. The preview can rebuild while its matchup data loads.
-function openRostersStartSitBreakdown(player, trigger, week) {
-    const fromComparison = Boolean(trigger.closest('.ss-hero-player'));
-    const isCurrent = () => state.isStartSitMode && (!fromComparison || trigger.isConnected);
+// Both comparison entry points share the matchup controller with the preview.
+// A closed or repainted comparison discards a pending card launch.
+function openRostersCardMatchup(player, trigger, week) {
+    const comparison = trigger.closest('#player-comparison-modal');
+    const isCurrent = () => comparison
+        ? trigger.isConnected && !comparison.classList.contains('hidden')
+        : state.isStartSitMode;
     if (!isCurrent() || trigger.disabled) return;
     getRostersMatchupController().then(controller => {
         if (isCurrent()) return controller.open({ ...player, week }, trigger, { isCurrent });
@@ -2841,7 +2819,7 @@ function openRostersStartSitBreakdown(player, trigger, week) {
         if (trigger.isConnected) showTemporaryTooltip(trigger, 'Unable to open matchup details. Please try again.');
     });
 }
-function prepareRostersStartSitMatchups() {
+function prepareRostersCardMatchups() {
     if (rostersMatchupsPreparationPromise) return rostersMatchupsPreparationPromise;
     rostersMatchupsLoadFailed = false;
     rostersMatchupsPreparationPromise = getRostersMatchupController()
@@ -2864,7 +2842,7 @@ async function handleStartSitButtonClick() {
     // Begin local CSV calculations, venue analysis, panel/styles and
     // image preparation immediately, in parallel with the existing projections.
     // An optional matchup failure does not prevent selecting Start/Sit players.
-    void prepareRostersStartSitMatchups();
+    void prepareRostersCardMatchups();
     const teams = state.currentTeams || [];
     const leagueId = state.currentLeagueId;
     const userTeam = teams.find(team => team.teamName === state.userTeamName) || teams.find(team => team.isUserTeam);
@@ -8636,62 +8614,37 @@ async function renderGameLogs(gameLogs, player, playerRanks, requestSeq) {
     }
     setGameLogsModalView(state.currentGameLogsView || 'gl');
 }
-async function handlePlayerCompare(e, resumeView = null) {
-    let selectedPlayersWithTeams = [];
-    if (state.isStartSitMode) {
-        // Keep every selected option available to the new dashboard's pair
-        // selectors, while initially comparing the first two roster choices.
-        const startSitCompareSelections = (state.startSitSelections || []);
-        selectedPlayersWithTeams = startSitCompareSelections.map(selection => {
-            const fullPlayer = state.players[selection.id];
-            const firstName = (fullPlayer?.first_name || '').trim();
-            const lastName = (fullPlayer?.last_name || '').trim();
-            const playerName = [firstName, lastName].filter(Boolean).join(' ') || selection.label;
-            const normalizedTeam = (selection.team || fullPlayer?.team || 'FA').toUpperCase();
-            const primaryPos = (selection.basePos || fullPlayer?.position || selection.pos || '').toUpperCase();
-            return {
-                id: selection.id,
-                label: selection.label,
-                teamName: state.startSitTeamName || state.userTeamName || 'Start/Sit',
-                name: playerName,
-                pos: primaryPos || selection.pos,
-                displayPos: selection.pos,
-                team: normalizedTeam,
-                side: selection.side
-            };
-        });
-    } else {
-        for (const teamName in state.tradeBlock) {
-            if (Object.prototype.hasOwnProperty.call(state.tradeBlock, teamName)) {
-                const assets = state.tradeBlock[teamName];
-                assets.forEach(asset => {
-                    if (asset.pos !== 'DP') {
-                        const fullPlayer = state.players[asset.id];
-                        const playerName = fullPlayer
-                            ? `${fullPlayer.first_name} ${fullPlayer.last_name}`
-                            : asset.label;
-                        const normalizedTeam = (asset.team || fullPlayer?.team || 'FA').toUpperCase();
-                        const primaryPos = (asset.basePos || fullPlayer?.position || asset.pos || '').toUpperCase();
-                        selectedPlayersWithTeams.push({
-                            ...asset,
-                            teamName,
-                            name: playerName,
-                            pos: primaryPos || asset.pos,
-                            displayPos: asset.pos,
-                            team: normalizedTeam
-                        });
-                    }
-                });
-            }
-        }
-    }
+// Draft pick rows can omit a position. Use the same player registry as Trade
+// Preview's name links so Compare eligibility and the player list agree.
+function isRostersTradePlayer(asset) {
+    return Boolean(asset.id && Object.hasOwn(state.players, asset.id) && state.players[asset.id]);
+}
+function getRostersTradePlayers() {
+    return Object.entries(state.tradeBlock).flatMap(([teamName, assets]) => assets
+        .filter(isRostersTradePlayer)
+        .map(asset => ({ ...asset, teamName })));
+}
+async function handlePlayerCompare(resumeView = null) {
+    const selections = state.isStartSitMode ? state.startSitSelections : getRostersTradePlayers();
+    if (state.isStartSitMode ? selections.length < 2 : selections.length !== 2) return;
+    const selectedPlayersWithTeams = selections.map(selection => {
+        const fullPlayer = state.players[selection.id];
+        const firstName = (fullPlayer?.first_name || '').trim();
+        const lastName = (fullPlayer?.last_name || '').trim();
+        const name = [firstName, lastName].filter(Boolean).join(' ') || selection.label;
+        const primaryPos = (selection.basePos || fullPlayer?.position || selection.pos || '').toUpperCase();
+        return {
+            ...selection,
+            teamName: state.isStartSitMode ? state.startSitTeamName || state.userTeamName || 'Start/Sit' : selection.teamName,
+            name,
+            pos: primaryPos || selection.pos,
+            displayPos: selection.pos,
+            team: (selection.team || fullPlayer?.team || 'FA').toUpperCase(),
+        };
+    });
     if (!state.isStartSitMode) {
-        // Sort to ensure user's player is first
-        selectedPlayersWithTeams.sort((a, b) => {
-            if (a.teamName === state.userTeamName) return -1;
-            if (b.teamName === state.userTeamName) return 1;
-            return 0;
-        });
+        // Put the user's team first and keep selection order within each team.
+        selectedPlayersWithTeams.sort((a, b) => Number(b.teamName === state.userTeamName) - Number(a.teamName === state.userTeamName));
     }
     if (pageType === 'rosters' && window.RostersStartSit) {
         await openRostersDecisionComparison(selectedPlayersWithTeams, resumeView);
@@ -10119,9 +10072,9 @@ async function openRostersDecisionComparison(players, resumeView = null) {
     const body = document.getElementById('comparison-modal-body');
     const league = state.leagues.find(entry => entry.league_id === state.currentLeagueId);
     const season = String(league?.season || state.currentGameLogsSeason || '2026');
-    // Both Rosters entry points use this renderer. The stat-group switcher
-    // belongs to the comparison opened from the Start/Sit workspace.
-    const isStartSit = state.isStartSitMode;
+    // The source only selects the header copy. Both entries show the same
+    // comparison and resolve matchup details before building its cards.
+    const fromTrade = !state.isStartSitMode;
     rostersDecisionOpener = document.activeElement;
     if (rostersDecisionSavedOverflow === null) rostersDecisionSavedOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -10133,9 +10086,11 @@ async function openRostersDecisionComparison(players, resumeView = null) {
     playerComparisonModal.classList.remove('hidden');
     comparisonBackgroundOverlay?.classList.remove('hidden');
     rosterGrid?.classList.add('hidden');
-    window.RostersStartSit.renderLoading({ mount: body, players, season, isStartSit, onClose: closeComparisonModal });
+    window.RostersStartSit.renderLoading({ mount: body, players, season, fromTrade, onClose: closeComparisonModal });
     body.querySelector('[data-ss-loading-close]').focus({ preventScroll: true });
     try {
+        const matchupReady = rostersMatchupsPreparationPromise
+            || (rostersMatchups?.status === 'ready' ? null : prepareRostersCardMatchups());
         // Reuse Game Logs readiness without touching its renderer or loading
         // DataHub. Force the league season so historical drill-down state cannot
         // send Start/Sit to a different year's player sources.
@@ -10146,12 +10101,12 @@ async function openRostersDecisionComparison(players, resumeView = null) {
         } else if (season === '2025') await activateRosters2025GameLogs();
         await ensureSleeperLiveStats();
         if (state.currentLeagueId) await fetchLeagueMatchupData(state.currentLeagueId, state.currentNflWeek || 18);
-        if (state.isStartSitMode && rostersMatchupsPreparationPromise) await rostersMatchupsPreparationPromise;
+        await matchupReady;
         if (request !== rostersDecisionRequest || playerComparisonModal.classList.contains('hidden')) return;
         window.RostersStartSit.renderComparison({ mount: body,
-            players: players.map(buildRostersDecisionPlayer), season, isStartSit,
+            players: players.map(buildRostersDecisionPlayer), season, fromTrade,
             week: getCurrentNflWeekNumber(), onClose: closeComparisonModal, onGameLogs: openRostersDecisionGameLogs,
-            onMatchupBreakdown: openRostersStartSitBreakdown, resumeView });
+            onMatchupBreakdown: openRostersCardMatchup, resumeView });
         const close = body.querySelector('[data-ss-close]');
         close?.focus({ preventScroll: true });
     } catch (error) {
@@ -10168,7 +10123,7 @@ function renderStartSitPreview() {
     window.RostersStartSit.renderPreview({ mount: tradeSimulator,
         players: selections.map(buildRostersDecisionPlayer), week: getCurrentNflWeekNumber(),
         collapsed: state.isTradeCollapsed, onClear: clearStartSitSelections, onClose: exitStartSitMode,
-        onGameLogs: openRostersDecisionGameLogs, onMatchupBreakdown: openRostersStartSitBreakdown,
+        onGameLogs: openRostersDecisionGameLogs, onMatchupBreakdown: openRostersCardMatchup,
         onResize: height => { mainContent.style.paddingBottom = `${height + 20}px`; },
         onCollapse: collapsed => {
             state.isTradeCollapsed = collapsed;
@@ -10204,6 +10159,7 @@ function renderTradeBlock() {
     }
     window.RostersStartSit?.disposePreview();
     tradeSimulator.classList.remove('ss-preview-mount');
+    const canCompare = getRostersTradePlayers().length === 2;
     tradeSimulator.innerHTML = `
               <div class="trade-container glass-panel">
           <div class="trade-header">
@@ -10214,7 +10170,7 @@ function renderTradeBlock() {
               <button id="collapseTradeButton"><i class="fa-solid fa-caret-down"></i></button>
             </div>
             <div class="trade-header-right">
-              <button id="comparePlayersButton" class="control-button-subtle">
+              <button id="comparePlayersButton" type="button" class="control-button-subtle${canCompare ? ' enabled' : ''}"${canCompare ? '' : ' disabled title="Select exactly 2 players to compare."'}>
                 <i class="fa-solid fa-chart-simple"></i>
                 <span class="label">Compare</span>
               </button>
@@ -10267,7 +10223,7 @@ function renderTradeBlock() {
             assets.forEach(asset => {
                 const ktcColor = getKtcColor(asset.ktc);
                 const playerId = String(asset.id || '');
-                const isPlayerAsset = Boolean(playerId && state.players[playerId]);
+                const isPlayerAsset = isRostersTradePlayer(asset);
                 if (isPlayerAsset) {
                     tradePreviewPlayerAssets.set(playerId, asset);
                 }
@@ -10321,15 +10277,6 @@ function renderTradeBlock() {
         const hasAnyAssets = Object.values(tradeData).some(d => Array.isArray(d.assets) && d.assets.length > 0);
         if (clearBtn) clearBtn.disabled = !hasAnyAssets;
     } catch (e) { /* no-op */ }
-    const comparePlayersButton = document.getElementById('comparePlayersButton');
-    if (comparePlayersButton) {
-        const selectedPlayers = Object.values(state.tradeBlock).flat().filter(asset => asset.pos !== 'DP');
-        if (selectedPlayers.length === 2) {
-            comparePlayersButton.classList.add('enabled');
-        } else {
-            comparePlayersButton.classList.remove('enabled');
-        }
-    }
     tradeSimulator.classList.toggle('collapsed', state.isTradeCollapsed);
     document.getElementById('clearTradeButton').addEventListener('click', clearTrade);
     const closeTradeButton = document.getElementById('closeTradeButton');
