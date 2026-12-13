@@ -2317,13 +2317,11 @@ function setRosterView(view, { render = true } = {}) {
     const isCondensed = view === 'condensed';
     const isPositionalFamily = isPositional || isCondensed;
 
-    // Update dropdown toggle display (mobile)
+    // Keep the mobile toggle's selected icon and POS accent with the short label.
     if (viewDropdownIcon && viewDropdownLabel) {
         if (isPositional) {
             viewDropdownIcon.className = 'fa-solid fa-users';
-            // Rosters mobile View control: keep the default POS value in its own
-            // page-scoped hook so it can carry a restrained accent tint.
-            viewDropdownLabel.innerHTML = '<span class="view-dropdown-label-prefix">View:</span><span class="view-dropdown-label-pos">POS</span>';
+            viewDropdownLabel.textContent = 'POS';
         } else if (isCondensed) {
             viewDropdownIcon.className = 'fa-solid fa-compress';
             viewDropdownLabel.textContent = 'Condensed';
@@ -2331,6 +2329,7 @@ function setRosterView(view, { render = true } = {}) {
             viewDropdownIcon.className = 'fa-solid fa-list-ol';
             viewDropdownLabel.textContent = 'Lineup';
         }
+        viewDropdownLabel.classList.toggle('view-dropdown-label-pos', isPositional);
     }
 
     // Update dropdown menu options active state (mobile)
@@ -9992,7 +9991,12 @@ function buildRostersDecisionPlayer(input) {
         // Older rows without participation metadata retain the snap check.
         const played = line?.__playedGame ?? line?.__hasRecordedStats ?? !dnp;
         const ppr = recorded && !bye && played ? numeric(line.fpt_ppr) : null;
-        weekly.push({ week, points, ppr, status: bye ? 'BYE' : dnp ? String(line.proj || 'DNP') : '—', opponent: line?.opponent || '' });
+        // A missed game's PROJ cell can still hold its pregame estimate. The
+        // comparison uses designation text or DNP as the missed-week label.
+        const designation = dnp && !bye && numeric(line.proj) === null
+            ? parseInjuryDesignation(line.proj)?.raw : null;
+        const status = bye ? 'BYE' : dnp ? designation || 'DNP' : '—';
+        weekly.push({ week, points, ppr, status, opponent: line?.opponent || '' });
     }
     const aggregatedTotals = {}, statValueCounts = {}, snapPctValues = [];
     gameLogsWithData.forEach(({ stats }) => Object.entries(stats).forEach(([key, value]) => {

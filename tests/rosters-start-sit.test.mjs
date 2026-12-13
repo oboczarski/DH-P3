@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { hasRecordedStats, parseStats } from '../DH_P2.53/scripts/rosters-2026-stats.js';
 
 const app = fs.readFileSync(new URL('../DH_P2.53/scripts/app.js', import.meta.url), 'utf8');
 const presentation = fs.readFileSync(new URL('../DH_P2.53/scripts/rosters-start-sit.js', import.meta.url), 'utf8');
@@ -26,6 +27,7 @@ function harness(season = '2026') {
     formatSignedEpaValue: value => Number(value).toFixed(2),
   });
   vm.runInContext(slice('const PLAYER_STAT_HEADER_MAP = {', 'const SEASON_META_HEADERS = {')
+    + slice('const INJURY_DESIGNATION_COLORS = {', '// Derive an injury designation')
     + slice('const SZN_STAT_SECTIONS_BY_POS = {', 'function computeSznProgressPercent(')
     + slice('function getGameLogsSeasonDisplayValue({', '// Rosters Game Logs Season headers own')
     + slice('function getOpponentDefenseRank(', 'let tableCoreLoaderPromise')
@@ -164,6 +166,38 @@ test('recorded zero and negative scores survive while BYE, zero snaps, future re
   assert.deepEqual(Array.from(player.weekly, row => row.status), ['—', '—', 'OUT', 'BYE']);
   assert.equal(player.projection, 0);
   assert.equal(player.projectionDisplay, '0.0');
+});
+
+test('Start/Sit shows DNP in place of numeric projections for Higgins’s missed weeks', () => {
+  const context = harness();
+  context.state.rosters2026GameLogs.latestRecordedWeek = 13;
+  const weeklyRow = (points, snaps, opponent, projection) => {
+    const row = { FPT_PPR: points, GM_P: snaps > 0 ? 1 : 0, SNP: snaps, VS: opponent, PROJ: projection };
+    return parseStats({ ...row, __hasRecordedStats: hasRecordedStats(row) }, true);
+  };
+  context.state.playerWeeklyStats = {
+    11: { 6801: weeklyRow(12.3, 56, '@ WAS', '19'), 8167: weeklyRow(0, 0, 'BYE', 'BYE') },
+    12: { 6801: weeklyRow(0, 0, 'vs NO', '17'), 8167: weeklyRow(16.5, 26, '@ LAR', '16') },
+    13: { 6801: weeklyRow(0, 0, '@ CLE', '14'), 8167: weeklyRow(20.3, 47, '@ NO', '17') },
+  };
+  context.state.leagueMatchupStats = { 11: { 6801: 12.3 }, 12: { 6801: 17, 8167: 16.5 }, 13: { 8167: 20.3 } };
+  const players = [
+    context.buildRostersDecisionPlayer({ id: '6801', pos: 'WR', name: 'Tee Higgins' }),
+    context.buildRostersDecisionPlayer({ id: '8167', pos: 'WR', name: 'Christian Watson' }),
+  ];
+  const { seriesFor, scoringLabelsFor, timelineOption, comparisonMarkup } = context.window.RostersStartSit;
+  const echarts = { graphic: { LinearGradient: class {} } };
+  for (const mode of ['weekly', 'cumulative']) {
+    assert.deepEqual(Array.from(seriesFor(players, mode).series[0]).slice(-3), [12.3, null, null]);
+    const labels = scoringLabelsFor(players, mode).filter(item => item.side === 0 && item.week >= 11);
+    assert.deepEqual(Array.from(labels, item => [item.text, item.status]), [['12.3', false], ['DNP', true], ['DNP', true]]);
+    const chart = timelineOption(players, mode, echarts, 320);
+    assert.deepEqual(Array.from(chart.series[0].data.slice(-2), point => point.symbolSize), [0, 0]);
+    assert.match(chart.tooltip.formatter([{ dataIndex: 11 }]), /Tee Higgins<\/span><b>DNP<\/b>/);
+  }
+  const markup = comparisonMarkup({ players, season: '2026' }, players, 'weekly');
+  assert.match(markup, /<tr><th scope="row">12<\/th><td>DNP<\/td><td>16\.5<\/td><\/tr>/);
+  assert.match(markup, /<tr><th scope="row">13<\/th><td>DNP<\/td><td>20\.3<\/td><\/tr>/);
 });
 
 test('Overview fields preserve literal source zeros, rates and missing values without invented totals', () => {

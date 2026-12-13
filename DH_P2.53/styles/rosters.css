@@ -3111,7 +3111,7 @@ body[data-page="rosters"] #bottom-menu-panel {
     position: relative;
   }
 
-  /* Light glow when View: POS is active (default) */
+  /* Light glow when POS is active (default) */
   body[data-page="rosters"] .view-dropdown-toggle:has(.fa-users) {
     border-color: rgba(66, 194, 255, 0.3);
     background: rgba(66, 194, 255, 0.03);
@@ -3127,7 +3127,7 @@ body[data-page="rosters"] #bottom-menu-panel {
     background: linear-gradient(to bottom, rgb(110 109 143 / 11%), rgb(72 75 97 / 27%));
   }
 
-  /* Different colored glow when View: Lineup is active */
+  /* Different colored glow when Lineup is active */
   body[data-page="rosters"] .view-dropdown-toggle:has(.fa-list-ol) {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15),
       inset 0 1px 2px rgba(255, 255, 255, 0.06),
@@ -4419,17 +4419,11 @@ body[data-page="rosters"] .nav-more-item:focus-visible {
 }
 
 @media (max-width: 819px) {
-  /* Default Rosters mobile View label: POS receives only a slight cool tint,
-     leaving the View: prefix in the control's existing neutral color. */
+  /* Keep the active view name centered. Only POS receives the cool tint. */
   body[data-page="rosters"] #viewDropdownLabel {
     display: inline-flex;
     align-items: baseline;
     justify-content: center;
-    gap: 0.24em;
-  }
-
-  body[data-page="rosters"] .view-dropdown-label-prefix {
-    color: inherit;
   }
 
   body[data-page="rosters"] .view-dropdown-label-pos {
