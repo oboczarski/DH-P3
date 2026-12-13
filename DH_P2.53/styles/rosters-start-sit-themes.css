@@ -161,7 +161,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-label {
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
-  text-shadow: 0.9px 0.9px 1px #0005;
+  text-shadow: 1px 1px 1px #0008 !important;
 }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-label.ss-side-0 {
         background: linear-gradient( 151deg, #2f3845, #28334bf1 62%, #212532);
@@ -171,7 +171,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-label[hidd
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-score-label { width: max-content; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-label.is-above {transform: translate(-50%,calc(-100% - var(--ss-score-distance)));}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-label.is-below { transform: translate(-50%,var(--ss-score-distance)); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-label.is-status { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; opacity: .65; font-size: 8.5px; font-weight: 400; }
+body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-label.is-status {min-height: 0;padding: 0;border: 0;background: none;box-shadow: none;opacity: .65;font-size: 8.5px;font-weight: 600;font-family: 'Google Sans Flex';letter-spacing: -0.4px;filter: brightness(0.8) saturate(1) grayscale(0.6) drop-shadow(1px 1px 1px #0004);}
 /* Start/Sit positions the label box on the device pixel grid. CSS still
    owns the gap to the point, and the small type stays free of a soft shadow. */
 body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-score-label:is(.is-above,.is-below) {
