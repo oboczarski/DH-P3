@@ -25,7 +25,7 @@
   <link rel="shortcut icon" href="../assets/icons/favicon.ico?v=20250926r5c" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer"/>
   <!-- Rosters page-specific styles (extracted from styles.css) -->
-  <link rel="stylesheet" href="../styles/rosters.css?v=DH4.12-rosters-week-status" />
+  <link rel="stylesheet" href="../styles/rosters.css?v=DH4.13-rosters-view-toggle" />
   <!-- Ownership modal styles (needed for watchlist → ownership flow) -->
   <link rel="stylesheet" href="../styles/ownership.css?v=DH3.1t-vi10" />
   <!-- Rosters Game Logs owns its responsive theme and shares its HUD dial styles with Start/Sit. -->
@@ -162,7 +162,7 @@
             <div class="view-switcher-dropdown">
                 <button id="viewDropdownToggle" class="view-dropdown-toggle" aria-haspopup="true" aria-expanded="false">
                     <i class="fa-solid fa-users" id="viewDropdownIcon" aria-hidden="true"></i>
-                    <span class="switcher-label view-dropdown-label-pos" id="viewDropdownLabel">POS</span>
+                    <span class="switcher-label" id="viewDropdownLabel"><span class="view-dropdown-label-prefix">View:</span><span class="view-dropdown-label-pos">POS</span></span>
                     <i class="fa-solid fa-caret-down view-dropdown-arrow" aria-hidden="true"></i>
                 </button>
                 <!-- Rosters mobile View menu mirrors the richer two-line Data Hub
@@ -720,7 +720,7 @@
   <!-- Refresh both Consistency implementations for the full archived 2025 season. -->
   <!-- Save this tab's mobile view before Safari suspends it. -->
   <script defer src="../scripts/mobile-page-view.js?v=1"></script>
-  <script defer="True" src="../scripts/app.js?v=DH4.12-rosters-week-status"></script>
+  <script defer="True" src="../scripts/app.js?v=DH4.13-rosters-view-toggle"></script>
   <!-- Game Logs header and weekly opponent ranks now share FPFA authority with the breakdown. -->
   <!-- Refresh the independent local season CSV loader used by every roster stat view. -->
   <!-- Refresh Rosters' independent PROJ-tab loader with its numbered 10–18 columns. -->

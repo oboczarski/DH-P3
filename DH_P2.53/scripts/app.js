@@ -2317,11 +2317,12 @@ function setRosterView(view, { render = true } = {}) {
     const isCondensed = view === 'condensed';
     const isPositionalFamily = isPositional || isCondensed;
 
-    // Keep the mobile toggle's selected icon and POS accent with the short label.
+    // The mobile toggle keeps its View: POS label and POS accent. The menu
+    // options use their shorter titles from the Rosters HTML.
     if (viewDropdownIcon && viewDropdownLabel) {
         if (isPositional) {
             viewDropdownIcon.className = 'fa-solid fa-users';
-            viewDropdownLabel.textContent = 'POS';
+            viewDropdownLabel.innerHTML = '<span class="view-dropdown-label-prefix">View:</span><span class="view-dropdown-label-pos">POS</span>';
         } else if (isCondensed) {
             viewDropdownIcon.className = 'fa-solid fa-compress';
             viewDropdownLabel.textContent = 'Condensed';
@@ -2329,7 +2330,6 @@ function setRosterView(view, { render = true } = {}) {
             viewDropdownIcon.className = 'fa-solid fa-list-ol';
             viewDropdownLabel.textContent = 'Lineup';
         }
-        viewDropdownLabel.classList.toggle('view-dropdown-label-pos', isPositional);
     }
 
     // Update dropdown menu options active state (mobile)

@@ -4419,11 +4419,16 @@ body[data-page="rosters"] .nav-more-item:focus-visible {
 }
 
 @media (max-width: 819px) {
-  /* Keep the active view name centered. Only POS receives the cool tint. */
+  /* Separate the mobile toggle's neutral prefix from the tinted POS label. */
   body[data-page="rosters"] #viewDropdownLabel {
     display: inline-flex;
     align-items: baseline;
     justify-content: center;
+    gap: 0.24em;
+  }
+
+  body[data-page="rosters"] .view-dropdown-label-prefix {
+    color: inherit;
   }
 
   body[data-page="rosters"] .view-dropdown-label-pos {
