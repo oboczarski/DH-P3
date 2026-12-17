@@ -182,7 +182,7 @@
 // Refresh the restored audit cards and six-column mobile summary together.
 // Refresh the Rosters weekly opponent marks, BYE chips and mobile chart fit together.
 // Refresh the mobile Consistency panel with the x-axis against the bottom border.
-const CACHE_NAME = 'DH4.13-rosters-view-toggle';
+const CACHE_NAME = 'DH4.14-rosters-ppr-comparison';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install

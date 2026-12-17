@@ -284,6 +284,50 @@ body[data-page="rosters"] .ss-panel-header {display: flex;justify-content: space
 body[data-page="rosters"] .ss-panel-header > div:first-child { display: flex; align-items: center; gap: 7px; min-width: 0; }
 body[data-page="rosters"] .ss-panel-header > div > .ss-icon { color: #96bbd6; width: 16px; height: 16px; }
 body[data-page="rosters"] .ss-panel-header h3 {color: #d6e1f0;font-size: 12px;font-weight: 500;letter-spacing: -.2px;text-transform: capitalize;}
+/* Comparison help uses the Game Logs SOS popover styling. Anchor it to the
+   full panel header so narrow viewports have room for the explanation. */
+body[data-page="rosters"] .ss-panel-header:has(.ss-panel-help) { position: relative; }
+body[data-page="rosters"] .ss-panel-help { flex: 0 0 auto; }
+body[data-page="rosters"] .ss-panel-help summary {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  color: #7c8aa3;
+  list-style: none;
+  cursor: pointer;
+}
+body[data-page="rosters"] .ss-panel-help summary::-webkit-details-marker { display: none; }
+body[data-page="rosters"] .ss-panel-help summary .ss-icon { width: 12px; height: 12px; }
+body[data-page="rosters"] .ss-panel-help summary:focus-visible { outline: 2px solid #a8bbdb; outline-offset: 2px; }
+body[data-page="rosters"] .ss-panel-help[open] summary,
+body[data-page="rosters"] .ss-panel-help summary:hover { color: #d0daed; }
+body[data-page="rosters"] .ss-panel-help-content {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 3px);
+  inset-inline: 10px;
+  max-width: 380px;
+  padding: 10px 12px;
+  border: 1px solid #8e9db440;
+  border-radius: 8px;
+  background: #131b2c;
+  box-shadow: 0 8px 22px #0008;
+  color: #c1ccdf;
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: left;
+}
+body[data-page="rosters"] .ss-panel-help-content p { margin: 0; }
+body[data-page="rosters"] .ss-panel-help-content p + p { margin-top: 4px; }
+body[data-page="rosters"] .ss-panel-help-content hr { margin: 7px 0; border: 0; border-top: 1px solid #8e9db440; }
+body[data-page="rosters"] .ss-panel-help-content strong { color: #e1e8f7; font-weight: 600; }
+@media (min-width: 820px) {
+  body[data-page="rosters"] .ss-panel-help summary { width: 26px; height: 26px; }
+  body[data-page="rosters"] .ss-panel-help summary .ss-icon { width: 15px; height: 15px; }
+  body[data-page="rosters"] .ss-panel-help-content { inset-inline: 12px; font-size: 13px; }
+}
 body[data-page="rosters"] .ss-chart-toggle { display: inline-flex; border: 1px solid #c6d9ee20; border-radius: 30px; padding: 3px; background: #0e142540; box-shadow: inset 0 1px 3px #0003; }
 body[data-page="rosters"] .ss-chart-toggle button { padding: 5px 7px; border: 1px solid transparent; border-radius: 20px; background: transparent; color: #8ea1bd; font-size: 8px; }
 body[data-page="rosters"] .ss-chart-toggle button[aria-pressed="true"] { color: #e2eefb; border-color: #a9d8f52a; background: radial-gradient(ellipse at 50% 0%,#82c8e52e,transparent),linear-gradient(100deg,#36495e,#454061); box-shadow: inset 0 1px 2px #d9f3ff1c,0 1px 5px #0003; }
@@ -294,6 +338,8 @@ body[data-page="rosters"] .ss-chart-legend > span:last-child {margin-left: auto;
 /* Only the comparison trajectory scrolls when a season needs more label room.
    Keep the card/page width fixed and leave enough height for both label rows. */
 body[data-page="rosters"] .ss-timeline-viewport { width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #91a3bd55 transparent; }
+/* Keep the plot's hover tooltip below the panel's help popover. */
+body[data-page="rosters"] [data-ss-start-sit] .ss-timeline-viewport { isolation: isolate; }
 body[data-page="rosters"] .ss-timeline-chart {width: 100%;height: 190px;min-width: 0;background: radial-gradient(ellipse at 18% 50%,#397f9d09,transparent 65%),radial-gradient(ellipse at 80% 20%,#8662cb0a,transparent 60%);}
 body[data-page="rosters"] .ss-chart-caption {display: flex;justify-content: space-between;padding: 0 13px 4px;color: #91a3bd;font-size: 7px;}
 body[data-page="rosters"] .ss-chart-empty { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 11px; color: #93a9c4; }

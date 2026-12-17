@@ -9986,9 +9986,9 @@ function buildRostersDecisionPlayer(input) {
             points = numeric(matchupPoints) ?? (Object.keys(scoringSettings).length ? calculateFantasyPoints(line, scoringSettings) : null);
             gameLogsWithData.push({ week, stats: { ...line } });
         }
-        // The PPR rail uses the 2026 recorded flag (includes GM_P) or archived
-        // GM_P. Count real special-teams games even with zero offensive snaps.
-        // Older rows without participation metadata retain the snap check.
+        // The comparison chart and rail share this published PPR result.
+        // Count confirmed appearances even with zero offensive snaps; use
+        // league points above for the Start/Sit selection preview's sparkline.
         const played = line?.__playedGame ?? line?.__hasRecordedStats ?? !dnp;
         const ppr = recorded && !bye && played ? numeric(line.fpt_ppr) : null;
         // A missed game's PROJ cell can still hold its pregame estimate. The

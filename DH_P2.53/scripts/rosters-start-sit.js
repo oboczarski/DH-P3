@@ -148,6 +148,7 @@
   const icon = (name, extra = '') => {
     const paths = {
       chart: '<path d="M3 17 8 11l4 3 8-10M15 4h5v5"/><path d="M3 3v18h18"/>',
+      info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
       layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
       spark: '<path d="m12 2 2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7L12 2Z"/>',
       close: '<path d="m6 6 12 12M6 18 18 6"/>', down: '<path d="m6 9 6 6 6-6"/>',
@@ -628,7 +629,11 @@
   }
   function weeklyTable(players) {
     const weeks = [...new Set(players.flatMap(player => player.weekly.map(item => item.week)))].sort((a, b) => a - b);
-    return `<details class="ss-weekly-table"><summary>Explore weekly values ${icon('down')}</summary><div><table><caption>Recorded weekly fantasy points · league scoring</caption><thead><tr><th scope="col">Week</th>${players.map(player => `<th scope="col">${escape(player.name)}</th>`).join('')}</tr></thead><tbody>${weeks.map(week => `<tr><th scope="row">${week}</th>${players.map(player => { const item = player.weekly.find(row => row.week === week); return `<td>${item?.points != null ? fmt(item.points) : escape(item?.status || '—')}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+    return `<details class="ss-weekly-table"><summary>Explore weekly values ${icon('down')}</summary><div><table><caption>Recorded weekly fantasy points · PPR</caption><thead><tr><th scope="col">Week</th>${players.map(player => `<th scope="col">${escape(player.name)}</th>`).join('')}</tr></thead><tbody>${weeks.map(week => `<tr><th scope="row">${week}</th>${players.map(player => { const item = player.weekly.find(row => row.week === week); return `<td>${Number.isFinite(item?.ppr) ? fmt(item.ppr) : escape(item?.status || '—')}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  }
+  // Match the Game Logs SOS help disclosure for pointer, touch, and keyboard.
+  function comparisonPanelHelp(label, content) {
+    return `<details class="ss-panel-help"><summary aria-label="${escape(label)}">${icon('info')}</summary><div class="ss-panel-help-content">${content}</div></details>`;
   }
   // Start/Sit maps rank 1 to the outside ring and keeps the tighter top-seven
   // band and minimum radius. Missing ranks still leave gaps in the trace.
@@ -866,17 +871,39 @@
     const radarHeadingId = 'ss-radar-heading';
     const radarContext = same ? `${pair[0].pos} · HEAD TO HEAD` : 'SHARED POSITION METRICS';
     const radarTitle = comparisonPanelTitles('Performance radar', 'target', radarContext, radarHeadingId);
+    const scoringHelp = comparisonPanelHelp('About scoring comparison',
+      '<p>Weekly fantasy points use standard PPR scoring, independent of league settings.</p>');
+    const consistencyHelp = comparisonPanelHelp('About consistency and ceiling', `
+      <p><strong>Consistency %</strong> ➜ Percentage of games played hitting the positional fantasy point threshold. Thresholds reflect Historical Avg. minimums for QB<strong>2</strong>, RB<strong>2</strong>, WR<strong>2</strong>, TE<strong>1</strong>.</p>
+      <hr>
+      <p><strong>Ceiling</strong> ➜ Average of Top 3 weeks.</p>
+      <p><strong>Floor</strong> ➜ Average of Bottom 3 weeks.</p>
+      <p>Represents players’ realistic range of outcomes—providing a stable measure of their upside &amp; downside while mitigating the impact of single-week outliers.</p>`);
     return `<div class="ss-dashboard" data-ss-theme="dm" data-ss-start-sit${positionalStyle(palettes, pair[0].basePos || pair[0].pos)}><header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">${model.fromTrade ? 'PLAYER COMPARISON' : 'START / SIT · COMPARISON'}</span><h1>Head to head<span class="ss-season-pill">${escape(model.season)}</span></h1></div></div><div class="ss-dashboard-actions"><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-close aria-label="Close player comparison">${icon('close')}</button></div></header>
       <div class="ss-dashboard-scroll"><div class="ss-comparison-pickers"><label class="ss-side-0"><span>A</span><select aria-label="First comparison player" data-ss-pick="0">${selectedOptions(0)}</select>${icon('down')}</label><button class="ss-swap ss-icon-button" type="button" data-ss-swap aria-label="Swap compared players">${icon('swap')}</button><label class="ss-side-1"><span>B</span><select aria-label="Second comparison player" data-ss-pick="1">${selectedOptions(1)}</select>${icon('down')}</label></div>
       <div class="ss-hero"><div class="ss-hero-orbit" aria-hidden="true"></div>${pair.map((player, side) => playerHero(player, side, model.week)).join('')}<span class="ss-hero-vs" aria-hidden="true">VS</span></div>
       <div class="ss-projection-insight">${icon('pulse')}<span>${number(pair[0].projection) !== null && number(pair[1].projection) !== null ? Math.abs(pair[0].projection - pair[1].projection) < .05 ? 'Level projections for this week' : `<b class="ss-side-${pair[0].projection > pair[1].projection ? 0 : 1}">${escape(comparisonName(pair[pair[0].projection > pair[1].projection ? 0 : 1]))}</b> projects <strong>${fmt(Math.abs(pair[0].projection - pair[1].projection))}</strong> points higher` : 'Compare season production while projections are unavailable'}</span><span class="ss-micro-label">WK ${model.week || '—'} OUTLOOK</span></div>
-      <div class="ss-analytics-grid"><section class="ss-panel ss-timeline"><header class="ss-panel-header"><div>${icon('chart')}<h3>Scoring Comparison</h3></div><div class="ss-chart-toggle" role="group" aria-label="Scoring chart view"><button type="button" data-ss-chart="weekly" aria-pressed="${chartMode === 'weekly'}">Weekly</button><button type="button" data-ss-chart="cumulative" aria-pressed="${chartMode === 'cumulative'}">Cumulative</button></div></header><div class="ss-chart-legend">${pair.map((player, side) => `<span class="ss-side-${side}"><i></i>${escape(comparisonName(player))}&nbsp;[${weeklyWins[side]}]</span>`).join('')}<span>LEAGUE PTS</span></div><div class="ss-timeline-viewport"><div class="ss-timeline-chart" role="img" aria-label="${chartMode === 'weekly' ? 'Weekly' : 'Cumulative'} fantasy points for ${escape(pair.map(player => player.name).join(' and '))}"></div></div><div class="ss-chart-caption"><span>Recorded games only</span><span>Unplayed weeks show status</span></div>${weeklyTable(pair)}</section>
-      <section class="ss-panel ss-reliability"><header class="ss-panel-header"><div>${icon('shield')}<h3>Consistency & ceiling</h3></div><span class="ss-micro-label">PPR BASELINE</span></header><div class="ss-consistency-rings">${pair.map((player, side) => ring(player, side, palettes[side], rails[side])).join('')}</div></section></div>
+      <div class="ss-analytics-grid">
+        <section class="ss-panel ss-timeline">
+          <header class="ss-panel-header"><div>${icon('chart')}<h3>Scoring Comparison</h3>${scoringHelp}</div><div class="ss-chart-toggle" role="group" aria-label="Scoring chart view"><button type="button" data-ss-chart="weekly" aria-pressed="${chartMode === 'weekly'}">Weekly</button><button type="button" data-ss-chart="cumulative" aria-pressed="${chartMode === 'cumulative'}">Cumulative</button></div></header>
+          <div class="ss-chart-legend">${pair.map((player, side) => `<span class="ss-side-${side}"><i></i>${escape(comparisonName(player))}&nbsp;[${weeklyWins[side]}]</span>`).join('')}<span>PPR PTS</span></div>
+          <div class="ss-timeline-viewport"><div class="ss-timeline-chart" role="img" aria-label="${escape(scoringChartLabel(pair, chartMode))}"></div></div>
+          <div class="ss-chart-caption"><span>Recorded games only</span><span>Unplayed weeks show status</span></div>${weeklyTable(pair)}
+        </section>
+        <section class="ss-panel ss-reliability">
+          <header class="ss-panel-header"><div>${icon('shield')}<h3>Consistency & ceiling</h3>${consistencyHelp}</div><span class="ss-micro-label">PPR BASELINE</span></header>
+          <div class="ss-consistency-rings">${pair.map((player, side) => ring(player, side, palettes[side], rails[side])).join('')}</div>
+        </section>
+      </div>
       <div class="ss-detail-heading"><h2>Season stats</h2></div><div class="ss-stat-contract"><span>${same ? `${escape(pair[0].pos)} · Game Logs season stats` : 'Mixed positions · Data Hub Overview'}</span></div>
       ${detailPanels}
       ${radarTitle.divider}<section class="ss-panel ss-performance" id="ss-section-radar" aria-labelledby="${radarHeadingId}">${radarTitle.header}<div class="ss-radar-legend">${pair.map((player, side) => `<span class="ss-side-${side}"><i>${side === 0 ? '●' : '◆'}</i>${escape(comparisonName(player))}</span>`).join('')}<small>OUTWARD = STRONGER RANK</small></div><div class="ss-radar-region">${performanceRadar(pair, true)}</div><p class="ss-radar-note">${same ? 'Game Logs positional metrics' : 'Shared Game Logs metrics · each position retains its rank scale'} · A values above B · dimmed labels trail the other player. Unranked metrics keep their values and leave gaps.</p></section>
       ${production(pair)}
-      <footer class="ss-data-note">${icon('target')}<p>FPTS & PPG follow your league scoring. Other season metrics, ceiling and consistency follow the published stats. Positional ranks retain Game Logs qualification. <span>— Unavailable &nbsp; · &nbsp; 0 Recorded zero &nbsp; · &nbsp; Dimmed label Trails the other player</span></p></footer></div></div>`;
+      <footer class="ss-data-note">${icon('target')}<p>Season FPTS & PPG follow your league scoring. Other season metrics, ceiling and consistency follow the published stats. Positional ranks retain Game Logs qualification. <span>— Unavailable &nbsp; · &nbsp; 0 Recorded zero &nbsp; · &nbsp; Dimmed label Trails the other player</span></p></footer></div></div>`;
+  }
+
+  function scoringChartLabel(players, mode) {
+    return `${mode === 'cumulative' ? 'Cumulative' : 'Weekly'} PPR fantasy points for ${players.map(player => player.name).join(' and ')}`;
   }
 
   function seriesFor(players, mode) {
@@ -884,10 +911,12 @@
     return { weeks, series: players.map(player => {
       let total = 0;
       return weeks.map(week => {
-        const item = player.weekly.find(row => row.week === week);
-        if (number(item?.points) === null) return null;
-        total += item.points;
-        return mode === 'cumulative' ? total : item.points;
+        // Use the same recorded PPR values as the Spectrum Rail, including
+        // genuine zero-point games. Missing weeks have no result to total.
+        const score = player.weekly.find(row => row.week === week)?.ppr;
+        if (!Number.isFinite(score)) return null;
+        total += score;
+        return mode === 'cumulative' ? total : score;
       });
     }) };
   }
@@ -945,35 +974,48 @@
   function scoringLabelMarkup(items) {
     return items.map(item => `<span class="ss-score-label ss-side-${item.side}${item.status ? ' is-status' : ''} ${item.above ? 'is-above' : 'is-below'}" data-ss-score-side="${item.side}" data-ss-score-index="${item.index}">${escape(item.text)}</span>`).join('');
   }
-  // Keep Start/Sit score chips at their week positions. If two chips collide
-  // on a narrow or late-season chart, move the later chip by the smallest
-  // clear vertical offset within the plot and above the week-label strip.
-  function staggerScoringLabels(overlay, nodes, pixelRatio) {
-    const bounds = overlay.getBoundingClientRect();
-    const bottom = bounds.bottom - (START_SIT_TIMELINE_INSETS.bottom - START_SIT_WEEK_LABEL_MARGIN);
-    const labels = nodes.filter(node => !node.hidden).map(node => ({ node, box: node.getBoundingClientRect() }));
-    labels.sort((a, b) => Number(a.node.dataset.ssScoreIndex) - Number(b.node.dataset.ssScoreIndex));
+  // Fit labels around their own marker. A chip at the bottom edge can flip
+  // above its point instead of jumping toward a different player's line.
+  function placeScoringLabels(labels, bounds, pixelRatio) {
+    const bottom = bounds.height - (START_SIT_TIMELINE_INSETS.bottom - START_SIT_WEEK_LABEL_MARGIN);
+    const snap = (top, round = Math.round) => round((top + bounds.top) * pixelRatio) / pixelRatio - bounds.top;
+    const fits = (top, height) => top >= 0 && top + height <= bottom;
+    // Use vertical point order for each week, independent of series order.
+    const ordered = [...labels].sort((a, b) => a.index - b.index || a.y - b.y || Number(b.above) - Number(a.above));
     const placed = [];
     const gap = 1;
-    for (const { node, box } of labels) {
-      const neighbors = placed.filter(other => box.left < other.right + gap && box.right > other.left - gap);
-      // Move by whole device pixels so staggered chips keep their sharp edges.
-      const candidates = [0, ...neighbors.flatMap(other => [
-        Math.floor((other.top - box.bottom - gap) * pixelRatio) / pixelRatio,
-        Math.ceil((other.bottom - box.top + gap) * pixelRatio) / pixelRatio,
-      ])];
-      const direction = node.classList.contains('is-above') ? -1 : 1;
-      candidates.sort((a, b) => Math.abs(a) - Math.abs(b) || direction * (b - a));
-      const offset = candidates.find(delta => box.top + delta >= bounds.top && box.bottom + delta <= bottom
-        && neighbors.every(other => box.bottom + delta <= other.top - gap || box.top + delta >= other.bottom + gap)) ?? 0;
-      if (offset) node.style.top = `${Number.parseFloat(node.style.top) + offset}px`;
-      placed.push({ left: box.left, right: box.right, top: box.top + offset, bottom: box.bottom + offset });
+    for (const label of ordered) {
+      const { left, right, y, height, distance } = label;
+      // Border contact between adjacent weeks leaves their text readable.
+      // Only overlapping chip interiors need vertical separation.
+      const neighbors = placed.filter(other => left + gap < other.right && right - gap > other.left);
+      const options = [label.above, !label.above].map(above => ({
+        above, top: snap(above ? y - height - distance : y + distance),
+      }));
+      // Keep a close anchor if a dense cluster has no clear local position.
+      let position = options.find(({ top }) => fits(top, height)) || options[0];
+      for (const { above, top } of options) {
+        if (!fits(top, height)) continue;
+        const nearby = [top, ...neighbors.map(other => above
+          ? snap(other.top - height - gap, Math.floor) : snap(other.bottom + gap, Math.ceil))];
+        nearby.sort((a, b) => Math.abs(a - top) - Math.abs(b - top));
+        const clear = nearby.find(candidate => {
+          const shift = above ? top - candidate : candidate - top;
+          return shift >= 0 && shift <= 6 && fits(candidate, height)
+            && neighbors.every(other => candidate + height <= other.top - gap || candidate >= other.bottom + gap);
+        });
+        if (clear === undefined) continue;
+        position = { above, top: clear };
+        break;
+      }
+      placed.push({ ...label, ...position, bottom: position.top + height });
     }
+    return placed;
   }
   // Keep real CSS-styled chips anchored to ECharts' own point coordinates.
   // CSS controls their surface, typography and point gap directly; the chart
   // only supplies position. The overlay never intercepts hover/touch events.
-  function renderScoringLabels(chart, players, mode, isStartSit) {
+  function renderScoringLabels(chart, players, mode) {
     const chartNode = chart.getDom(), items = scoringLabelsFor(players, mode);
     let overlay = chartNode.querySelector('.ss-score-labels:not(.is-measuring)');
     if (!overlay) {
@@ -983,25 +1025,27 @@
       chartNode.appendChild(overlay);
     }
     overlay.innerHTML = scoringLabelMarkup(items);
-    const nodes = [...overlay.children];
-    const sizes = nodes.map(node => node.getBoundingClientRect());
     const pixelRatio = window.devicePixelRatio || 1;
-    const bounds = isStartSit ? overlay.getBoundingClientRect() : null;
-    const margins = isStartSit ? nodes.map(node => Number.parseFloat(getComputedStyle(node).marginTop) || 0) : [];
-    const snap = (position, origin) => Math.round((position + origin) * pixelRatio) / pixelRatio - origin;
-    nodes.forEach((node, index) => {
-      const item = items[index], pixel = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [item.index, item.value]);
+    const bounds = overlay.getBoundingClientRect();
+    const labels = [];
+    [...overlay.children].forEach((node, index) => {
+      const { index: weekIndex, value, above } = items[index];
+      const pixel = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [weekIndex, value]);
       if (!pixel?.every(Number.isFinite)) { node.hidden = true; return; }
-      const { width, height } = sizes[index];
+      const { width, height } = node.getBoundingClientRect();
+      const distance = Math.abs(Number.parseFloat(getComputedStyle(node).marginTop)) || 0;
       const half = width / 2;
       const x = Math.max(half + 1, Math.min(chart.getWidth() - half - 1, pixel[0]));
-      // Start/Sit positions text directly instead of fractionally translating
-      // it. Include the editable CSS margin when snapping the painted box.
-      const y = isStartSit && item.above ? pixel[1] - height : pixel[1];
-      node.style.left = `${isStartSit ? snap(x - half, bounds.left) : x}px`;
-      node.style.top = `${isStartSit ? snap(y + margins[index], bounds.top) - margins[index] : y}px`;
+      const left = Math.round((x - half + bounds.left) * pixelRatio) / pixelRatio - bounds.left;
+      labels.push({ node, index: weekIndex, above, left, right: left + width, y: pixel[1], height, distance });
     });
-    if (isStartSit) staggerScoringLabels(overlay, nodes, pixelRatio);
+    for (const { node, left, top, above, distance } of placeScoringLabels(labels, bounds, pixelRatio)) {
+      node.classList.toggle('is-above', above);
+      node.classList.toggle('is-below', !above);
+      node.style.left = `${left}px`;
+      // The CSS margin supplies the gap. Subtract it from the snapped box.
+      node.style.top = `${top + (above ? distance : -distance)}px`;
+    }
   }
   // Match DataHub's vertical area fade for both Start/Sit players. Keep
   // the fill hues tied to the editable line stops, even for three-stop palettes.
@@ -1039,7 +1083,7 @@
           const index = items[0]?.dataIndex;
           if (index == null) return '';
           const week = data.weeks[index];
-          return `<div style="color:#9aaec7;font-size:10px;letter-spacing:1px;margin-bottom:7px">WEEK ${week} · ${mode === 'cumulative' ? 'CUMULATIVE' : 'FANTASY POINTS'}</div>${players.map((player, side) => {
+          return `<div style="color:#9aaec7;font-size:10px;letter-spacing:1px;margin-bottom:7px">WEEK ${week} · ${mode === 'cumulative' ? 'CUMULATIVE PPR' : 'PPR POINTS'}</div>${players.map((player, side) => {
             const item = player.weekly.find(row => row.week === week);
             return `<div style="display:flex;gap:20px;justify-content:space-between;margin:5px 0"><span style="color:${palettes[side].main}">${escape(player.name)}</span><b>${data.series[side][index] === null ? escape(item?.status || '—') : fmt(data.series[side][index])}</b></div>`;
           }).join('')}`;
@@ -1146,7 +1190,7 @@
         chart.resize();
         const fitWidth = chart.getWidth();
         chart.setOption(timelineOption(pair, chartMode, window.echarts, fitWidth, palettes, lineStops), true);
-        renderScoringLabels(chart, pair, chartMode, true);
+        renderScoringLabels(chart, pair, chartMode);
       };
       const dashboard = model.mount.querySelector('.ss-dashboard');
       const gradientValues = new Map();
@@ -1180,7 +1224,7 @@
         chartMode = button.dataset.ssChart;
         model.mount.querySelectorAll('[data-ss-chart]').forEach(other => other.setAttribute('aria-pressed', String(other === button)));
         refreshChart();
-        chartNode.setAttribute('aria-label', `${chartMode} fantasy points for ${pair.map(player => player.name).join(' and ')}`);
+        chartNode.setAttribute('aria-label', scoringChartLabel(pair, chartMode));
       }));
       const statDock = model.mount.querySelector('.ss-stat-switcher');
       if (statDock) {

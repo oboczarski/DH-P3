@@ -33,7 +33,7 @@ function harness(season = '2026') {
     + slice('function getOpponentDefenseRank(', 'let tableCoreLoaderPromise')
     + slice('function buildRostersDecisionPlayer(input) {', 'async function openRostersDecisionComparison(')
     // Test the actual private renderers without expanding the production API.
-    + presentation.replace('overviewSections: OVERVIEW', 'overviewSections: OVERVIEW, startSitStatGroups, metricRow, statSections, measureStatPlots, sparkline, shortName, projectionMatchup, projectionState, timelineOption, playerHero, radarRadius, performanceRadar, comparisonPalettes, parseCssStops, spectrumStats, hudDial, ring, radarValue, comparisonName, comparisonMarkup, scoringLabelsFor, scoringLabelMarkup, directedDifference'), context);
+    + presentation.replace('overviewSections: OVERVIEW', 'overviewSections: OVERVIEW, startSitStatGroups, metricRow, statSections, measureStatPlots, sparkline, shortName, projectionMatchup, projectionState, timelineOption, playerHero, radarRadius, performanceRadar, comparisonPalettes, parseCssStops, spectrumStats, hudDial, ring, radarValue, comparisonName, comparisonMarkup, scoringLabelsFor, scoringLabelMarkup, placeScoringLabels, directedDifference'), context);
   return context;
 }
 
@@ -217,8 +217,8 @@ test('Overview fields preserve literal source zeros, rates and missing values wi
 
 test('weekly/cumulative chart series align calendar weeks and preserve gaps, zero and negative totals', () => {
   const { seriesFor } = harness().window.RostersStartSit;
-  const players = [{ weekly: [{ week: 1, points: 0 }, { week: 2, points: -2 }, { week: 3, points: null }, { week: 4, points: 8 }] },
-    { weekly: [{ week: 1, points: 4 }, { week: 3, points: 3 }, { week: 4, points: null }] }];
+  const players = [{ weekly: [{ week: 1, ppr: 0 }, { week: 2, ppr: -2 }, { week: 3, ppr: null }, { week: 4, ppr: 8 }] },
+    { weekly: [{ week: 1, ppr: 4 }, { week: 3, ppr: 3 }, { week: 4, ppr: null }] }];
   assert.deepEqual(JSON.parse(JSON.stringify(seriesFor(players, 'cumulative'))), { weeks: [1, 2, 3, 4], series: [[0, -2, null, 6], [4, null, 7, null]] });
   assert.deepEqual(JSON.parse(JSON.stringify(seriesFor(players, 'weekly'))).series, [[0, -2, null, 8], [4, null, 3, null]]);
 });
@@ -229,12 +229,12 @@ test('Start/Sit legend counts wins only in weeks with scores for both players', 
   const players = ['Rome Odunze', 'Malik Nabers'].map(name =>
     context.buildRostersDecisionPlayer({ id: name, pos: 'WR', name }));
   players[0].weekly = [
-    { week: 1, points: 0 }, { week: 2, points: 12 }, { week: 3, points: 5 },
-    { week: 4, points: null, status: 'BYE' }, { week: 5, points: 20 }, { week: 6, points: 8 },
+    { week: 1, ppr: 0, points: 0 }, { week: 2, ppr: 12 }, { week: 3, ppr: 5 },
+    { week: 4, ppr: null, status: 'BYE' }, { week: 5, ppr: 20 }, { week: 6, ppr: 8 },
   ];
   players[1].weekly = [
-    { week: 1, points: -1 }, { week: 2, points: 9 }, { week: 3, points: 5 },
-    { week: 4, points: 20 }, { week: 6, points: 10 },
+    { week: 1, ppr: -1, points: 12 }, { week: 2, ppr: 9 }, { week: 3, ppr: 5 },
+    { week: 4, ppr: 20 }, { week: 6, ppr: 10 },
   ];
   const model = { players, season: '2026' };
   const legend = markup => markup.match(/<div class="ss-chart-legend">(.*?)<\/div>/)[1];
@@ -450,8 +450,8 @@ test('preview and comparison names are native Game Logs buttons and preview acti
 test('trajectory and HTML labels preserve gaps, zero, negatives and every player status in both views', () => {
   const { timelineOption, scoringLabelsFor } = harness().window.RostersStartSit;
   const echarts = { graphic: { LinearGradient: class {} } };
-  const players = [{ name: 'First', weekly: [{ week: 1, points: 0 }, { week: 2, points: -2 }, { week: 3, points: null, status: 'BYE' }, { week: 4, points: 8 }] },
-    { name: 'Second', weekly: [{ week: 1, points: 4 }, { week: 2, points: 4 }, { week: 3, points: null, status: 'IR' }, { week: 4, points: null, status: 'OUT' }] }];
+  const players = [{ name: 'First', weekly: [{ week: 1, ppr: 0 }, { week: 2, ppr: -2 }, { week: 3, ppr: null, status: 'BYE' }, { week: 4, ppr: 8 }] },
+    { name: 'Second', weekly: [{ week: 1, ppr: 4 }, { week: 2, ppr: 4 }, { week: 3, ppr: null, status: 'IR' }, { week: 4, ppr: null, status: 'OUT' }] }];
   for (const mode of ['weekly', 'cumulative']) {
     const option = timelineOption(players, mode, echarts), labels = scoringLabelsFor(players, mode);
     const label = (side, index) => labels.find(item => item.side === side && item.index === index);
@@ -472,15 +472,15 @@ test('trajectory and HTML labels preserve gaps, zero, negatives and every player
     const tooltip = option.tooltip.formatter([{ dataIndex: 2 }]);
     assert.match(tooltip, />BYE<\/b>/);
     assert.match(tooltip, />IR<\/b>/);
-    assert.deepEqual(Array.from(players[0].weekly, row => row.points), [0, -2, null, 8]);
+    assert.deepEqual(Array.from(players[0].weekly, row => row.ppr), [0, -2, null, 8]);
   }
 });
 
 test('trajectory and DOM label statuses extend across injuries without inventing games', () => {
   const { timelineOption, scoringLabelsFor } = harness().window.RostersStartSit;
   const echarts = { graphic: { LinearGradient: class {} } };
-  const players = [{ name: 'First', weekly: [{ week: 1, points: null, status: 'PUP' }, { week: 2, points: 10 }, { week: 3, points: null, status: 'DNR' }] },
-    { name: 'Second', weekly: [{ week: 1, points: null, status: 'IR' }, { week: 2, points: null, status: 'OUT' }, { week: 3, points: null, status: 'reserve' }] }];
+  const players = [{ name: 'First', weekly: [{ week: 1, ppr: null, status: 'PUP' }, { week: 2, ppr: 10 }, { week: 3, ppr: null, status: 'DNR' }] },
+    { name: 'Second', weekly: [{ week: 1, ppr: null, status: 'IR' }, { week: 2, ppr: null, status: 'OUT' }, { week: 3, ppr: null, status: 'reserve' }] }];
   for (const mode of ['weekly', 'cumulative']) {
     const option = timelineOption(players, mode, echarts), labels = scoringLabelsFor(players, mode);
     assert.deepEqual(Array.from(option.series[0].data, point => point.value), [10, 10, 10]);
@@ -490,7 +490,7 @@ test('trajectory and DOM label statuses extend across injuries without inventing
     assert.ok(option.series[1].data.every(point => point.symbolSize === 0));
     assert.equal(labels.at(-1).text, 'RESERVE');
   }
-  players[0].weekly[1] = { week: 2, points: null, status: 'DNP' };
+  players[0].weekly[1] = { week: 2, ppr: null, status: 'DNP' };
   const statusOnly = timelineOption(players, 'weekly', echarts);
   assert.equal(statusOnly.yAxis.min, -1);
   assert.equal(statusOnly.yAxis.max, 1);
@@ -498,9 +498,37 @@ test('trajectory and DOM label statuses extend across injuries without inventing
   assert.equal(scoringLabelsFor(players, 'weekly')[1].text, 'DNP');
 });
 
+test('a bottom-edge score stays beside its marker in either player order', () => {
+  const { placeScoringLabels } = harness().window.RostersStartSit;
+  const weekSix = { index: 5, left: 141, right: 161, height: 14, distance: 1 };
+  const zero = { ...weekSix, y: 168, above: false };
+  const opponent = { ...weekSix, y: 134.5, above: true };
+  const bounds = { top: 0.25, height: 198 };
+  for (const labels of [[opponent, zero], [zero, opponent]]) {
+    const [upper, lower] = placeScoringLabels(labels, bounds, 3);
+    assert.equal(lower.y, zero.y);
+    assert.equal(lower.above, true);
+    assert.ok(zero.y - lower.bottom >= .5 && zero.y - lower.bottom <= 1.5);
+    assert.ok(lower.top > opponent.y);
+    assert.ok(upper.bottom < lower.top);
+  }
+});
+
+test('adjacent weeks that touch leave room to separate a score from its BYE label', () => {
+  const { placeScoringLabels } = harness().window.RostersStartSit;
+  const [previous, score, bye] = placeScoringLabels([
+    { index: 3, left: 73, right: 92, y: 154, height: 14, distance: 1, above: false },
+    { index: 4, left: 92, right: 111, y: 139, height: 14, distance: 1, above: false },
+    { index: 4, left: 92, right: 111, y: 152, height: 8.5, distance: 1, above: false },
+  ], { top: 0, height: 198 }, 3);
+  assert.equal(previous.right, score.left);
+  assert.equal(bye.top, score.bottom + 1);
+  assert.ok(bye.top - bye.y <= 6);
+});
+
 test('full-season comparison retains every HTML score label in the fitted chart', () => {
   const { timelineOption, scoringLabelsFor } = harness().window.RostersStartSit;
-  const players = ['First', 'Second'].map(name => ({ name, weekly: Array.from({ length: 18 }, (_, index) => ({ week: index + 1, points: 30 })) }));
+  const players = ['First', 'Second'].map(name => ({ name, weekly: Array.from({ length: 18 }, (_, index) => ({ week: index + 1, ppr: 30 })) }));
   const echarts = { graphic: { LinearGradient: class {} } };
   for (const mode of ['weekly', 'cumulative']) {
     const option = timelineOption(players, mode, echarts, 320), labels = scoringLabelsFor(players, mode);
@@ -517,7 +545,7 @@ test('Start/Sit fits the complete sequence of recorded weeks and uses compact lo
   const echarts = { graphic: { LinearGradient: class {} } };
   for (const length of [11, 13, 18]) {
     const players = ['First', 'Second'].map(name => ({ name,
-      weekly: Array.from({ length }, (_, index) => ({ week: index + 1, points: 30 })),
+      weekly: Array.from({ length }, (_, index) => ({ week: index + 1, ppr: 30 })),
     }));
     const option = timelineOption(players, 'cumulative', echarts, 290);
     assert.deepEqual(Array.from(option.xAxis.data), Array.from({ length }, (_, index) => `w${index + 1}`));
@@ -699,9 +727,9 @@ test('comparison shows one consistency dial and Spectrum Rail for each player', 
   assert.match(render(), /ceiling unavailable/);
 });
 
-test('Start/Sit rail uses published ceiling and recorded CSV PPR even in a custom league', () => {
+test('the scoring chart and rail share recorded CSV PPR even in a custom league', () => {
   for (const season of ['2025', '2026']) {
-    const context = harness(season), { spectrumStats, comparisonMarkup } = context.window.RostersStartSit;
+    const context = harness(season), { spectrumStats, comparisonMarkup, seriesFor } = context.window.RostersStartSit;
     const state = context.state;
     state[`rosters${season}GameLogs`].latestRecordedWeek = 9;
     state.playerSeasonStats.one = { ceiling: 30.75 };
@@ -722,7 +750,14 @@ test('Start/Sit rail uses published ceiling and recorded CSV PPR even in a custo
     assert.deepEqual({ ...stats }, { floor: 1, median: 2.5, ceiling: 30.75, min: -2, max: 51 });
     const other = context.buildRostersDecisionPlayer({ id: 'two', pos: 'QB', name: 'Other' });
     const players = [player, other];
+    const weekly = seriesFor(players, 'weekly').series[0];
+    assert.deepEqual(Array.from(weekly), [0, -2, null, 5, 51, null, null, null, null]);
+    assert.equal(Math.max(...weekly.filter(Number.isFinite)), stats.max);
+    assert.deepEqual(Array.from(seriesFor(players, 'cumulative').series[0]), [0, -2, null, 3, 54, null, null, null, null]);
     const markup = comparisonMarkup({ players, season }, players, 'weekly');
+    assert.match(markup, /PPR PTS/);
+    assert.match(markup, /<caption>Recorded weekly fantasy points · PPR<\/caption>/);
+    assert.match(markup, /<tr><th scope="row">1<\/th><td>0\.0<\/td><td>—<\/td><\/tr>/);
     assert.equal((markup.match(/class="ss-spectrum-rail"/g) || []).length, 2);
     assert.doesNotMatch(markup, /class="ss-ceiling"|CSTY% and CL · published season values|NaN/);
     const rail = markup.match(/<svg class="ss-spectrum-rail"[^]*?<\/svg>/g);
@@ -856,7 +891,7 @@ test('DM carries the edited cyan/blue/violet player B spectrum into scoring and 
   const echarts = { graphic: { LinearGradient: class { constructor(...args) { this.args = args; } } } };
   const players = [0, 1].map(side => ({ id: String(side), name: `Player ${side}`, pos: 'TE',
     metrics: Object.fromEntries(radarStatsForPosition('TE').map(key => [key, { value: 10, display: '10', rank: side + 1 }])),
-    weekly: [{ week: 1, points: 10 }, { week: 2, points: 30 }] }));
+    weekly: [{ week: 1, ppr: 10 }, { week: 2, ppr: 30 }] }));
   const option = timelineOption(players, 'weekly', echarts);
   const radar = performanceRadar(players);
   const referenceSpectra = [['#1264FF', '#118FFF', '#00C6EF', '#19EDDD'], ['rgba(115,244,255,.72)', 'rgba(91,127,255,.72)', 'rgba(219,109,255,.82)']];
@@ -873,8 +908,8 @@ test('DM carries the edited cyan/blue/violet player B spectrum into scoring and 
 test('DM rounds scoring lines while HTML labels retain player identity and literal statuses', () => {
   const { timelineOption, scoringLabelsFor, scoringLabelMarkup } = harness().window.RostersStartSit;
   const echarts = { graphic: { LinearGradient: class {} } };
-  const players = [{ name: 'First', weekly: [{ week: 1, points: -2 }, { week: 2, points: null, status: '<out>' }] },
-    { name: 'Second', weekly: [{ week: 1, points: 4 }, { week: 2, points: 0 }] }];
+  const players = [{ name: 'First', weekly: [{ week: 1, ppr: -2 }, { week: 2, ppr: null, status: '<out>' }] },
+    { name: 'Second', weekly: [{ week: 1, ppr: 4 }, { week: 2, ppr: 0 }] }];
   const option = timelineOption(players, 'weekly', echarts), markup = scoringLabelMarkup(scoringLabelsFor(players, 'weekly'));
   assert.ok(option.series.every(series => series.smooth > 0 && series.smoothMonotone === 'x' && !series.label.show));
   assert.notEqual(option.series[0].symbol, option.series[1].symbol);
@@ -889,8 +924,8 @@ test('Start/Sit scoring uses a hollow circle, a fine dashed diamond line and ver
   const { timelineOption } = harness().window.RostersStartSit;
   const echarts = { graphic: { LinearGradient: class { constructor(...args) { this.args = args; } } } };
   const players = [
-    { name: 'First', weekly: [{ week: 1, points: 0 }, { week: 2, points: null }, { week: 3, points: 12 }] },
-    { name: 'Second', weekly: [{ week: 1, points: -2 }, { week: 2, points: 4 }, { week: 3, points: 8 }] },
+    { name: 'First', weekly: [{ week: 1, ppr: 0 }, { week: 2, ppr: null }, { week: 3, ppr: 12 }] },
+    { name: 'Second', weekly: [{ week: 1, ppr: -2 }, { week: 2, ppr: 4 }, { week: 3, ppr: 8 }] },
   ];
   for (const mode of ['weekly', 'cumulative']) {
     const { series } = timelineOption(players, mode, echarts, 320);
