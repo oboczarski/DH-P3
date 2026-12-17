@@ -43,7 +43,7 @@ const ROSTERS_CONSISTENCY_GRADIENT_COLORS = {
   solid: "#005cff10",
   high: "#00ffc110",
 };
-// Give the first/last point chips and matching axis labels a few extra pixels.
+// Base inset for the outer weeks before tightening the chip clearance.
 const ROSTERS_CONSISTENCY_EDGE_PADDING_PCT = 3.8;
 const ROSTERS_CONSISTENCY_VERTICAL_PADDING_PCT = 8;
 
@@ -792,8 +792,18 @@ function renderRostersConsistencyChart() {
   requestAnimationFrame(() => {
     if (state.currentGameLogsView !== "consistency" || gameLogsModal?.classList.contains("hidden")
       || gameLogsModal?.classList.contains("is-team-view") || document.querySelector("#gamelogs-tab-pane")?.classList.contains("hidden")) return;
+    // Use layout dimensions so the modal's opening scale animation does not
+    // affect the positions shared by the curve, chips and axis.
+    const plotStyle = getComputedStyle(pointsLayer);
+    const plot = {
+      left: parseFloat(plotStyle.left),
+      width: parseFloat(plotStyle.width),
+      height: parseFloat(plotStyle.height),
+    };
     if (!data) {
-      renderRostersConsistencyXAxis({ axisWeeks: getRostersConsistencyAxisWeeks() });
+      const axisWeeks = getRostersConsistencyAxisWeeks();
+      const weekXs = getRostersConsistencyWeekXs(plot.width, axisWeeks.length);
+      renderRostersConsistencyXAxis(xAxisEl, { axisWeeks }, plot, weekXs);
       renderRostersConsistencyZoneSummary(null);
       pointsLayer.querySelectorAll(".weekly-point, .weekly-skip-label, .weekly-average").forEach((node) => node.remove());
       if (rostersCurveSvg) {
@@ -804,9 +814,9 @@ function renderRostersConsistencyChart() {
       hydrateRostersConsistencyProgressCircles(data);
       return;
     }
-    renderRostersConsistencyXAxis(data);
     renderRostersConsistencyZoneSummary(data);
-    renderRostersConsistencyPoints(data);
+    const weekXs = renderRostersConsistencyPoints(pointsLayer, data, plot);
+    renderRostersConsistencyXAxis(xAxisEl, data, plot, weekXs);
     hydrateRostersConsistencyProgressCircles(data);
     const hasVisibleStatus = data.axisWeeks.some((week) => data.skippedLabels?.[week]);
     if (!data.chartSeries.length && !hasVisibleStatus) {
@@ -875,31 +885,25 @@ function renderRostersConsistencyZoneSummary(data) {
   if (highEl) highEl.textContent = String(high);
 }
 
-function renderRostersConsistencyXAxis(data) {
-  const xAxisEl = document.querySelector("#weekly-chart-x-axis");
-  if (!xAxisEl) {
-    return;
-  }
+function renderRostersConsistencyXAxis(xAxisEl, data, plot, weekXs) {
   xAxisEl.innerHTML = "";
   // Keep the compact mobile week prefix and number together above the logo.
   const isMobile = typeof window !== "undefined"
     && typeof window.matchMedia === "function"
     && window.matchMedia("(max-width: 540px)").matches;
-  const weeks = data?.axisWeeks?.length ? data.axisWeeks : getRostersConsistencyAxisWeeks();
-  const playedWeeks = new Set(Array.isArray(data?.chartSeries) ? data.chartSeries.map((entry) => entry.week) : []);
-  const totalSlots = weeks.length || 1;
-  const spanSlots = Math.max(1, totalSlots - 1);
-  const edgePaddingPct = getRostersEdgePaddingPct(totalSlots);
-  // Limit wide logos to the actual distance between ticks on dense phone axes.
-  const slotWidthPct = (100 - edgePaddingPct * 2) / spanSlots;
-  xAxisEl.style.setProperty("--axis-week-width", `${slotWidthPct}%`);
-  if (edgePaddingPct > 0) {
-    xAxisEl.dataset.padding = edgePaddingPct;
+  const weeks = data.axisWeeks;
+  const playedWeeks = new Set(data.chartSeries?.map((entry) => entry.week));
+  // Translate the shared plot positions into the axis's own coordinate space.
+  // Its side insets differ from the SVG, especially on narrow phones.
+  const axisOffset = plot.left - parseFloat(getComputedStyle(xAxisEl).left);
+  const slotWidth = weeks.length > 1 ? weekXs[1] - weekXs[0] : plot.width;
+  xAxisEl.style.setProperty("--axis-week-width", `${slotWidth}px`);
+  if (weeks.length > 1 && plot.width > 0) {
+    xAxisEl.dataset.padding = (weekXs[0] / plot.width) * 100;
   } else {
     delete xAxisEl.dataset.padding;
   }
   weeks.forEach((week, slotIndex) => {
-    const pctX = totalSlots === 1 ? 50 : edgePaddingPct + slotIndex * slotWidthPct;
     const label = document.createElement("span");
     const weekText = document.createElement("span");
     weekText.className = "axis-week-text";
@@ -932,7 +936,7 @@ function renderRostersConsistencyXAxis(data) {
     if (playedWeeks.size && !playedWeeks.has(week)) {
       weekText.classList.add("axis-week-missed");
     }
-    label.style.left = `${pctX}%`;
+    label.style.left = `${axisOffset + weekXs[slotIndex]}px`;
     xAxisEl.appendChild(label);
   });
 }
@@ -1173,67 +1177,42 @@ function buildRostersAreaPath(points, height) {
   return `${curvePath} L ${lastPoint.x} ${height} L ${firstPoint.x} ${height} Z`;
 }
 
-function extendRostersCurvePoints(points) {
-  if (!points?.length) {
-    return [];
-  }
-  if (points.length === 1) {
-    return [
-      { ...points[0], x: 0 },
-      { ...points[0], x: 100 },
-    ];
-  }
+function extendRostersCurvePoints(points, startX, endX) {
+  const first = points[0];
+  const last = points.at(-1);
   return [
-    { ...points[0], x: 0 },
+    ...(first.x > startX ? [{ ...first, x: startX }] : []),
     ...points,
-    { ...points[points.length - 1], x: 100 },
+    ...(last.x < endX ? [{ ...last, x: endX }] : []),
   ];
 }
 
-function drawRostersSegmentedCurve(pointsLayer, relativePoints, data) {
-  if (!pointsLayer || relativePoints.length < 2) {
-    if (rostersCurveSvg) {
-      const areaPath = rostersCurveSvg.querySelector(".weekly-area-path");
-      if (areaPath) {
-        areaPath.setAttribute("d", "");
-      }
-      const lineGroup = rostersCurveSvg.querySelector(".weekly-line-group");
-      if (lineGroup) {
-        lineGroup.innerHTML = "";
-      }
-    }
-    return;
-  }
-  const bounds = pointsLayer.getBoundingClientRect();
-  const width = bounds.width || pointsLayer.clientWidth || pointsLayer.offsetWidth;
-  const height = bounds.height || pointsLayer.clientHeight || pointsLayer.offsetHeight;
-  if (!width || !height) {
-    return;
-  }
-  const absolutePoints = relativePoints.map((point) => ({
-    x: (point.x / 100) * width,
-    y: (point.y / 100) * height,
-    value: point.value,
-  }));
+function drawRostersSegmentedCurve(pointsLayer, points, plot, weekXs, thresholds) {
+  const { width, height } = plot;
+  if (!points.length || !width || !height) return;
   const { svg, defs, areaPath, lineGroup } = ensureRostersCurveInfrastructure(pointsLayer);
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg.setAttribute("width", width);
   svg.setAttribute("height", height);
-  updateRostersConsistencyAreaGradient(defs, height, data.thresholds);
+  updateRostersConsistencyAreaGradient(defs, height, thresholds);
   ensureRostersConsistencyLineFilter(defs);
   ensureRostersConsistencyAreaFilter(defs);
-  areaPath.setAttribute("d", buildRostersAreaPath(absolutePoints, height));
+  // Keep the shaded area full-width. Limit the stroke to the visible week
+  // range, carrying the nearest value through any missed edge weeks as before.
+  const areaPoints = extendRostersCurvePoints(points, 0, width);
+  areaPath.setAttribute("d", buildRostersAreaPath(areaPoints, height));
   areaPath.setAttribute("fill", `url(#${ROSTERS_CONSISTENCY_AREA_GRADIENT_ID})`);
   areaPath.setAttribute("fill-opacity", "0.92");
   areaPath.setAttribute("filter", `url(#${ROSTERS_CONSISTENCY_AREA_FILTER_ID})`);
   lineGroup.innerHTML = "";
-  const thresholdValues = getRostersSegmentThresholds(data.thresholds);
-  for (let index = 0; index < absolutePoints.length - 1; index += 1) {
+  const linePoints = extendRostersCurvePoints(points, weekXs[0], weekXs.at(-1));
+  const thresholdValues = getRostersSegmentThresholds(thresholds);
+  for (let index = 0; index < linePoints.length - 1; index += 1) {
     const baseSegment = createRostersCubicSegment(
-      absolutePoints[index],
-      absolutePoints[index + 1],
-      absolutePoints[index].value,
-      absolutePoints[index + 1].value,
+      linePoints[index],
+      linePoints[index + 1],
+      linePoints[index].value,
+      linePoints[index + 1].value,
     );
 
     // Consistency Chart Line Stroke Width 
@@ -1243,7 +1222,7 @@ function drawRostersSegmentedCurve(pointsLayer, relativePoints, data) {
       const path = document.createElementNS(ROSTERS_SVG_NS, "path");
       path.setAttribute("d", rostersCubicSegmentToPath(segment));
       path.setAttribute("fill", "none");
-      path.setAttribute("stroke", getRostersConsistencyBucket((segment.v0 + segment.v1) / 2, data.thresholds).color);
+      path.setAttribute("stroke", getRostersConsistencyBucket((segment.v0 + segment.v1) / 2, thresholds).color);
       path.setAttribute("stroke-width", "2");
       path.setAttribute("stroke-linecap", "round");
       path.setAttribute("stroke-linejoin", "round");
@@ -1253,12 +1232,15 @@ function drawRostersSegmentedCurve(pointsLayer, relativePoints, data) {
   }
 }
 
-function getRostersEdgePaddingPct(slotCount) {
-  if (slotCount <= 1) return 0;
-  // A small pixel minimum keeps the longer fractional stat chips inside even
-  // a 320px phone. Axis and plot read this same width to retain aligned weeks.
-  const width = document.querySelector("#weekly-chart-points")?.clientWidth;
-  return Math.max(ROSTERS_CONSISTENCY_EDGE_PADDING_PCT, width > 0 ? (16 / width) * 100 : 0);
+function getRostersConsistencyWeekXs(width, weekCount, edgeChips = []) {
+  if (weekCount <= 1) return weekCount ? [width / 2] : [];
+  // Reduce the side inset by 3px where possible. Reserve 2px of clearance
+  // for wider stat or status chips and keep them centered on their ticks.
+  const preferredInset = Math.max(width * ROSTERS_CONSISTENCY_EDGE_PADDING_PCT / 100, 16) - 3;
+  const chipInset = Math.max(0, ...edgeChips.map(chip => chip.offsetWidth / 2 + 2));
+  const inset = Math.min(Math.max(preferredInset, chipInset), width / 2);
+  const span = width - inset * 2;
+  return Array.from({ length: weekCount }, (_, index) => inset + span * (index / (weekCount - 1)));
 }
 
 function yFromRostersConsistencyPoints(points) {
@@ -1268,36 +1250,21 @@ function yFromRostersConsistencyPoints(points) {
   return ROSTERS_CONSISTENCY_VERTICAL_PADDING_PCT + ((rawPct / 100) * paddedRange);
 }
 
-function renderRostersConsistencyPoints(data) {
-  const pointsLayer = document.querySelector("#weekly-chart-points");
-  if (!pointsLayer) {
-    return;
-  }
+function renderRostersConsistencyPoints(pointsLayer, data, plot) {
   pointsLayer.querySelectorAll(".weekly-point, .weekly-skip-label, .weekly-average").forEach((node) => node.remove());
   if (rostersCurveSvg) {
     rostersCurveSvg.remove();
     rostersCurveSvg = null;
   }
-  const chartSeries = data.chartSeries || data.series;
-  const axisWeeks = data.axisWeeks.length ? data.axisWeeks : chartSeries.map((entry) => entry.week);
-  const totalSlots = axisWeeks.length || chartSeries.length || 1;
-  // Render status-only charts too; an injured player may have no scored games.
-  const spanSlots = Math.max(1, totalSlots - 1);
-  const edgePaddingPct = getRostersEdgePaddingPct(totalSlots);
-  const curvePoints = [];
+  const { chartSeries, axisWeeks } = data;
+  const markers = new Map();
   chartSeries.forEach((entry) => {
-    const slotIndex = Math.max(0, axisWeeks.indexOf(entry.week));
-    const pctX = totalSlots === 1
-      ? 50
-      : edgePaddingPct + ((100 - edgePaddingPct * 2) * (slotIndex / spanSlots));
     const pctY = yFromRostersConsistencyPoints(entry.pts);
-    curvePoints.push({ x: pctX, y: pctY, value: entry.pts });
     const bucket = getRostersConsistencyBucket(entry.pts, data.thresholds);
     const pointEl = document.createElement("div");
     pointEl.className = "weekly-point";
     pointEl.dataset.zone = bucket.name;
     pointEl.style.setProperty("--point-color", bucket.color);
-    pointEl.style.left = `${pctX}%`;
     pointEl.style.top = `${pctY}%`;
     const rawValue = Number.isFinite(entry.originalPts) ? entry.originalPts : entry.pts;
     const position = data.position;
@@ -1340,16 +1307,13 @@ function renderRostersConsistencyPoints(data) {
     }
     pointEl.appendChild(label);
     pointsLayer.appendChild(pointEl);
+    markers.set(entry.week, { element: pointEl, chip: label, value: entry.pts, pctY });
   });
   const skipped = data.skippedLabels || {};
-  const playedWeekSet = new Set(chartSeries.map((entry) => entry.week));
-  axisWeeks.forEach((week, slotIndex) => {
-    if (!skipped[week] || playedWeekSet.has(week)) {
+  axisWeeks.forEach((week) => {
+    if (!skipped[week] || markers.has(week)) {
       return;
     }
-    const pctX = totalSlots === 1
-      ? 50
-      : edgePaddingPct + ((100 - edgePaddingPct * 2) * (slotIndex / spanSlots));
     const previous = [...chartSeries].reverse().find((entry) => entry.week < week);
     const next = chartSeries.find((entry) => entry.week > week);
     let interpolatedPoints = null;
@@ -1365,13 +1329,26 @@ function renderRostersConsistencyPoints(data) {
     marker.className = "weekly-skip-label";
     marker.textContent = skipped[week];
     marker.title = `WK${week}: ${skipped[week]}`;
-    marker.style.left = `${pctX}%`;
     // With no neighboring game, center the status without inventing a score.
     marker.style.top = Number.isFinite(interpolatedPoints) ? `${yFromRostersConsistencyPoints(interpolatedPoints)}%` : "50%";
     pointsLayer.appendChild(marker);
+    markers.set(week, { element: marker, chip: marker });
   });
-  if (curvePoints.length) drawRostersSegmentedCurve(pointsLayer, extendRostersCurvePoints(curvePoints), data);
+  const edgeChips = [markers.get(axisWeeks[0])?.chip, markers.get(axisWeeks.at(-1))?.chip].filter(Boolean);
+  const weekXs = getRostersConsistencyWeekXs(plot.width, axisWeeks.length, edgeChips);
+  const curvePoints = [];
+  axisWeeks.forEach((week, index) => {
+    const marker = markers.get(week);
+    if (!marker) return;
+    const x = weekXs[index];
+    marker.element.style.left = `${x}px`;
+    if (Number.isFinite(marker.value)) {
+      curvePoints.push({ x, y: (marker.pctY / 100) * plot.height, value: marker.value });
+    }
+  });
+  drawRostersSegmentedCurve(pointsLayer, curvePoints, plot, weekXs, data.thresholds);
   renderRostersConsistencyAverage(pointsLayer, data);
+  return weekXs;
 }
 
 function styleRostersConsistencyDial(circle, progress, hasValue) {
