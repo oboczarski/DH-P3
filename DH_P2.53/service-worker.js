@@ -187,7 +187,8 @@
 // Refresh the Matchups weekly bar widths and defense subtitle together.
 // Refresh the Rosters matchup breakdown with wider weekly bars.
 // Refresh the mobile Matchups toolbar and expanded player filters together.
-const CACHE_NAME = 'DH4.19-matchups-mobile-filters';
+// Refresh the compact Show All option in the mobile Matchups FPTS menu.
+const CACHE_NAME = 'DH4.20-matchups-show-all';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install
