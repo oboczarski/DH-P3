@@ -293,7 +293,7 @@ body:where([data-page="matchups"]) { background:#050b13; }
     align-items:center;
     padding:7px 9px;
     gap: 7px 11px;
-    margin-bottom:8px;
+    margin-bottom: 3px;
     }
 }
 
@@ -2172,7 +2172,7 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
 @media (max-width:620px) {
   :where(body[data-page="matchups"]) .expandedPlayers .playerFilters {
     display:grid;
-    grid-template-columns:minmax(0, 1fr) clamp(88px, 26vw, 130px);
+    grid-template-columns: minmax(0, 1fr) clamp(55px, 16vw, 130px);
     gap:10px;
     align-items:end;
   }
@@ -2180,19 +2180,20 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
   :where(body[data-page="matchups"]) .expandedPlayers .searchField { height:30px; }
   .expandedPlayers .pointsFilter {
     display:grid;
-    gap:3px;
+    gap: 0px;
     min-width:0;
   }
   .expandedPlayers .pointsFilter label {
     color:rgba(185,202,227,.72);
-    font-size:.55rem;
+    font-size: .5rem;
     font-weight:700;
-    letter-spacing:.12em;
+    letter-spacing: 0em;
+    text-align: center;
   }
   .expandedPlayers #expandedPointsBtn {
     position:relative;
     min-height:30px;
-    padding:0 16px 0 6px;
+    padding: 0 16px 0 5px;
     border:0;
     border-radius:12px;
     background:linear-gradient(180deg,#ffffff14,#ffffff08),rgba(10,18,30,.64);
@@ -2200,6 +2201,8 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
     color:rgba(221,232,247,.9);
     font:600 .6rem var(--font);
     cursor:pointer;
+    min-width: 64px;
+    text-wrap-mode: nowrap;
   }
   .expandedPlayers #expandedPointsBtn.is-filtering::before {
     content:"";
@@ -2243,12 +2246,12 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
   .expandedPlayers #expandedPointsPanel [role="option"] {
     position:relative;
     min-height:27px;
-    padding:0 24px 0 9px;
+    padding: 0 9px 0 9px;
     border:1px solid transparent;
     border-radius:10px;
     background:#ffffff05;
     color:rgba(214,227,246,.88);
-    font:700 .58rem var(--font);
+    font: 700 0.58rem var(--font);
     text-align:left;
     letter-spacing:.04em;
     cursor:pointer;
@@ -2257,7 +2260,7 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
     content:"";
     position:absolute;
     top:50%;
-    right:9px;
+    right: 6px;
     width:10px;
     height:10px;
     border:1px solid rgba(150,170,203,.32);
