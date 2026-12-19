@@ -200,7 +200,8 @@
     const c = comparison(), stat = View.defenseMetric(c.actual);
     $("defenseLogo").innerHTML = logo(state.team);
     $("defenseTitle").textContent = Data.TEAM_NAMES[state.team];
-    $("defenseSubtitle").textContent = `vs. ${LABELS[state.pos]} · ${rangeLabel()}`;
+    // Emphasize the selected game range after the position in the defense subtitle.
+    $("defenseSubtitle").innerHTML = `vs. ${esc(LABELS[state.pos])} · <strong>${esc(rangeLabel())}</strong>`;
     $("selectedPosition").textContent = state.pos; $("selectedPosition").dataset.pos = state.pos;
     // Mirror RANK's defense-strength rank for this team, position and period. Keep
     // the existing styled position badge as the final part of "14th vs. QB".
@@ -282,7 +283,9 @@
     }).join("");
     if (!entries.some(entry => entry.actual !== null)) { $("weeklyChart").innerHTML = empty("No recorded games", "Choose another game range or position."); return; }
     const y = value => bottom - (value - bounds.low) / (bounds.high - bounds.low) * (bottom - top);
-    const slot = (right - left) / entries.length, x = index => left + slot * (index + .5), barWidth = Math.min(49, slot * .4);
+    const slot = (right - left) / entries.length, x = index => left + slot * (index + .5);
+    // Widen regular-season FPA bars within their existing week slots and width cap.
+    const barWidth = Math.min(49, slot * .4 * (state.range === "season" ? 4 / 3 : 1));
     let content = `<defs><linearGradient id="weekly-bar" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${COLORS[state.pos]}" stop-opacity=".83"/><stop offset="1" stop-color="${COLORS[state.pos]}" stop-opacity=".24"/></linearGradient><linearGradient id="weekly-expected-line" gradientUnits="userSpaceOnUse" x1="${left}" y1="0" x2="${right}" y2="0"><stop stop-color="#8af7ff" stop-opacity=".71"/><stop offset="1" stop-color="#e3b3ff" stop-opacity=".66"/></linearGradient></defs>`;
     content += bounds.ticks.map(n => `<line class="${n === 0 ? "zeroLine" : "gridLine"}" x1="${left}" x2="${right}" y1="${y(n)}" y2="${y(n)}"/><text x="${left - axisLabelGap}" y="${y(n) + 3}" text-anchor="end">${tick(n, bounds)}</text>`).join("");
     let segment = [];
