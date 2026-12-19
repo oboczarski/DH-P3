@@ -870,7 +870,7 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
 @media (max-width:620px) {
   /* Weekly plot only: a measured y-axis gutter saves horizontal space while
      retaining enough room for its labels and aligned opponent chips. */
-  :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) #weeklyChart { --weekly-axis-inset:18px; --weekly-label-gap:4px; }
+  :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) #weeklyChart {--weekly-axis-inset:18px;--weekly-label-gap:4px;}
   :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) h3 { margin:0; }
   :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) h3 { font-size:12px; font-weight:550; }
   :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) button { font:inherit; color:inherit; min-width:0; }
@@ -943,7 +943,7 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
   :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .chart svg .chartValue { fill:#d7def5; font-size:9px; font-weight:500; }
   :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .gridLine { stroke:#aabbff; stroke-opacity:.09; stroke-width:1; }
   :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .zeroLine { stroke:#aabbff; stroke-opacity:.3; }
-  :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .chartPoint { cursor:pointer;outline:none;r: 5.5;fill: #e3b3ffa8;stroke: #f0f8ff9e;filter: drop-shadow(0px 3px 3px #0004); }
+  :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .chartPoint {cursor:pointer;outline:none;r: 5.5;fill: #e3b3ffa8;stroke: #f0f8ff9e;filter: drop-shadow(0px 3px 3px #0004);}
   :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .chartPoint:focus-visible rect { stroke:#fff; stroke-width:2; }
   /* The mobile plot and chips share compact 25px minimum week slots, fitting
      about 12 weeks on typical phones before scrolling. Keep the SVG's exact
@@ -971,7 +971,7 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
   :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .weeklyMatchups { margin-bottom:8px; }
   /* Remove only mobile chip side padding so venue/team text and logos retain
      their current size inside the tighter week slots. */
-  :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .weekMatchup {font-size: 7.5px;padding: 2px 0 0px;gap:5px;}
+  :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .weekMatchup {font-size: 7.5px;padding: 2px 0 0px;gap:5px;max-width: 51px;}
   @media (max-width: 400px) {
   :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .positionToggle button { padding-inline:5px; }
   }
@@ -1064,7 +1064,7 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
   :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .weeklyMatchups { display:grid; grid-template-columns:repeat(var(--weekly-week-count,1),minmax(0,1fr)); gap:0; padding-left:var(--weekly-plot-left,0%); padding-right:var(--weekly-plot-right,0%); margin:4px 0 10px; }
   :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .weekMatchup { min-width:0; width:calc(100% - 4px); justify-self:center; }
   :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .weekOpponentStack { max-width:100%; }
-  :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .weekMatchup .weekOpponent { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .weekMatchup .weekOpponent {white-space:nowrap;text-overflow:ellipsis;}
   :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .expectedLine { fill:none;stroke:url(#weekly-expected-line);stroke-width: 6px;stroke-dasharray: 1;filter: drop-shadow(0px 2px 4px #0008); }
   :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .weekMatchup { display:flex;justify-content:center;align-items:center;gap: 13px;padding:4px 5px;color:var(--muted);background:#8f94a608;border:1px solid #aabbff10;border-radius:7px;font-size:9px; }
   :where(body[data-page="matchups"]) :where([data-matchups-area="weekly"]) .weekOpponentStack { display:flex;flex-direction:column;align-items:center;gap: 0px;min-width:0; }
