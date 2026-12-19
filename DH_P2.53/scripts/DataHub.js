@@ -12837,7 +12837,7 @@ const DATAHUB_CONSISTENCY_GRADIENT_COLORS = {
   solid: "#005cff10",
   high: "#00ffc110",
 };
-// Give the first/last point chips and matching axis labels a few extra pixels.
+// Base inset for the outer weeks before tightening the chip clearance.
 const DATAHUB_CONSISTENCY_EDGE_PADDING_PCT = 3.8;
 const DATAHUB_CONSISTENCY_VERTICAL_PADDING_PCT = 8;
 const DATAHUB_CONSISTENCY_PROJECTION_SKIP_CODES = new Set(["IR", "OUT", "PUP", "BYE", "Q", "D"]);
@@ -17135,20 +17135,20 @@ function buildDataHubConsistencyMetricData(base, key) {
     const chart = chartFor(playerSeries.get(playerId) || []);
     return [playerId, summarizeConsistencyGames(chart.chartSeries, chart.thresholds, gamesPlayed, lowerBetter)];
   }));
-  // Retain DataHub's season-volume eligibility for the HUD's season ranks.
-  // The average reference still locates every player's average on the weekly
-  // chart's complete positional scale, including unqualified players.
+  // Season-volume qualification still applies to the HUD's season ranks.
+  // The chart's weekly-rank average includes every recorded rank in the series.
   const qualifiedIds = getDataHubGameLogsQualifiedIds(state.currentModalSeason);
   const rankSummary = (field, ascending = false, qualifiedOnly = true) => rankWeeklyMetricValues([...summaries]
     .filter(([playerId]) => !qualifiedOnly || qualifiedIds.has(playerId))
     .map(([playerId, summary]) => ({ playerId, value: summary[field] })), ascending).get(base.playerId);
   const chart = chartFor(playerSeries.get(base.playerId) || []);
   const summary = summaries.get(base.playerId) || summarizeConsistencyGames([], chart.thresholds, 0, lowerBetter);
-  // Default AVG is the player's PPG. Ranked charts locate the actual per-game
-  // average at its same-position season rank, rather than averaging rank numbers.
+  // Match Rosters' mean weekly positional rank on non-FPTS charts. DataHub's
+  // default PPR line continues to use the page's season CSV PPG.
   const seasonPpg = state.playerSeasonStats?.[base.playerId]?.ppg;
   const averageValue = key === "fpts" && summary.gamesPlayed > 0 && Number.isFinite(seasonPpg) ? seasonPpg : summary.averageValue;
-  const averageRank = rankSummary("averageValue", lowerBetter, false);
+  const averageRank = key === "fpts" ? rankSummary("averageValue", lowerBetter, false)
+    : Number.isFinite(summary.averageValue) ? chart.chartSeries.reduce((sum, entry) => sum + entry.rank, 0) / chart.chartSeries.length : null;
   return {
     ...base, ...chart, ...summary,
     statKey: key,
@@ -17160,7 +17160,9 @@ function buildDataHubConsistencyMetricData(base, key) {
     ceilingRank: rankSummary("ceilingValue", lowerBetter),
     averageValue,
     averageRank,
-    averagePlotValue: key === "fpts" ? clampDataHubConsistencyPoints(averageValue) : getConsistencyRankPlotValue(averageValue, averageRank, chart.rankMax, key),
+    // Individual production points can sit on the zero baseline. The AVG
+    // reference uses the rank scale for every available average.
+    averagePlotValue: key === "fpts" ? clampDataHubConsistencyPoints(averageValue) : getConsistencyRankPlotValue(averageValue, averageRank, chart.rankMax),
   };
 }
 
@@ -17194,12 +17196,22 @@ function buildDataHubConsistencyPanelData(player) {
   const axisWeeks = getDataHubConsistencyAxisWeeks();
   if (!axisWeeks.length) return null;
   const position = String(player.pos || state.sleeperPlayers?.[player.id]?.position || "FLEX").trim().toUpperCase();
+  // Use DataHub's active weekly snapshot for every shown matchup, including
+  // confirmed BYEs and missed games. Participation stays in the stat series.
+  const weeklyStats = getDataHubCombinedWeeklyStats();
+  const opponentsByWeek = {};
+  axisWeeks.forEach((week) => {
+    const matchup = weeklyStats[week]?.[player.id]?.opponent || "";
+    const team = dataHubTeamKey(matchup.trim().replace(/^(?:@|vs\.?)\s*/i, ""));
+    if (team === "BYE" || Object.hasOwn(dataHubTeamNames, team)) opponentsByWeek[week] = team;
+  });
   // The base owns only player/axis context. The selected metric supplies both
   // chart and HUD values, avoiding a stale FPTS snapshot after stat switches.
   return {
     playerId: player.id,
     position,
     axisWeeks,
+    opponentsByWeek,
     weekRangeLabel: axisWeeks[0] === axisWeeks.at(-1) ? `Week ${axisWeeks[0]}` : `Weeks ${axisWeeks[0]}–${axisWeeks.at(-1)}`,
     ceilingRankMax: DATAHUB_RADAR_STATS_CONFIG[position]?.maxRank || 32,
   };
@@ -17255,6 +17267,9 @@ function formatDataHubConsistencyMetricAverage(data, value) {
   // retain Season/Weekly totals' units and precision. Format the calculated
   // average directly without reading season totals or recalculating it here.
   const key = data.statKey;
+  // The chart already has the top-three/last-five mean for these ratios.
+  // Format that value directly because the Season formatter expects totals.
+  if (["ypc", "mtf_per_att", "yco_per_att"].includes(key)) return value.toFixed(2);
   // Production totals become fractional after averaging: cap their display at
   // one decimal, preserving integers/zero without unnecessary trailing .0.
   if (isConsistencyProductionStat(key)) {
@@ -17287,8 +17302,9 @@ function renderDataHubConsistencyAverage(pointsLayer, data) {
   average.style.top = `${yFromDataHubConsistencyPoints(data.averagePlotValue)}%`;
   const label = document.createElement("span");
   label.className = "weekly-average__label";
-  label.textContent = `AVG: ${formatDataHubConsistencyMetricAverage(data, data.averageValue)}`;
-  average.title = data.rankMode ? `Per-game average · ${data.position}${data.averageRank} among positional averages` : "Season points per game";
+  label.textContent = data.rankMode ? `AVG: ${data.position}${Math.round(data.averageRank)}`
+    : `AVG: ${formatDataHubConsistencyMetricAverage(data, data.averageValue)}`;
+  average.title = data.rankMode ? "Average weekly positional rank across recorded games (label rounded to the nearest whole rank)" : "Season points per game";
   average.appendChild(label);
   pointsLayer.appendChild(average);
   // Keep the horizontal anchor stable and center the label directly on the
@@ -17443,15 +17459,26 @@ function renderDataHubConsistencyChart() {
   }
   chartBox.setAttribute("role", "img");
   const description = data?.rankMode
-    ? `${DATAHUB_STAT_LABELS[data.statKey]} weekly ${data.position} positional ranks. Green 1–12; blue 13–${data.rankZones.blueEnd}; purple ${data.rankZones.purpleStart}+. Point labels show statistic values.`
+    ? `${DATAHUB_STAT_LABELS[data.statKey]} weekly ${data.position} positional ranks. Green 1–12; blue 13–${data.rankZones.blueEnd}; purple ${data.rankZones.purpleStart}+. Point labels emphasize positional ranks with statistic values as secondary captions.`
     : "Weekly PPR fantasy points with position-specific scoring zones.";
   chartBox.setAttribute("aria-label", description + (Number.isFinite(data?.averageValue)
-    ? ` Average per played game: ${formatDataHubConsistencyMetricAverage(data, data.averageValue)}.` : ""));
+    ? data.rankMode ? ` Average weekly positional rank: ${data.position}${Math.round(data.averageRank)}.`
+      : ` Average per played game: ${formatDataHubConsistencyMetricAverage(data, data.averageValue)}.` : ""));
   requestAnimationFrame(() => {
     if (state.currentGameLogsView !== "consistency" || gameLogsModal?.classList.contains("hidden")
       || gameLogsModal?.classList.contains("is-team-view") || document.querySelector("#gamelogs-tab-pane")?.classList.contains("hidden")) return;
+    // Use layout dimensions so the modal's opening scale animation does not
+    // affect the positions shared by the curve, chips and axis.
+    const plotStyle = getComputedStyle(pointsLayer);
+    const plot = {
+      left: parseFloat(plotStyle.left),
+      width: parseFloat(plotStyle.width),
+      height: parseFloat(plotStyle.height),
+    };
     if (!data) {
-      renderDataHubConsistencyXAxis({ axisWeeks: getDataHubConsistencyAxisWeeks() });
+      const axisWeeks = getDataHubConsistencyAxisWeeks();
+      const weekXs = getDataHubConsistencyWeekXs(plot.width, axisWeeks.length);
+      renderDataHubConsistencyXAxis(xAxisEl, { axisWeeks }, plot, weekXs);
       renderDataHubConsistencyZoneSummary(null);
       pointsLayer.querySelectorAll(".weekly-point, .weekly-skip-label, .weekly-average").forEach((node) => node.remove());
       if (dataHubCurveSvg) {
@@ -17462,9 +17489,9 @@ function renderDataHubConsistencyChart() {
       hydrateDataHubConsistencyProgressCircles(data);
       return;
     }
-    renderDataHubConsistencyXAxis(data);
     renderDataHubConsistencyZoneSummary(data);
-    renderDataHubConsistencyPoints(data);
+    const weekXs = renderDataHubConsistencyPoints(pointsLayer, data, plot);
+    renderDataHubConsistencyXAxis(xAxisEl, data, plot, weekXs);
     hydrateDataHubConsistencyProgressCircles(data);
     const hasVisibleStatus = data.axisWeeks.some((week) => data.skippedLabels?.[week]);
     if (!data.chartSeries.length && !hasVisibleStatus) {
@@ -17533,32 +17560,28 @@ function renderDataHubConsistencyZoneSummary(data) {
   if (highEl) highEl.textContent = String(high);
 }
 
-function renderDataHubConsistencyXAxis(data) {
-  const xAxisEl = document.querySelector("#weekly-chart-x-axis");
-  if (!xAxisEl) {
-    return;
-  }
+function renderDataHubConsistencyXAxis(xAxisEl, data, plot, weekXs) {
   xAxisEl.innerHTML = "";
-  // Match the shared Rosters/Stats modal axis contract so mobile styling can
-  // target the separate week prefix and number spans exactly the same way.
+  // Keep the compact mobile week prefix and number together above the logo.
   const isMobile = typeof window !== "undefined"
     && typeof window.matchMedia === "function"
     && window.matchMedia("(max-width: 540px)").matches;
-  const weeks = data?.axisWeeks?.length ? data.axisWeeks : getDataHubConsistencyAxisWeeks();
-  const playedWeeks = new Set(Array.isArray(data?.chartSeries) ? data.chartSeries.map((entry) => entry.week) : []);
-  const totalSlots = weeks.length || 1;
-  const spanSlots = Math.max(1, totalSlots - 1);
-  const edgePaddingPct = getDataHubEdgePaddingPct(totalSlots);
-  if (edgePaddingPct > 0) {
-    xAxisEl.dataset.padding = edgePaddingPct;
+  const weeks = data.axisWeeks;
+  const playedWeeks = new Set(data.chartSeries?.map((entry) => entry.week));
+  // Translate the shared plot positions into the axis's own coordinate space.
+  // Its side insets differ from the SVG, especially on narrow phones.
+  const axisOffset = plot.left - parseFloat(getComputedStyle(xAxisEl).left);
+  const slotWidth = weeks.length > 1 ? weekXs[1] - weekXs[0] : plot.width;
+  xAxisEl.style.setProperty("--axis-week-width", `${slotWidth}px`);
+  if (weeks.length > 1 && plot.width > 0) {
+    xAxisEl.dataset.padding = (weekXs[0] / plot.width) * 100;
   } else {
     delete xAxisEl.dataset.padding;
   }
   weeks.forEach((week, slotIndex) => {
-    const pctX = totalSlots === 1
-      ? 50
-      : edgePaddingPct + ((100 - edgePaddingPct * 2) * (slotIndex / spanSlots));
     const label = document.createElement("span");
+    const weekText = document.createElement("span");
+    weekText.className = "axis-week-text";
     if (isMobile) {
       const prefix = document.createElement("span");
       prefix.className = "axis-week-prefix";
@@ -17566,14 +17589,29 @@ function renderDataHubConsistencyXAxis(data) {
       const number = document.createElement("span");
       number.className = "axis-week-number";
       number.textContent = `${week}`;
-      label.append(prefix, number);
+      weekText.append(prefix, number);
     } else {
-      label.textContent = `WK${week}`;
+      weekText.textContent = `WK${week}`;
+    }
+    label.append(weekText);
+    const opponent = data?.opponentsByWeek?.[week];
+    if (opponent === "BYE") {
+      const bye = document.createElement("span");
+      bye.className = "axis-week-bye";
+      bye.textContent = "BYE";
+      label.append(bye);
+    } else if (opponent) {
+      const logo = document.createElement("img");
+      logo.className = "axis-week-opponent-logo";
+      logo.dataset.opponent = opponent;
+      logo.src = getDataHubTeamLogoSrc(opponent);
+      logo.alt = opponent;
+      label.append(logo);
     }
     if (playedWeeks.size && !playedWeeks.has(week)) {
-      label.classList.add("axis-week-missed");
+      weekText.classList.add("axis-week-missed");
     }
-    label.style.left = `${pctX}%`;
+    label.style.left = `${axisOffset + weekXs[slotIndex]}px`;
     xAxisEl.appendChild(label);
   });
 }
@@ -17814,77 +17852,50 @@ function buildDataHubAreaPath(points, height) {
   return `${curvePath} L ${lastPoint.x} ${height} L ${firstPoint.x} ${height} Z`;
 }
 
-function extendDataHubCurvePoints(points) {
-  if (!points?.length) {
-    return [];
-  }
-  if (points.length === 1) {
-    return [
-      { ...points[0], x: 0 },
-      { ...points[0], x: 100 },
-    ];
-  }
+function extendDataHubCurvePoints(points, startX, endX) {
+  const first = points[0];
+  const last = points.at(-1);
   return [
-    { ...points[0], x: 0 },
+    ...(first.x > startX ? [{ ...first, x: startX }] : []),
     ...points,
-    { ...points[points.length - 1], x: 100 },
+    ...(last.x < endX ? [{ ...last, x: endX }] : []),
   ];
 }
 
-function drawDataHubSegmentedCurve(pointsLayer, relativePoints, data) {
-  if (!pointsLayer || relativePoints.length < 2) {
-    if (dataHubCurveSvg) {
-      const areaPath = dataHubCurveSvg.querySelector(".weekly-area-path");
-      if (areaPath) {
-        areaPath.setAttribute("d", "");
-      }
-      const lineGroup = dataHubCurveSvg.querySelector(".weekly-line-group");
-      if (lineGroup) {
-        lineGroup.innerHTML = "";
-      }
-    }
-    return;
-  }
-  const bounds = pointsLayer.getBoundingClientRect();
-  const width = bounds.width || pointsLayer.clientWidth || pointsLayer.offsetWidth;
-  const height = bounds.height || pointsLayer.clientHeight || pointsLayer.offsetHeight;
-  if (!width || !height) {
-    return;
-  }
-  const absolutePoints = relativePoints.map((point) => ({
-    x: (point.x / 100) * width,
-    y: (point.y / 100) * height,
-    value: point.value,
-  }));
+function drawDataHubSegmentedCurve(pointsLayer, points, plot, weekXs, thresholds) {
+  const { width, height } = plot;
+  if (!points.length || !width || !height) return;
   const { svg, defs, areaPath, lineGroup } = ensureDataHubCurveInfrastructure(pointsLayer);
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg.setAttribute("width", width);
   svg.setAttribute("height", height);
-  updateDataHubConsistencyAreaGradient(defs, height, data.thresholds);
+  updateDataHubConsistencyAreaGradient(defs, height, thresholds);
   ensureDataHubConsistencyLineFilter(defs);
   ensureDataHubConsistencyAreaFilter(defs);
-  areaPath.setAttribute("d", buildDataHubAreaPath(absolutePoints, height));
+  // Keep the shaded area full-width. Limit the stroke to the visible week
+  // range, carrying the nearest value through any missed edge weeks as before.
+  const areaPoints = extendDataHubCurvePoints(points, 0, width);
+  areaPath.setAttribute("d", buildDataHubAreaPath(areaPoints, height));
   areaPath.setAttribute("fill", `url(#${DATAHUB_CONSISTENCY_AREA_GRADIENT_ID})`);
   areaPath.setAttribute("fill-opacity", "0.92");
   areaPath.setAttribute("filter", `url(#${DATAHUB_CONSISTENCY_AREA_FILTER_ID})`);
   lineGroup.innerHTML = "";
-  const thresholdValues = getDataHubSegmentThresholds(data.thresholds);
-  for (let index = 0; index < absolutePoints.length - 1; index += 1) {
+  const linePoints = extendDataHubCurvePoints(points, weekXs[0], weekXs.at(-1));
+  const thresholdValues = getDataHubSegmentThresholds(thresholds);
+  for (let index = 0; index < linePoints.length - 1; index += 1) {
     const baseSegment = createDataHubCubicSegment(
-      absolutePoints[index],
-      absolutePoints[index + 1],
-      absolutePoints[index].value,
-      absolutePoints[index + 1].value,
+      linePoints[index],
+      linePoints[index + 1],
+      linePoints[index].value,
+      linePoints[index + 1].value,
     );
 
-    // Consistency Chart Line Stroke Width 
-    
     const splitSegments = splitDataHubSegmentByThresholds(baseSegment, thresholdValues);
     splitSegments.forEach((segment) => {
       const path = document.createElementNS(DATAHUB_SVG_NS, "path");
       path.setAttribute("d", dataHubCubicSegmentToPath(segment));
       path.setAttribute("fill", "none");
-      path.setAttribute("stroke", getDataHubConsistencyBucket((segment.v0 + segment.v1) / 2, data.thresholds).color);
+      path.setAttribute("stroke", getDataHubConsistencyBucket((segment.v0 + segment.v1) / 2, thresholds).color);
       path.setAttribute("stroke-width", "2");
       path.setAttribute("stroke-linecap", "round");
       path.setAttribute("stroke-linejoin", "round");
@@ -17894,12 +17905,15 @@ function drawDataHubSegmentedCurve(pointsLayer, relativePoints, data) {
   }
 }
 
-function getDataHubEdgePaddingPct(slotCount) {
-  if (slotCount <= 1) return 0;
-  // A small pixel minimum keeps the longer fractional stat chips inside even
-  // a 320px phone. Axis and plot read this same width to retain aligned weeks.
-  const width = document.querySelector("#weekly-chart-points")?.clientWidth;
-  return Math.max(DATAHUB_CONSISTENCY_EDGE_PADDING_PCT, width > 0 ? (16 / width) * 100 : 0);
+function getDataHubConsistencyWeekXs(width, weekCount, edgeChips = []) {
+  if (weekCount <= 1) return weekCount ? [width / 2] : [];
+  // Reduce the side inset by 3px where possible. Reserve 2px of clearance
+  // for wider stat or status chips and keep them centered on their ticks.
+  const preferredInset = Math.max(width * DATAHUB_CONSISTENCY_EDGE_PADDING_PCT / 100, 16) - 3;
+  const chipInset = Math.max(0, ...edgeChips.map(chip => chip.offsetWidth / 2 + 2));
+  const inset = Math.min(Math.max(preferredInset, chipInset), width / 2);
+  const span = width - inset * 2;
+  return Array.from({ length: weekCount }, (_, index) => inset + span * (index / (weekCount - 1)));
 }
 
 function yFromDataHubConsistencyPoints(points) {
@@ -17909,36 +17923,21 @@ function yFromDataHubConsistencyPoints(points) {
   return DATAHUB_CONSISTENCY_VERTICAL_PADDING_PCT + ((rawPct / 100) * paddedRange);
 }
 
-function renderDataHubConsistencyPoints(data) {
-  const pointsLayer = document.querySelector("#weekly-chart-points");
-  if (!pointsLayer) {
-    return;
-  }
+function renderDataHubConsistencyPoints(pointsLayer, data, plot) {
   pointsLayer.querySelectorAll(".weekly-point, .weekly-skip-label, .weekly-average").forEach((node) => node.remove());
   if (dataHubCurveSvg) {
     dataHubCurveSvg.remove();
     dataHubCurveSvg = null;
   }
-  const chartSeries = data.chartSeries || data.series;
-  const axisWeeks = data.axisWeeks.length ? data.axisWeeks : chartSeries.map((entry) => entry.week);
-  const totalSlots = axisWeeks.length || chartSeries.length || 1;
-  // Render status-only charts too; an injured player may have no scored games.
-  const spanSlots = Math.max(1, totalSlots - 1);
-  const edgePaddingPct = getDataHubEdgePaddingPct(totalSlots);
-  const curvePoints = [];
+  const { chartSeries, axisWeeks } = data;
+  const markers = new Map();
   chartSeries.forEach((entry) => {
-    const slotIndex = Math.max(0, axisWeeks.indexOf(entry.week));
-    const pctX = totalSlots === 1
-      ? 50
-      : edgePaddingPct + ((100 - edgePaddingPct * 2) * (slotIndex / spanSlots));
     const pctY = yFromDataHubConsistencyPoints(entry.pts);
-    curvePoints.push({ x: pctX, y: pctY, value: entry.pts });
     const bucket = getDataHubConsistencyBucket(entry.pts, data.thresholds);
     const pointEl = document.createElement("div");
     pointEl.className = "weekly-point";
     pointEl.dataset.zone = bucket.name;
     pointEl.style.setProperty("--point-color", bucket.color);
-    pointEl.style.left = `${pctX}%`;
     pointEl.style.top = `${pctY}%`;
     const rawValue = Number.isFinite(entry.originalPts) ? entry.originalPts : entry.pts;
     const position = data.position;
@@ -17949,8 +17948,9 @@ function renderDataHubConsistencyPoints(data) {
     if (entry.baselineProduction) pointEl.title += " · No positive production; plotted at the baseline";
     const label = document.createElement("div");
     label.className = `weekly-point-label weekly-point-label--${bucket.name}`;
-    // Non-default metric chips show only the value and positional rank; their
-    // week is already identified on the x axis. Preserve the default FPTS chip.
+    // Ranked chips put the metric in the small upper caption and the
+    // rank in the large, conditionally colored lower line. Reuse the existing
+    // responsive typography roles; default FPTS keeps its week/value chip.
     if (!data.rankMode) {
       const suffix = document.createElement("span");
       suffix.className = "weekly-point-label__suffix";
@@ -17958,9 +17958,9 @@ function renderDataHubConsistencyPoints(data) {
       label.appendChild(suffix);
     }
     const valueSpan = document.createElement("span");
-    valueSpan.className = "weekly-point-label__value";
+    valueSpan.className = data.rankMode ? "weekly-point-label__suffix weekly-point-label__metric" : "weekly-point-label__value";
     const valueNumber = document.createElement("span");
-    valueNumber.style.color = bucket.color;
+    if (!data.rankMode) valueNumber.style.color = bucket.color;
     valueNumber.textContent = formattedValue;
     valueSpan.appendChild(valueNumber);
     if (!data.rankMode && Number.isFinite(rawValue) && rawValue > DATAHUB_MAX_CONSISTENCY_POINTS) {
@@ -17969,9 +17969,8 @@ function renderDataHubConsistencyPoints(data) {
     label.appendChild(valueSpan);
     if (data.rankMode) {
       const rankLabel = document.createElement("span");
-      rankLabel.className = "weekly-point-label__suffix weekly-point-label__rank";
-      // Match the default week caption, with a slightly smaller uppercase
-      // position prefix so WR/RB/QB/TE do not visually outweigh its rank.
+      rankLabel.className = "weekly-point-label__value weekly-point-label__rank";
+      rankLabel.style.color = bucket.color;
       const positionLabel = document.createElement("span");
       positionLabel.className = "weekly-point-label__position";
       positionLabel.textContent = position;
@@ -17980,16 +17979,13 @@ function renderDataHubConsistencyPoints(data) {
     }
     pointEl.appendChild(label);
     pointsLayer.appendChild(pointEl);
+    markers.set(entry.week, { element: pointEl, chip: label, value: entry.pts, pctY });
   });
   const skipped = data.skippedLabels || {};
-  const playedWeekSet = new Set(chartSeries.map((entry) => entry.week));
-  axisWeeks.forEach((week, slotIndex) => {
-    if (!skipped[week] || playedWeekSet.has(week)) {
+  axisWeeks.forEach((week) => {
+    if (!skipped[week] || markers.has(week)) {
       return;
     }
-    const pctX = totalSlots === 1
-      ? 50
-      : edgePaddingPct + ((100 - edgePaddingPct * 2) * (slotIndex / spanSlots));
     const previous = [...chartSeries].reverse().find((entry) => entry.week < week);
     const next = chartSeries.find((entry) => entry.week > week);
     let interpolatedPoints = null;
@@ -18005,13 +18001,26 @@ function renderDataHubConsistencyPoints(data) {
     marker.className = "weekly-skip-label";
     marker.textContent = skipped[week];
     marker.title = `WK${week}: ${skipped[week]}`;
-    marker.style.left = `${pctX}%`;
     // With no neighboring game, center the status without inventing a score.
     marker.style.top = Number.isFinite(interpolatedPoints) ? `${yFromDataHubConsistencyPoints(interpolatedPoints)}%` : "50%";
     pointsLayer.appendChild(marker);
+    markers.set(week, { element: marker, chip: marker });
   });
-  if (curvePoints.length) drawDataHubSegmentedCurve(pointsLayer, extendDataHubCurvePoints(curvePoints), data);
+  const edgeChips = [markers.get(axisWeeks[0])?.chip, markers.get(axisWeeks.at(-1))?.chip].filter(Boolean);
+  const weekXs = getDataHubConsistencyWeekXs(plot.width, axisWeeks.length, edgeChips);
+  const curvePoints = [];
+  axisWeeks.forEach((week, index) => {
+    const marker = markers.get(week);
+    if (!marker) return;
+    const x = weekXs[index];
+    marker.element.style.left = `${x}px`;
+    if (Number.isFinite(marker.value)) {
+      curvePoints.push({ x, y: (marker.pctY / 100) * plot.height, value: marker.value });
+    }
+  });
+  drawDataHubSegmentedCurve(pointsLayer, curvePoints, plot, weekXs, data.thresholds);
   renderDataHubConsistencyAverage(pointsLayer, data);
+  return weekXs;
 }
 
 function styleDataHubConsistencyDial(circle, progress, hasValue) {

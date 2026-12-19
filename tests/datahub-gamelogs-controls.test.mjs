@@ -123,12 +123,29 @@ test('metric switching rebuilds the HUD and ranks only played games of the same 
   assert.equal(chart.ceilingValue, -1);
   assert.equal(chart.lastFiveAvg, -1);
   assert.equal(chart.averageValue, -1);
-  assert.equal(chart.averagePlotValue, 0);
+  assert.equal(chart.averageRank, 2);
+  assert.equal(chart.averagePlotValue, (59 / 60) * 40);
   assert.equal(chart.consistencyRank, 2);
   assert.equal(chart.ceilingRank, 2);
   assert.equal(chart.gamesPlayed, 2);
   assert.equal(api.buildDataHubConsistencyMetricData(base, 'fpts').averageValue, 5);
   assert.deepEqual(state.weeklyStats, original);
+});
+
+test('DataHub ranked AVG uses weekly positions and FPTS AVG uses season PPG', () => {
+  const game = (rec_yd) => ({ pos: 'WR', rec_yd, fpt_ppr: 5, __hasRecordedStats: true });
+  const api = harness({ currentModalSeason: '2026', weeklyStats: {
+    1: { target: game(100), peer: game(10) },
+    2: { target: game(10), peer: game(20) },
+    3: { target: { ...game(999), opponent: 'BYE' } },
+  }, playerSeasonStats: { target: { ppg: 15 } } });
+  const base = { playerId: 'target', position: 'WR', axisWeeks: [1, 2, 3] };
+  const data = api.buildDataHubConsistencyMetricData(base, 'rec_yd');
+  assert.equal(data.averageValue, 55);
+  assert.equal(data.averageRank, 1.5);
+  assert.equal(data.averagePlotValue, (59.5 / 60) * 40);
+  assert.equal(api.buildDataHubConsistencyMetricData(base, 'rr').averagePlotValue, null);
+  assert.equal(api.buildDataHubConsistencyMetricData(base, 'fpts').averagePlotValue, 15);
 });
 
 test('new metric charts distinguish missing values from real zero and retain Weekly source-only rules', () => {
