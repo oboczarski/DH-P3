@@ -66,7 +66,7 @@ for (const path of ['matchups/app.js', 'rosters/matchup-breakdown/modal.js']) {
   const ctx = vm.createContext({ state, model, Data: Matchups, esc: String, logo: () => '',
     fmt: (value, digits = 2) => Number.isFinite(value) ? value.toFixed(digits) : '—',
     weekLabel: () => 'All weeks', rangeLabel: () => 'Regular Season', venueLabel: () => 'All games', empty: () => 'Empty' });
-  vm.runInContext(slice(source, '  function selectedPlayers()', '  function renderPlayers()'), ctx);
+  vm.runInContext(slice(source, '  function selectedPlayers(', '  function renderPlayers()'), ctx);
   test(`${path}: active view determines exact columns, including mixed-position ALL`, () => {
     const expected = {
       QB: ['paATT/CMP', 'CMP%', 'paYDS', 'paTD', 'paRTG'],

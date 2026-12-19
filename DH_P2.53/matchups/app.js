@@ -29,8 +29,9 @@
     SF: "rgba(179,153,93,.74)", TB: "rgba(247,122,97,.74)", TEN: "rgba(75,146,219,.95)", WAS: "rgba(180,36,36,.95)",
   };
   const rangeLabels = { season: "Regular Season" };
-  const pickerRoots = [...document.querySelectorAll("[data-picker-kind]")];
-  const state = { team: "BAL", pos: "QB", range: "season", mode: "points", query: "", hideZero: true,
+  const pointsCutoffs = [null, 1, 3, 5, 7, 10];
+  const cutoffLabel = points => points === null ? "Show All" : `<${points}`;
+  const state = { team: "BAL", pos: "QB", range: "season", mode: "points", query: "", minPoints: 1,
     heatSort: { pos: "QB", direction: "desc" }, playerSort: { key: "week", direction: "desc", activeKey: null, step: 0 } };
   const periods = {};
   let model = null, analysis = null, openPicker = null, trend = null;
@@ -66,6 +67,18 @@
     return `<span class="teamLogoStack" aria-hidden="true" style="--team-glow:${TEAM_GLOWS[team] || "transparent"}"><img class="teamLogo teamLogoStack__glow" src="${image}" alt=""><img class="teamLogo teamLogoStack__img" src="${image}" alt=""></span>`;
   }
   function buildPickers() {
+    // Use the main toolbar as the mobile dialog template before its pickers are built.
+    // Each copy needs independent button/listbox IDs for focus and popover positioning.
+    const toolbar = document.querySelector('[data-matchups-area="toolbar"]').cloneNode(true);
+    toolbar.querySelector(".toolbarNote").remove(); // Hidden in the mobile layout.
+    toolbar.querySelector(".positionToggle").removeAttribute("id");
+    toolbar.querySelector(".teamPicker").id = "expandedMobileTeam";
+    toolbar.querySelector(".rangePicker").id = "expandedMobileRange";
+    $("expandedMobileToolbar").replaceChildren(toolbar);
+
+    $("expandedPointsPanel").innerHTML = pointsCutoffs.map(points =>
+      `<button type="button" role="option" tabindex="-1" data-picker-value="${points ?? "all"}">${esc(cutoffLabel(points))}</button>`
+    ).join("");
     // Both Defense pickers use the same conference menu, with full names in
     // accessible labels. The range picker has its own markup and style hooks.
     const conferenceTeams = ["AFC", "NFC"].map(conference => {
@@ -75,7 +88,7 @@
           <div class="teamPickerConference__title"><img src="assets/NFL-Tags_webp/${conference.toLowerCase()}.webp" alt="">${conference}</div>
           ${teams.map(team => `<button type="button" class="teamOption" role="option" aria-selected="false" tabindex="-1" data-picker-value="${team}" aria-label="${esc(Data.TEAM_NAMES[team])}" title="${esc(Data.TEAM_NAMES[team])}">${pickerLogo(team)}<span class="teamOption__code">${team}</span></button>`).join("")}</div>`;
     }).join("");
-    for (const root of pickerRoots) {
+    for (const root of document.querySelectorAll('[data-picker-kind="team"], [data-picker-kind="range"]')) {
       const isTeam = root.dataset.pickerKind === "team", label = isTeam ? "Opponent defense" : "Game range";
       const pickerClass = isTeam ? "teamPicker" : "rangePicker";
       const options = isTeam ? `<div class="teamPickerConferences">${conferenceTeams}</div>` :
@@ -104,7 +117,7 @@
     const anchor = button.getBoundingClientRect(), padding = 8, gap = 6;
     const viewportWidth = document.documentElement.clientWidth, viewportHeight = innerHeight;
     // The range menu tracks the trigger width at open time, before placement.
-    if (root.dataset.pickerKind === "range") panel.style.setProperty("--range-button-width", `${anchor.width}px`);
+    if (root.dataset.pickerKind !== "team") panel.style.setProperty("--picker-button-width", `${anchor.width}px`);
     panel.style.maxHeight = `${Math.max(36, viewportHeight - padding * 2)}px`;
     const box = panel.getBoundingClientRect();
     panel.style.left = `${Math.max(padding, Math.min(anchor.left, viewportWidth - box.width - padding))}px`;
@@ -153,7 +166,7 @@
     try { history.replaceState(null, "", url); } catch { /* Some direct-file browsers restrict history. */ }
   }
   function syncControls() {
-    for (const root of pickerRoots) {
+    for (const root of document.querySelectorAll('[data-picker-kind="team"], [data-picker-kind="range"]')) {
       const isTeam = root.dataset.pickerKind === "team", value = isTeam ? state.team : state.range;
       const button = $(`${root.id}Btn`);
       button.firstElementChild.innerHTML = isTeam ? `${pickerLogo(value)}<span class="teamPicker__code">${value}</span>` : `<span class="venueMenuLabel">${rangeLabels[value]}</span>`;
@@ -404,11 +417,11 @@
     state.playerSort = step === 3 ? { key: "week", direction: "desc", activeKey: null, step: 0 } :
       { key, direction: step === 1 ? firstDirection : firstDirection === "desc" ? "asc" : "desc", activeKey: key, step };
   }
-  function selectedPlayers() {
+  function selectedPlayers(minPoints) {
     const getters = { week: row => row.week, player: row => row.player, team: row => row.playerTeam || "", vs: playerLocation, pts: row => row.cents };
     const sort = state.playerSort;
     const getter = getters[sort.key] || (row => row.stats?.[sort.key] ?? null);
-    return Data.selectResults(model, { team: state.team, pos: state.pos, query: state.query, hideZero: state.hideZero, minPoints: state.hideZero ? 1 : null }).sort((a, b) => {
+    return Data.selectResults(model, { team: state.team, pos: state.pos, query: state.query, minPoints }).sort((a, b) => {
       const first = getter(a), second = getter(b);
       // Unavailable stats sort last in either direction; zero is a real value.
       if (first === null || second === null) return first === second ? b.week - a.week || a.player.localeCompare(b.player) : first === null ? 1 : -1;
@@ -459,15 +472,30 @@
     return `<caption class="srOnly">${state.pos} recorded player scores and weekly stats against ${state.team}, ${weekLabel()}, ${rangeLabel()}</caption><thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
   }
   function renderPlayers() {
-    const rows = selectedPlayers(), total = rows.reduce((sum, row) => sum + row.cents, 0) / 100;
+    // Inline and desktop checkboxes offer the original one-point cutoff. Higher
+    // cutoffs apply only to the mobile expanded table and its record count.
+    const checkboxMin = state.minPoints === null ? null : 1;
+    const rows = selectedPlayers(checkboxMin), total = rows.reduce((sum, row) => sum + row.cents, 0) / 100;
     $("playerScope").textContent = `${state.team} · ${state.pos}`;
     for (const id of ["playerSearch", "expandedSearch"]) if ($(id).value !== state.query) $(id).value = state.query;
-    for (const id of ["hideZero", "expandedHideZero"]) $(id).checked = state.hideZero;
+    for (const id of ["hideZero", "expandedHideZero"]) $(id).checked = checkboxMin !== null;
+    const pointsButton = $("expandedPointsBtn");
+    pointsButton.textContent = cutoffLabel(state.minPoints);
+    pointsButton.setAttribute("aria-label", `FPTS Filter: ${pointsButton.textContent}`);
+    pointsButton.classList.toggle("is-filtering", state.minPoints !== null);
+    for (const option of $("expandedPointsPanel").children) {
+      option.setAttribute("aria-selected", String(option.dataset.pickerValue === String(state.minPoints ?? "all")));
+    }
     $("playerTable").innerHTML = playersTable(rows);
     $("expandedSubtitle").textContent = `${Data.TEAM_NAMES[state.team]} defense vs. ${LABELS[state.pos]} · ${rangeLabel()}`;
-    if ($("playersDialog").open) $("expandedTable").innerHTML = playersTable(rows);
-    const label = `${rows.length} player record${rows.length === 1 ? "" : "s"}${state.hideZero ? " · scores below 1 hidden" : ""}${model.playerStatsError ? " · weekly stats unavailable" : ""}`;
-    $("playerCount").textContent = label; $("expandedCount").textContent = label;
+    const countLabel = (count, min) => `${count} player record${count === 1 ? "" : "s"}${min === null ? "" : ` · scores below ${min} hidden`}${model.playerStatsError ? " · weekly stats unavailable" : ""}`;
+    $("playerCount").textContent = countLabel(rows.length, checkboxMin);
+    if ($("playersDialog").open) {
+      const min = window.matchMedia("(max-width:620px)").matches ? state.minPoints : checkboxMin;
+      const expandedRows = min === checkboxMin ? rows : selectedPlayers(min);
+      $("expandedTable").innerHTML = playersTable(expandedRows);
+      $("expandedCount").textContent = countLabel(expandedRows.length, min);
+    }
     $("playerTotal").textContent = `${fmt(total, 1)} displayed PPR points`;
   }
   function choose(team, pos = state.pos) {
@@ -526,7 +554,7 @@
   function bindEvents() {
     bindNavigation();
     for (const id of ["playerSearch", "expandedSearch"]) $(id).addEventListener("input", event => { if (model) { state.query = event.target.value; renderPlayers(); } });
-    for (const id of ["hideZero", "expandedHideZero"]) $(id).addEventListener("change", event => { if (model) { state.hideZero = event.target.checked; renderPlayers(); } });
+    for (const id of ["hideZero", "expandedHideZero"]) $(id).addEventListener("change", event => { if (model) { state.minPoints = event.target.checked ? 1 : null; renderPlayers(); } });
     $("expandPlayers").addEventListener("click", () => {
       if (!model) return;
       closePicker(); hideTooltip(); $("playersDialog").showModal(); document.documentElement.style.overflow = "hidden"; renderPlayers();
@@ -550,7 +578,10 @@
         const root = target.closest("[data-picker-kind]"), value = target.dataset.pickerValue;
         closePicker(true);
         if (root.dataset.pickerKind === "team") choose(value);
-        else { state.range = value; render(); }
+        else if (root.dataset.pickerKind === "points") {
+          state.minPoints = value === "all" ? null : Number(value);
+          renderPlayers();
+        } else { state.range = value; render(); }
       } else if (target.dataset.position) choose(state.team, target.dataset.position);
       else if (target.dataset.team || target.dataset.chartTeam) choose(target.dataset.team || target.dataset.chartTeam, target.dataset.cellPosition || state.pos);
       else if (target.dataset.scatterMode) { state.mode = target.dataset.scatterMode; hideTooltip(); renderScatter(); }
@@ -563,7 +594,7 @@
       } else if (target.dataset.playerSort) {
         const key = target.dataset.playerSort;
         cyclePlayerSort(key); renderPlayers();
-      } else if (target.hasAttribute("data-clear-search")) { state.query = ""; state.hideZero = false; renderPlayers(); }
+      } else if (target.hasAttribute("data-clear-search")) { state.query = ""; state.minPoints = null; renderPlayers(); }
     });
     document.addEventListener("keydown", event => {
       pickerKeys(event);
@@ -575,6 +606,9 @@
     document.addEventListener("pointerout", event => { if (event.target.closest("[data-tooltip]") && !event.relatedTarget?.closest?.("[data-tooltip]")) { hideTooltip(); if (model) renderScatterDetail(state.team); } });
     document.addEventListener("focusin", event => { const target = event.target.closest("[data-tooltip]"); if (target) showTooltip(target); else { hideTooltip(); if (model) renderScatterDetail(state.team); } });
     document.addEventListener("scroll", event => { hideTooltip(); if (openPicker && !$(`${openPicker.id}Panel`).contains(event.target)) closePicker(); }, true);
+    window.matchMedia("(max-width:620px)").addEventListener("change", () => {
+      if (model && $("playersDialog").open) renderPlayers();
+    });
     let resizeTimer;
     window.addEventListener("resize", () => { clearTimeout(resizeTimer); closePicker(); hideTooltip(); resizeTimer = setTimeout(() => { if (model) { renderWeekly(); renderScatter(); } }, 120); });
     if (document.fonts?.ready) document.fonts.ready.then(() => { if (model) { renderWeekly(); renderScatter(); } });

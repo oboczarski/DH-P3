@@ -186,7 +186,8 @@
 // Refresh DataHub's Consistency chart and responsive styles together.
 // Refresh the Matchups weekly bar widths and defense subtitle together.
 // Refresh the Rosters matchup breakdown with wider weekly bars.
-const CACHE_NAME = 'DH4.18-rosters-matchup-bars';
+// Refresh the mobile Matchups toolbar and expanded player filters together.
+const CACHE_NAME = 'DH4.19-matchups-mobile-filters';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install
