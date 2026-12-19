@@ -185,7 +185,8 @@
 // Refresh the Rosters Consistency line and its aligned weekly markers.
 // Refresh DataHub's Consistency chart and responsive styles together.
 // Refresh the Matchups weekly bar widths and defense subtitle together.
-const CACHE_NAME = 'DH4.17-matchups-weekly-bars';
+// Refresh the Rosters matchup breakdown with wider weekly bars.
+const CACHE_NAME = 'DH4.18-rosters-matchup-bars';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install

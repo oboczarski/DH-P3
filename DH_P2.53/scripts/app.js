@@ -2777,7 +2777,7 @@ function getRostersMatchupController() {
     if (pageType !== 'rosters') return Promise.reject(new Error('Matchup Breakdown belongs to Rosters.'));
     if (!rostersMatchupsModulePromise) {
         // Both comparison entries and every Game Logs shortcut share this panel.
-        rostersMatchupsModulePromise = import('../rosters/matchup-breakdown/modal.js?v=DH3.72-local-matchups')
+        rostersMatchupsModulePromise = import('../rosters/matchup-breakdown/modal.js?v=DH4.18-rosters-matchup-bars')
             .then(({ createMatchupBreakdown }) => {
                 rostersMatchups = createMatchupBreakdown({
                     getPlayerWeeks: getRostersPlayerMatchupWeeks,
