@@ -20,7 +20,7 @@
   <script defer src="chart-lab-model.js?v=DH3.90-matchup-ranges"></script>
   <script defer src="chart-utils.js?v=DH3.91-matchup-trends-parity"></script>
   <script defer src="rank-trend.js?v=DH3.92-league-table-labels"></script>
-  <script defer src="app.js?v=DH4.22-expanded-defense-summary"></script>
+  <script defer src="app.js?v=DH4.24-expanded-fpts-labels"></script>
   <script defer src="vendor/amcharts5/index.js?v=5.20.8"></script>
   <script defer src="vendor/amcharts5/xy.js?v=5.20.8"></script>
   <script defer src="vendor/amcharts5/themes/Animated.js?v=5.20.8"></script>
@@ -238,7 +238,7 @@
         <label class="checkboxField"><input type="checkbox" id="expandedHideZero" checked>Hide &lt;1 point</label>
         <div class="pointsFilter" id="expandedPoints" data-picker-kind="points">
           <label for="expandedPointsBtn">FPTS Filter:</label>
-          <button type="button" id="expandedPointsBtn" data-picker-toggle="expandedPoints" aria-haspopup="listbox" aria-expanded="false" aria-controls="expandedPointsPanel">&lt;1</button>
+          <button type="button" id="expandedPointsBtn" data-picker-toggle="expandedPoints" aria-haspopup="listbox" aria-expanded="false" aria-controls="expandedPointsPanel">&gt;1</button>
           <div id="expandedPointsPanel" popover="manual" role="listbox" aria-label="FPTS Filter"></div>
         </div>
       </div>

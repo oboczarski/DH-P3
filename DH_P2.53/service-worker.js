@@ -191,7 +191,8 @@
 // Refresh the independent expanded toolbar and defense picker labels on Matchups.
 // Refresh the mobile expanded Matchups header and defense summary together.
 // Refresh the mobile expanded Matchups title and close button layout.
-const CACHE_NAME = 'DH4.23-expanded-mobile-title';
+// Refresh the mobile expanded FPTS filter labels.
+const CACHE_NAME = 'DH4.24-expanded-fpts-labels';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install

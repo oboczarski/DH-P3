@@ -30,7 +30,8 @@
   };
   const rangeLabels = { season: "Regular Season" };
   const pointsCutoffs = [null, 1, 3, 5, 7, 10];
-  const cutoffLabel = points => points === null ? "Show All" : `<${points}`;
+  // The mobile FPTS menu labels the scores each minimum keeps visible.
+  const cutoffLabel = points => points === null ? "Show All" : `>${points}`;
   const state = { team: "BAL", pos: "QB", range: "season", mode: "points", query: "", minPoints: 1,
     heatSort: { pos: "QB", direction: "desc" }, playerSort: { key: "week", direction: "desc", activeKey: null, step: 0 } };
   const periods = {};
