@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wdth,wght,GRAD,ROND@6..144,-10..0,25..151,1..1000,0..100,0..100&amp;family=MuseoModerno:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <!-- Matchups owns its styles, assets, models and chart library; shared DH app/CSS are not loaded. -->
-  <link rel="stylesheet" href="matchups.css?v=DH4.22-expanded-defense-summary">
+  <link rel="stylesheet" href="matchups.css?v=DH4.23-expanded-mobile-title">
   <link rel="stylesheet" href="chart-lab.css?v=DH3.92-league-table-layout">
   <script defer src="data-model.js?v=DH3.72-local-matchups"></script>
   <!-- Matchups' read-only view model owns defense-rank presentation and
@@ -191,20 +191,26 @@
     <footer data-matchups-area="footer" class="pageFooter"><span>DYNASTY HUB <span>/</span> MATCHUPS</span><span id="footerCoverage">2026 · PPR scoring</span></footer>
   </main>
   <dialog data-matchups-area="expanded-dialog" class="expandedDialog glass-panel" id="playersDialog" aria-labelledby="expandedTitle">
-    <div data-matchups-area="expanded-heading" class="dialogHeader"><div><span class="fieldLabel">RECORDED PLAYER SCORES</span><h2 id="expandedTitle">Players faced</h2><p class="panelSubtitle" id="expandedSubtitle"></p></div><button type="button" class="iconButton" data-close-dialog aria-label="Close expanded player results"><svg class="icon"><use href="#icon-close"/></svg></button></div>
+    <div data-matchups-area="expanded-heading" class="dialogHeader">
+      <div>
+        <span class="fieldLabel">RECORDED PLAYER SCORES</span>
+        <!-- Use the visible title as the dialog label at either breakpoint. -->
+        <h2 id="expandedTitle"><span class="expandedDesktopTitle">Players faced</span><span class="expandedMobileTitle">FPA by Position &amp; Players Faced</span></h2>
+        <p class="panelSubtitle" id="expandedSubtitle"></p>
+      </div>
+      <button type="button" class="iconButton" data-close-dialog aria-label="Close expanded player results"><svg class="icon"><use href="#icon-close"/></svg></button>
+      <button type="button" class="expandedMobileClose" data-close-dialog aria-label="Close expanded player results"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+    </div>
     <!-- These mobile controls own their layout and styling within Players faced. -->
     <section data-matchups-area="expanded-mobile-controls" id="expandedMobileToolbar" aria-label="Matchup selection">
       <div data-matchups-area="expanded-mobile-defense" class="defensePicker"><span class="fieldLabel">DEFENSE</span><div class="teamPicker" id="expandedMobileTeam" data-picker-kind="team"></div></div>
       <div data-matchups-area="expanded-mobile-venue" class="venuePicker"><span class="fieldLabel">GAME RANGE</span><div class="rangePicker" id="expandedMobileRange" data-picker-kind="range"></div></div>
-      <div class="expandedMobileActions">
-        <div data-matchups-area="expanded-mobile-position" class="positionToggle" role="group" aria-label="Expanded position">
-          <button type="button" data-position="QB" data-pos="QB" aria-pressed="true">QB</button>
-          <button type="button" data-position="RB" data-pos="RB" aria-pressed="false">RB</button>
-          <button type="button" data-position="WR" data-pos="WR" aria-pressed="false">WR</button>
-          <button type="button" data-position="TE" data-pos="TE" aria-pressed="false">TE</button>
-          <button type="button" data-position="ALL" data-pos="ALL" aria-pressed="false">ALL</button>
-        </div>
-        <button type="button" class="expandedMobileClose" data-close-dialog aria-label="Close expanded player results"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+      <div data-matchups-area="expanded-mobile-position" class="positionToggle" role="group" aria-label="Expanded position">
+        <button type="button" data-position="QB" data-pos="QB" aria-pressed="true">QB</button>
+        <button type="button" data-position="RB" data-pos="RB" aria-pressed="false">RB</button>
+        <button type="button" data-position="WR" data-pos="WR" aria-pressed="false">WR</button>
+        <button type="button" data-position="TE" data-pos="TE" aria-pressed="false">TE</button>
+        <button type="button" data-position="ALL" data-pos="ALL" aria-pressed="false">ALL</button>
       </div>
     </section>
     <div data-matchups-area="expanded-body" class="dialogBody">

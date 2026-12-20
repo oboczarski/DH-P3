@@ -1907,13 +1907,52 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
   :where(body[data-page="matchups"]) dialog:where([data-matchups-area="expanded-dialog"])::backdrop { background:rgba(0,0,0,.58); backdrop-filter:blur(5px); }
 }
 
-/* The controls replace the desktop title row at the top of the mobile dialog. */
+/* The mobile title and close button sit together above the expanded controls. */
 @media (max-width:620px) {
-  :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-heading"]) { display:none; }
+  :where(body[data-page="matchups"]) .dialogHeader:where([data-matchups-area="expanded-heading"]) {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding:9px 10px 0;
+  }
+  :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-heading"]) :is(.fieldLabel, .expandedDesktopTitle, .panelSubtitle, .iconButton) { display:none; }
+  :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-heading"]) h2 {
+    margin:0;
+    font-size:clamp(14px,4.4vw,17px);
+    font-weight:550;
+    line-height:1.2;
+    letter-spacing:-.3px;
+  }
+  :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-heading"]) .expandedMobileClose {
+    display:grid;
+    place-items:center;
+    flex:none;
+    width:32px;
+    height:32px;
+    padding:0;
+    border:1px solid var(--border);
+    border-radius:8px;
+    background:#aabbff08;
+    color:#a5accb;
+    cursor:pointer;
+  }
+  :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-heading"]) .expandedMobileClose:hover { background:#aabbff18; color:#e8efff; }
+  :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-heading"]) .expandedMobileClose:focus-visible { outline:2px solid #74efff; outline-offset:2px; }
+  :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-heading"]) .expandedMobileClose .icon {
+    width:16px;
+    height:16px;
+    fill:none;
+    stroke:currentColor;
+    stroke-width:1.6;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
 }
 
 /* EXPANDED-HEADING — DESKTOP only. */
 @media (width > 620px) {
+  :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-heading"]) :is(.expandedMobileTitle, .expandedMobileClose) { display:none; }
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-heading"]) h2,
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-heading"]) p { margin:0; }
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-heading"]) h2 { font-size:17px; line-height:1.2; font-weight:550; letter-spacing:-.3px; }
@@ -1960,37 +1999,9 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
     align-items:center;
     padding:7px 9px;
     gap: 7px 11px;
-    margin:10px 10px 0;
+    margin:6px 10px 0;
     }
   :where(body[data-page="matchups"]) .expandedControls:where([data-matchups-area="expanded-controls"]) { display:none; }
-  #expandedMobileToolbar .expandedMobileActions {
-    grid-area:position;
-    display:flex;
-    gap:7px;
-    align-items:stretch;
-  }
-  #expandedMobileToolbar .expandedMobileClose {
-    display:grid;
-    place-items:center;
-    flex:0 0 32px;
-    padding:0;
-    border:1px solid var(--border);
-    border-radius:8px;
-    background:#aabbff08;
-    color:#a5accb;
-    cursor:pointer;
-  }
-  #expandedMobileToolbar .expandedMobileClose:hover { background:#aabbff18; color:#e8efff; }
-  #expandedMobileToolbar .expandedMobileClose:focus-visible { outline:2px solid #74efff; outline-offset:2px; }
-  #expandedMobileToolbar .expandedMobileClose .icon {
-    width:16px;
-    height:16px;
-    fill:none;
-    stroke:currentColor;
-    stroke-width:1.6;
-    stroke-linecap:round;
-    stroke-linejoin:round;
-  }
   @media (max-width:345px) {
     #expandedMobileToolbar { margin-inline:4px; padding-inline:5px; }
   }
@@ -2195,7 +2206,7 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
     border: 1px solid transparent;
     background: linear-gradient(90deg, #74efff33 0%, #7297ff33 52%, #d97dff33 100%), linear-gradient(90deg, #74efffbb 0%, #7297ffbb 52%, #d97dffbb 100%) border-area, linear-gradient(90deg, #e4efff 25%, #b2c7ff 50%, #d9addf 75%) text;
   }
-  :where(body[data-page="matchups"]) #expandedMobileToolbar .positionToggle:where([data-matchups-area="expanded-mobile-position"]) { flex:1; min-width:0; margin-left:0; }
+  :where(body[data-page="matchups"]) #expandedMobileToolbar .positionToggle:where([data-matchups-area="expanded-mobile-position"]) { grid-area:position; min-width:0; margin-left:0; }
   :where(body[data-page="matchups"]) .positionToggle:where([data-matchups-area="expanded-mobile-position"]) { padding:2px;border-radius:9px; }
   :where(body[data-page="matchups"]) .positionToggle:where([data-matchups-area="expanded-mobile-position"]) button {flex:1;min-width:0;font-size: 12px;padding:5px 7px;}
   @media (max-width: 400px) {
