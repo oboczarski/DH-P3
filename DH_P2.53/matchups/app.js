@@ -62,24 +62,16 @@
     return `${rank}${suffix}`;
   }
 
+  const pickerLogoPath = team => `assets/NFL-Tags_webp/${team.toLowerCase()}.webp`;
   function pickerLogo(team) {
-    const image = `assets/NFL-Tags_webp/${team.toLowerCase()}.webp`;
+    const image = pickerLogoPath(team);
     return `<span class="teamLogoStack" aria-hidden="true" style="--team-glow:${TEAM_GLOWS[team] || "transparent"}"><img class="teamLogo teamLogoStack__glow" src="${image}" alt=""><img class="teamLogo teamLogoStack__img" src="${image}" alt=""></span>`;
   }
   function buildPickers() {
-    // Use the main toolbar as the mobile dialog template before its pickers are built.
-    // Each copy needs independent button/listbox IDs for focus and popover positioning.
-    const toolbar = document.querySelector('[data-matchups-area="toolbar"]').cloneNode(true);
-    toolbar.querySelector(".toolbarNote").remove(); // Hidden in the mobile layout.
-    toolbar.querySelector(".positionToggle").removeAttribute("id");
-    toolbar.querySelector(".teamPicker").id = "expandedMobileTeam";
-    toolbar.querySelector(".rangePicker").id = "expandedMobileRange";
-    $("expandedMobileToolbar").replaceChildren(toolbar);
-
     $("expandedPointsPanel").innerHTML = pointsCutoffs.map(points =>
       `<button type="button" role="option" tabindex="-1" data-picker-value="${points ?? "all"}">${esc(cutoffLabel(points))}</button>`
     ).join("");
-    // Both Defense pickers use the same conference menu, with full names in
+    // Each Defense picker uses the same conference options, with full names in
     // accessible labels. The range picker has its own markup and style hooks.
     const conferenceTeams = ["AFC", "NFC"].map(conference => {
       const teams = DIVISIONS.filter(division => division.conf === conference).flatMap(division => division.teams)
@@ -93,7 +85,10 @@
       const pickerClass = isTeam ? "teamPicker" : "rangePicker";
       const options = isTeam ? `<div class="teamPickerConferences">${conferenceTeams}</div>` :
         Object.entries(rangeLabels).map(([value, text]) => `<button type="button" class="venueOption" role="option" aria-selected="false" tabindex="-1" data-picker-value="${value}">${text}</button>`).join("");
-      root.innerHTML = `<button type="button" class="${pickerClass}__btn" id="${root.id}Btn" data-picker-toggle="${root.id}" aria-haspopup="listbox" aria-expanded="false" aria-controls="${root.id}Panel" aria-label="${label}"><span class="${pickerClass}__left"></span><span class="${pickerClass}__chev" aria-hidden="true">▾</span></button><div class="${pickerClass}__panel" id="${root.id}Panel" popover="manual" role="listbox" aria-label="${label} options">${options}</div>`;
+      const triggerContent = isTeam
+        ? `${pickerLogo(state.team)}<span class="teamPicker__code">${state.team}</span>`
+        : '<span class="venueMenuLabel"></span>';
+      root.innerHTML = `<button type="button" class="${pickerClass}__btn" id="${root.id}Btn" data-picker-toggle="${root.id}" aria-haspopup="listbox" aria-expanded="false" aria-controls="${root.id}Panel" aria-label="${label}"><span class="${pickerClass}__left">${triggerContent}</span><span class="${pickerClass}__chev" aria-hidden="true">▾</span></button><div class="${pickerClass}__panel" id="${root.id}Panel" popover="manual" role="listbox" aria-label="${label} options">${options}</div>`;
     }
   }
   function closePicker(restoreFocus = false) {
@@ -169,7 +164,19 @@
     for (const root of document.querySelectorAll('[data-picker-kind="team"], [data-picker-kind="range"]')) {
       const isTeam = root.dataset.pickerKind === "team", value = isTeam ? state.team : state.range;
       const button = $(`${root.id}Btn`);
-      button.firstElementChild.innerHTML = isTeam ? `${pickerLogo(value)}<span class="teamPicker__code">${value}</span>` : `<span class="venueMenuLabel">${rangeLabels[value]}</span>`;
+      // Update the existing trigger text and logo together, so refocusing a
+      // picker after selection cannot leave an old label painted over its logo.
+      if (isTeam) {
+        const code = button.querySelector(".teamPicker__code");
+        if (code.textContent !== value) {
+          code.textContent = value;
+          const logoStack = button.querySelector(".teamLogoStack");
+          logoStack.style.setProperty("--team-glow", TEAM_GLOWS[value] || "transparent");
+          for (const image of logoStack.querySelectorAll("img")) image.src = pickerLogoPath(value);
+        }
+      } else {
+        button.querySelector(".venueMenuLabel").textContent = rangeLabels[value];
+      }
       button.setAttribute("aria-label", isTeam ? `Opponent defense: ${Data.TEAM_NAMES[value]}` : `Game range: ${rangeLabel()}`);
       root.querySelectorAll("[data-picker-value]").forEach(option => {
         const selected = option.dataset.pickerValue === value;
@@ -576,12 +583,13 @@
         if (openPicker === root) closePicker(true); else showPicker(root);
       } else if (target.dataset.pickerValue) {
         const root = target.closest("[data-picker-kind]"), value = target.dataset.pickerValue;
-        closePicker(true);
+        closePicker();
         if (root.dataset.pickerKind === "team") choose(value);
         else if (root.dataset.pickerKind === "points") {
           state.minPoints = value === "all" ? null : Number(value);
           renderPlayers();
         } else { state.range = value; render(); }
+        $(`${root.id}Btn`).focus({ preventScroll: true });
       } else if (target.dataset.position) choose(state.team, target.dataset.position);
       else if (target.dataset.team || target.dataset.chartTeam) choose(target.dataset.team || target.dataset.chartTeam, target.dataset.cellPosition || state.pos);
       else if (target.dataset.scatterMode) { state.mode = target.dataset.scatterMode; hideTooltip(); renderScatter(); }
