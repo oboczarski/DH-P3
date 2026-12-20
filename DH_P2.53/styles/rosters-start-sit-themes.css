@@ -36,7 +36,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-icon:where(:not(.ss-p
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-header { padding: 8px 10px; background: #bacbff03; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-title-lockup { gap: 7px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-app-mark { width: 29px; height: 32px; border-radius: 9px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] h1 { font-size: 21px; letter-spacing: -.7px; }
+body[data-page="rosters"] .ss-dashboard[data-ss-theme] h1 {font-size: 20px;letter-spacing: -.7px;text-transform: capitalize;}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-header .ss-eyebrow {font-size: 7px;letter-spacing: 1.1px;}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-header .ss-season-pill {font-size: 10.5px;margin-left: 6px;padding: 2px 4px;letter-spacing: 0;font-weight: 500;border-radius: 6px;margin-top: -2px;}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
@@ -46,7 +46,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-close .ss-i
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-scroll { padding: 7px 8px 14px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-comparison-pickers { margin-bottom: 7px; gap: 4px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-comparison-pickers label { height: 33px; border-radius: 9px; border-color: rgba(var(--ss-player-rgb),.23); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-comparison-pickers select { font-size: 10px; }
+body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-comparison-pickers select {font-size: 12px;}
 
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-player {
   background: radial-gradient(ellipse at 0 0,rgba(var(--ss-player-rgb),.16),transparent 70%),linear-gradient(155deg,#182837,#111a2b 60%,#181d32) padding-box,linear-gradient(140deg,rgba(var(--ss-player-rgb),.6),#a4c4e219 55%,rgba(var(--ss-player-rgb),.22)) border-box;
@@ -112,10 +112,10 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chart-legend i {heigh
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-timeline-chart { height: 198px; background: none; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-weekly-table summary { padding: 6px 10px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chart-caption { padding-inline: 10px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-rings {padding: 3px 9px 0px;gap: 8px;margin: 0;}
+body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-rings {padding: 0px 4px 0px;gap: 8px;margin: 0;}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-player { min-width: 0; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-player + .ss-consistency-player { border-left: 1px solid #a7bce317; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-player > strong {display: flex;gap: 5px;align-items: center;max-width: 100%;margin: 0 0 1px;font-size: 14px;font-weight: 300;overflow-wrap: anywhere;letter-spacing: -0.02em;font-family: 'Google Sans Flex';}
+body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-player > strong {display: flex;gap: 5px;align-items: center;max-width: 100%;margin: 0 0 1px;font-size: 15px;font-weight: 400;overflow-wrap: anywhere;letter-spacing: -0.02em;font-family: 'Google Sans Flex';}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-player > strong i { width: 4px; height: 4px; border-radius: 50%; flex-shrink: 0; background: var(--ss-player); }
 
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-ring { max-width: 126px; height: 100px; margin: 0 auto; }
@@ -203,7 +203,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chapters .ss-icon { w
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-grid { gap: 8px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-heading { padding: 6px 10px; gap: 7px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-icon { width: 26px; height: 28px; border-radius: 7px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-heading .ss-eyebrow { font-size: 6px; margin-bottom: 1px; letter-spacing: 1px; }
+body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-heading .ss-eyebrow {font-size: 7px;margin-bottom: 1px;letter-spacing: 0.8px;}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-heading h3 { font-size: 12px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-count { font-size: 12px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-count small { font-size: 6px; }
@@ -309,7 +309,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-dm-gauges {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 0 6px;
+  padding: 3px 0 2px;
   width: 100%;
   height: calc(var(--ss-dial-display-size) * 1px);
   zoom: 1.1;
@@ -664,7 +664,7 @@ body[data-page="rosters"] .ss-start-sit-stats #ss-section-info .ss-metric-value 
 }
 
 body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(.ss-comparison-pickers label,.ss-dashboard-close,.ss-swap) {
-  border: 1px solid rgba(174,192,242,.22);
+  border: 0px solid rgba(174,192,242,.22);
   border-radius: 23px;
   background: var(--ss-dm-control-glass);
   box-shadow: inset 0 1px 0 rgba(239,246,255,.13),0 4px 12px rgba(0,0,0,.22);
@@ -800,7 +800,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-spectrum-rail {
   font-family: 'Google Sans Flex', system-ui, sans-serif;
   font-variant-numeric: proportional-nums;
 }
-body[data-page="rosters"] .ss-spectrum-rail .ss-rail-key { font-size: 9px; font-weight: 500; letter-spacing: -.04em; }
+body[data-page="rosters"] .ss-spectrum-rail .ss-rail-key {font-size: 8.5px;font-weight: 500;letter-spacing: -.04em;}
 body[data-page="rosters"] .ss-spectrum-rail .ss-rail-value { font-size: 16px; font-weight: 730; letter-spacing: -.025em; }
 body[data-page="rosters"] .ss-spectrum-rail .ss-rail-extreme { font-size: 8.5px; font-weight: 620; letter-spacing: .025em; }
 body[data-page="rosters"] .ss-spectrum-rail .ss-rail-tick { font-size: 11.5px; font-weight: 510; }
