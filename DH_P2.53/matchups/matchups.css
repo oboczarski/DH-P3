@@ -2080,8 +2080,8 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-defense"]) .teamPickerConference .teamOption__code { font-weight:650; text-align:left; }
   /* The dialog has less inner width than the page on compact phones. */
   @media (max-width:425px) {
-    #expandedMobileToolbar .teamPicker__btn {padding-inline: 7px;gap:4px;}
-    #expandedMobileToolbar .teamPicker__left {gap: 8px;}
+    #expandedMobileToolbar .teamPicker__btn {padding-inline: 10px;gap:4px;}
+    #expandedMobileToolbar .teamPicker__left {gap: 11px;}
   }
   @media (max-width:375px) {
     #expandedMobileToolbar .defensePicker { gap:5px; }
