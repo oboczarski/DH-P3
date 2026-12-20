@@ -2256,7 +2256,7 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .rangePicker__chev { flex:none; color:#b7c9f5; font-size:12px; opacity:.85; }
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .venueMenuLabel {letter-spacing: -.04em;white-space:nowrap;}
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .rangePicker__btn:hover { border-color:#ffffff33; }
-  :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .rangePicker.is-open .rangePicker__btn { border-color:#00bfff8c; }
+  :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .rangePicker.is-open .rangePicker__btn {border-color: #00bfff2c;}
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .rangePicker :is(.rangePicker__btn, .venueOption):focus-visible {
     outline:2px solid #74efff;
     outline-offset:1px;
@@ -2275,23 +2275,28 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
     box-shadow:0 16px 48px #0008;
     backdrop-filter:blur(16px);
   }
-  :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .rangePicker__panel:popover-open { display:grid; gap:5px; }
+  :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .rangePicker__panel:popover-open {display:grid;gap:5px;border: 1px solid transparent;color: transparent;background: linear-gradient(90deg, #8f94a61f, #8f94a612) border-box, linear-gradient(90deg, #74efff5b 0%, #7297ff5b 52%, #d97dff5b 100%) border-area, linear-gradient(90deg, #d97dff 0%, #7297ff 62%, #74efff 100%) text;backdrop-filter: blur(16px);-webkit-backdrop-filter: blur(16px);}
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .venueOption {
     min-height:36px;
-    padding:8px 9px;
+    padding: 8px 7px;
     border:1px solid #ffffff1a;
     border-radius:8px;
     background:#ffffff0d;
-    color:#dce6fa;
+    color: #8a8f98a3;
     font:650 12px/1.25 var(--font);
     text-align:left;
     cursor:pointer;
+    text-align: center;
+    text-wrap: nowrap;
   }
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .venueOption:hover { border-color:#ffffff2e; background:#ffffff16; }
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .venueOption.is-selected {
     border-color:#74efff72;
     background:linear-gradient(115deg,#74efff23,#7297ff24 58%,#d97dff25);
     color:#e5f6ff;
+    border: 1px solid transparent;
+    color: transparent;
+    background: linear-gradient(90deg, #74efff33 0%, #7297ff33 52%, #d97dff33 100%), linear-gradient(90deg, #74efffbb 0%, #7297ffbb 52%, #d97dffbb 100%) border-area, linear-gradient(90deg, #74efff 0%, #7297ff 52%, #d97dff 100%) text;
   }
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .rangePicker__btn {
     background:linear-gradient(90deg,#74efff33,#7297ff33 52%,#d97dff33);
@@ -2876,7 +2881,7 @@ body[data-page="matchups"] :is(#playerTable, #expandedTable) tbody::after {
 :where(body[data-page="matchups"]) :where([data-matchups-area="toolbar-venue"]) .rangePicker__chev { flex:none; color:#b7c9f5; font-size:12px; opacity:.85; }
 :where(body[data-page="matchups"]) :where([data-matchups-area="toolbar-venue"]) .venueMenuLabel { letter-spacing:-.02em; white-space:nowrap; }
 :where(body[data-page="matchups"]) :where([data-matchups-area="toolbar-venue"]) .rangePicker__btn:hover { border-color:#ffffff33; }
-:where(body[data-page="matchups"]) :where([data-matchups-area="toolbar-venue"]) .rangePicker.is-open .rangePicker__btn { border-color:#00bfff8c; }
+:where(body[data-page="matchups"]) :where([data-matchups-area="toolbar-venue"]) .rangePicker.is-open .rangePicker__btn {border-color: #00bfff2c;}
 :where(body[data-page="matchups"]) :where([data-matchups-area="toolbar-venue"]) .rangePicker :is(.rangePicker__btn, .venueOption):focus-visible {
   outline:2px solid #74efff;
   outline-offset:1px;
@@ -2893,25 +2898,34 @@ body[data-page="matchups"] :is(#playerTable, #expandedTable) tbody::after {
   border-radius:13px;
   background:#0c1123f2;
   box-shadow:0 16px 48px #0008;
-  backdrop-filter:blur(16px);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid transparent;
+  color: transparent;
+  background: linear-gradient(90deg, #8f94a61f, #8f94a612) border-box, linear-gradient(90deg, #74efff5b 0%, #7297ff5b 52%, #d97dff5b 100%) border-area, linear-gradient(90deg, #d97dff 0%, #7297ff 62%, #74efff 100%) text;
 }
 :where(body[data-page="matchups"]) :where([data-matchups-area="toolbar-venue"]) .rangePicker__panel:popover-open { display:grid; gap:5px; }
 :where(body[data-page="matchups"]) :where([data-matchups-area="toolbar-venue"]) .venueOption {
   min-height:36px;
-  padding:8px 9px;
+  padding: 8px 7px;
   border:1px solid #ffffff1a;
   border-radius:8px;
   background:#ffffff0d;
-  color:#dce6fa;
+  color: #8a8f98a3;
   font:650 12px/1.25 var(--font);
   text-align:left;
   cursor:pointer;
+  text-wrap-mode: nowrap;
+  text-align: center;
 }
 :where(body[data-page="matchups"]) :where([data-matchups-area="toolbar-venue"]) .venueOption:hover { border-color:#ffffff2e; background:#ffffff16; }
 :where(body[data-page="matchups"]) :where([data-matchups-area="toolbar-venue"]) .venueOption.is-selected {
   border-color:#74efff72;
   background:linear-gradient(115deg,#74efff23,#7297ff24 58%,#d97dff25);
   color:#e5f6ff;
+  border: 1px solid transparent;
+  color: transparent;
+  background: linear-gradient(90deg, #74efff33 0%, #7297ff33 52%, #d97dff33 100%), linear-gradient(90deg, #74efffbb 0%, #7297ffbb 52%, #d97dffbb 100%) border-area, linear-gradient(90deg, #74efff 0%, #7297ff 52%, #d97dff 100%) text;
 }
 :where(body[data-page="matchups"]) .venuePicker:where([data-matchups-area="toolbar-venue"]) .rangePicker__btn {
   background:linear-gradient(90deg,#74efff33,#7297ff33 52%,#d97dff33);
