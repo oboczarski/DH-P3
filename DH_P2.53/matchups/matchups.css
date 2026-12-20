@@ -2029,7 +2029,7 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
       linear-gradient(90deg, #74efffbb 0%, #7297ffbb 52%, #d97dffbb 100%) border-area;
     }
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-defense"]) .teamPicker__btn:hover { border-color:rgba(255,255,255,.2); }
-  :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-defense"]) .teamPicker__left {display:flex;align-items:center;gap: 10px;min-width:0;}
+  :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-defense"]) .teamPicker__left {display:flex;align-items:center;gap: 13px;min-width:0;}
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-defense"]) .teamPicker__code {font-size:15px;font-weight: 700;}
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-defense"]) .teamPicker__chev { color:#b7c9f5; flex:none; opacity:.85; font-size:12px; }
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-defense"]) .teamLogoStack { display:inline-grid; place-items:center; vertical-align:middle; line-height:0; flex:none; }
@@ -2080,8 +2080,8 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-defense"]) .teamPickerConference .teamOption__code { font-weight:650; text-align:left; }
   /* The dialog has less inner width than the page on compact phones. */
   @media (max-width:425px) {
-    #expandedMobileToolbar .teamPicker__btn { padding-inline:5px; gap:4px; }
-    #expandedMobileToolbar .teamPicker__left { gap:4px; }
+    #expandedMobileToolbar .teamPicker__btn {padding-inline: 7px;gap:4px;}
+    #expandedMobileToolbar .teamPicker__left {gap: 8px;}
   }
   @media (max-width:375px) {
     #expandedMobileToolbar .defensePicker { gap:5px; }
@@ -2233,7 +2233,7 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
   }
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .rangePicker__left { flex:1; min-width:0; text-align:center; }
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .rangePicker__chev { flex:none; color:#b7c9f5; font-size:12px; opacity:.85; }
-  :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .venueMenuLabel { letter-spacing:-.02em; white-space:nowrap; }
+  :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .venueMenuLabel {letter-spacing: -.04em;white-space:nowrap;}
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .rangePicker__btn:hover { border-color:#ffffff33; }
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .rangePicker.is-open .rangePicker__btn { border-color:#00bfff8c; }
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-mobile-venue"]) .rangePicker :is(.rangePicker__btn, .venueOption):focus-visible {
