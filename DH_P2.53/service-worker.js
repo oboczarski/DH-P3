@@ -192,7 +192,7 @@
 // Refresh the mobile expanded Matchups header and defense summary together.
 // Refresh the mobile expanded Matchups title and close button layout.
 // Refresh the mobile expanded FPTS filter labels.
-const CACHE_NAME = 'DH4.25-consistency-divider';
+const CACHE_NAME = 'DH4.26-datahub-comparison';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install

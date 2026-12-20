@@ -1,9 +1,9 @@
-/* Rosters' Start/Sit presentation. Data arrives as immutable snapshots from
- * app.js; this file owns only the new preview, comparison and chart lifecycle.
- * The roster cards, Game Logs, DataHub and Matchups keep their own renderers. */
+/* Rosters owns the Start/Sit preview. Its comparison report is also mounted
+ * inside Data Hub's own dialog, using Data Hub's independent data and controls. */
 (() => {
   'use strict';
-  if (document.body.dataset.page !== 'rosters') return;
+  const page = document.body.dataset.page;
+  if (page !== 'rosters' && page !== 'datahub') return;
 
   // Start/Sit's SVG progress rings and canvas scoring charts use explicit
   // colors. Keep player two aligned with the blue .ss-side-1 CSS theme,
@@ -212,7 +212,7 @@
   // numbers. Only the preview applies higher/lower projection text colors.
   function seasonFantasyPosition(player) {
     const rank = number(player.metrics.fpts?.rank);
-    return `<b title="Season fantasy points rank and total · league scoring">${escape(player.pos)}·${rank ?? '—'} <span>(${escape(player.metrics.fpts?.display || '—')})</span></b>`;
+    return `<b title="Season fantasy points rank and total · ${escape(player.fantasyScoring || 'league scoring')}">${escape(player.pos)}·${rank ?? '—'} <span>(${escape(player.metrics.fpts?.display || '—')})</span></b>`;
   }
   function scoringNumbers(player, week, projectionClass = '') {
     return `<div class="ss-preview-projection${projectionClass}"><span>WEEK ${week || '—'} PROJ</span><strong>${escape(player.projectionDisplay || '—')}</strong>${projectionMatchup(player)}</div>`
@@ -237,7 +237,7 @@
   }
 
   // Preview and comparison cards share the same matchup details and states.
-  function previewMatchup(player) {
+  function previewMatchup(player, omitBreakdown = false) {
     const metric = player.matchupMetric;
     const opponent = metric?.team || player.matchup?.opponent || '—';
     const team = String(opponent).trim().replace(/^(?:vs\.?|@)\s*/i, '').toUpperCase();
@@ -246,9 +246,11 @@
     const rank = metric?.actualRank;
     const color = player.matchupColor || '#aab6cb';
     const opponentRow = `<div class="ss-opponent"><span>${logo(team)}<b>${escape(opponent)}</b><span class="ss-opponent-pos">vs. ${escape(player.pos)}</span></span><span class="ss-rank-pill" style="--ss-rank:${color}" title="Positional defense rank · 1 = best defense / fewest fantasy points allowed">${rank ? `#${rank}<small> / 32</small>` : noGame ? 'BYE' : '—'}</span></div>`;
+    // Data Hub shows the same opponent metrics without a Matchup Breakdown launcher.
+    const breakdown = omitBreakdown ? '' : `<button type="button" data-start-sit-matchup-id="${escape(player.id)}" aria-label="Matchup Breakdown for ${escape(player.name)}"${player.canBreakdown ? '' : ` disabled title="${unavailable}"`}>Matchup Breakdown ${icon('arrow')}</button>`;
     return `<div class="ss-preview-matchup">${opponentRow}
       <div class="ss-defense-grid" aria-label="Opponent defense metrics"><div><span>FPA/G</span><b style="color:${escape(player.actualColor || '#c3cedf')}">${fmt(metric?.actual?.avg)}</b></div><div><span>Expected/G</span><b style="color:${escape(player.sosColor || '#c3cedf')}">${fmt(metric?.expectedAvg)}</b></div><div><span>SOS Rk.</span><b style="color:${escape(player.sosColor || '#c3cedf')}">${metric?.sosRank ?? '—'}<small>${metric?.sosRank ? '/32' : ''}</small></b></div></div>
-      <div class="ss-defense-footer"><span title="Actual fantasy points allowed minus expected points, per game">vs Expected <b>${number(metric?.deltaPerGame) === null ? '—' : sign(metric.deltaPerGame, 2)}</b></span><button type="button" data-start-sit-matchup-id="${escape(player.id)}" aria-label="Matchup Breakdown for ${escape(player.name)}"${player.canBreakdown ? '' : ` disabled title="${unavailable}"`}>Matchup Breakdown ${icon('arrow')}</button></div>
+      <div class="ss-defense-footer"><span title="Actual fantasy points allowed minus expected points, per game">vs Expected <b>${number(metric?.deltaPerGame) === null ? '—' : sign(metric.deltaPerGame, 2)}</b></span>${breakdown}</div>
     </div>`;
   }
 
@@ -490,6 +492,11 @@
     if (CONTEXT.has(key)) return rankWinner(metrics);
     return Math.abs(values[0] - values[1]) < 1e-8 ? null : (LOWER.has(key) ? values[0] < values[1] : values[0] > values[1]) ? 0 : 1;
   }
+  function metricDescription(key, player, fallback) {
+    const description = DESCRIPTIONS[key] || fallback;
+    if (!player.fantasyScoring) return description;
+    return description.replace('your league scoring format', player.fantasyScoring).replace('your league', player.fantasyScoring);
+  }
   const comparisonState = (winner, side) => winner === null ? '' : winner === side ? ' ss-leading' : ' ss-trailing';
   function metricRow(key, players, useTableIcons = false) {
     const metrics = players.map(player => player.metrics[key] || { display: '—', value: null, rank: null });
@@ -497,7 +504,7 @@
     const ranks = metrics.map(qualifiedRank);
     // Only the Start/Sit stat chip uses the shorter explosive-run label.
     const label = useTableIcons && key === 'expl_ru_pct' ? 'XPLSV%' : players[0].labels[key] || LABELS[key] || key;
-    const description = DESCRIPTIONS[key] || label;
+    const description = metricDescription(key, players[0], label);
     const isNumeric = !['player_name', 'position', 'team'].includes(key);
     const winner = rankWinner(metrics);
     // Both halves share a rank scale. Use the positional reference range and
@@ -621,11 +628,11 @@
     const { divider, header } = comparisonPanelTitles('Yards by phase', 'layers', 'SEASON TOTALS', headingId);
     return `${divider}<section class="ss-panel ss-production" aria-labelledby="${headingId}">${header}<div class="ss-production-content">${players.map((player, side) => `<div class="ss-production-player ss-side-${side}"><div><b>${escape(comparisonName(player))}</b><span>${available.length ? available.map(([key]) => fmt(player.metrics[key]?.value, 0)).join(' / ') : '—'}</span></div><div class="ss-production-track">${available.map(([key, label, color]) => `<i style="width:${Math.max(0, number(player.metrics[key]?.value) || 0) / max * 100}%;--phase:${color}" title="${label}: ${fmt(player.metrics[key]?.value, 0)} yards"></i>`).join('')}</div></div>`).join('')}<div class="ss-production-legend">${available.map(([, label, color]) => `<span><i style="background:${color}"></i>${label}</span>`).join('')}</div><p>Shared scale · ${available.length ? 'Passing / Rushing / Receiving'.split(' / ').filter(label => available.some(([, phase]) => phase === label)).join(' / ') : 'No source totals'}</p></div></section>`;
   }
-  function playerHero(player, side, week) {
+  function playerHero(player, side, week, omitBreakdown = false) {
     const team = `<span class="ss-hero-team">${logo(player.team)}<span>${escape(player.team)}</span></span>`;
     return `<article class="ss-hero-player ss-side-${side}">${logo(player.team, 'ss-hero-watermark')}
       <div class="ss-hero-player-id"><span class="ss-player-index">${seasonFantasyPosition(player)}</span>${team}</div>
-      <h2>${playerNameButton(player)}</h2><div class="ss-hero-score ss-preview-numbers">${scoringNumbers(player, week)}</div>${previewMatchup(player)}</article>`;
+      <h2>${playerNameButton(player)}</h2><div class="ss-hero-score ss-preview-numbers">${scoringNumbers(player, week)}</div>${previewMatchup(player, omitBreakdown)}</article>`;
   }
   function weeklyTable(players) {
     const weeks = [...new Set(players.flatMap(player => player.weekly.map(item => item.week)))].sort((a, b) => a - b);
@@ -737,7 +744,7 @@
       // B directly below. Compact 12/13-unit baseline gaps bring the values
       // closer to the stat and each other, retaining their size and hue.
       const values = players.map((player, side) => `<text x="${label[0]}" y="${label[1] + 7 + side * 13}" text-anchor="middle" class="ss-radar-axis-value ss-side-${side}${comparisonState(worseValue, side)}"><title>${escape(player.name)} · ${escape(config.labels[index])}</title>${escape(radarValue(key, metrics[side]?.value))}</text>`).join('');
-      return `<line x1="${cx}" y1="${cy}" x2="${edge[0]}" y2="${edge[1]}" class="ss-radar-spoke"/><g class="ss-radar-axis-group" data-ss-radar-stat="${key}"><title>${escape(DESCRIPTIONS[key] || config.labels[index])}</title><text x="${label[0]}" y="${label[1] - 5}" text-anchor="middle" class="ss-radar-axis">${name}</text>${values}</g>`;
+      return `<line x1="${cx}" y1="${cy}" x2="${edge[0]}" y2="${edge[1]}" class="ss-radar-spoke"/><g class="ss-radar-axis-group" data-ss-radar-stat="${key}"><title>${escape(metricDescription(key, players[0], config.labels[index]))}</title><text x="${label[0]}" y="${label[1] - 5}" text-anchor="middle" class="ss-radar-axis">${name}</text>${values}</g>`;
     }).join('');
     const datasets = players.map((player, side) => {
       const maximum = RADAR_CONFIG[player.pos].maxRank;
@@ -879,9 +886,8 @@
       <p><strong>Ceiling</strong> ➜ Average of Top 3 weeks.</p>
       <p><strong>Floor</strong> ➜ Average of Bottom 3 weeks.</p>
       <p>Represents players’ realistic range of outcomes—providing a stable measure of their upside &amp; downside while mitigating the impact of single-week outliers.</p>`);
-    return `<div class="ss-dashboard" data-ss-theme="dm" data-ss-start-sit${positionalStyle(palettes, pair[0].basePos || pair[0].pos)}><header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">${model.fromTrade ? 'PLAYER COMPARISON' : 'START / SIT · COMPARISON'}</span><h1>Head to head<span class="ss-season-pill">${escape(model.season)}</span></h1></div></div><div class="ss-dashboard-actions"><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-close aria-label="Close player comparison">${icon('close')}</button></div></header>
-      <div class="ss-dashboard-scroll"><div class="ss-comparison-pickers"><label class="ss-side-0"><span>A</span><select aria-label="First comparison player" data-ss-pick="0">${selectedOptions(0)}</select>${icon('down')}</label><button class="ss-swap ss-icon-button" type="button" data-ss-swap aria-label="Swap compared players">${icon('swap')}</button><label class="ss-side-1"><span>B</span><select aria-label="Second comparison player" data-ss-pick="1">${selectedOptions(1)}</select>${icon('down')}</label></div>
-      <div class="ss-hero"><div class="ss-hero-orbit" aria-hidden="true"></div>${pair.map((player, side) => playerHero(player, side, model.week)).join('')}<span class="ss-hero-vs" aria-hidden="true">VS</span></div>
+    const dashboard = `<div class="ss-dashboard" data-ss-theme="dm" data-ss-start-sit${positionalStyle(palettes, pair[0].basePos || pair[0].pos)}>`;
+    const report = `<div class="ss-hero"><div class="ss-hero-orbit" aria-hidden="true"></div>${pair.map((player, side) => playerHero(player, side, model.week, model.embedded)).join('')}<span class="ss-hero-vs" aria-hidden="true">VS</span></div>
       <div class="ss-projection-insight">${icon('pulse')}<span>${number(pair[0].projection) !== null && number(pair[1].projection) !== null ? Math.abs(pair[0].projection - pair[1].projection) < .05 ? 'Level projections for this week' : `<b class="ss-side-${pair[0].projection > pair[1].projection ? 0 : 1}">${escape(comparisonName(pair[pair[0].projection > pair[1].projection ? 0 : 1]))}</b> projects <strong>${fmt(Math.abs(pair[0].projection - pair[1].projection))}</strong> points higher` : 'Compare season production while projections are unavailable'}</span><span class="ss-micro-label">WK ${model.week || '—'} OUTLOOK</span></div>
       <div class="ss-analytics-grid">
         <section class="ss-panel ss-timeline">
@@ -899,7 +905,11 @@
       ${detailPanels}
       ${radarTitle.divider}<section class="ss-panel ss-performance" id="ss-section-radar" aria-labelledby="${radarHeadingId}">${radarTitle.header}<div class="ss-radar-legend">${pair.map((player, side) => `<span class="ss-side-${side}"><i>${side === 0 ? '●' : '◆'}</i>${escape(comparisonName(player))}</span>`).join('')}<small>OUTWARD = STRONGER RANK</small></div><div class="ss-radar-region">${performanceRadar(pair, true)}</div><p class="ss-radar-note">${same ? 'Game Logs positional metrics' : 'Shared Game Logs metrics · each position retains its rank scale'} · A values above B · dimmed labels trail the other player. Unranked metrics keep their values and leave gaps.</p></section>
       ${production(pair)}
-      <footer class="ss-data-note">${icon('target')}<p>Season FPTS & PPG follow your league scoring. Other season metrics, ceiling and consistency follow the published stats. Positional ranks retain Game Logs qualification. <span>— Unavailable &nbsp; · &nbsp; 0 Recorded zero &nbsp; · &nbsp; Dimmed label Trails the other player</span></p></footer></div></div>`;
+      <footer class="ss-data-note">${icon('target')}<p>${model.embedded ? 'Season FPTS & PPG use standard PPR scoring.' : 'Season FPTS & PPG follow your league scoring.'} Other season metrics, ceiling and consistency follow the published stats. Positional ranks retain Game Logs qualification. <span>— Unavailable &nbsp; · &nbsp; 0 Recorded zero &nbsp; · &nbsp; Dimmed label Trails the other player</span></p></footer>`;
+    // Data Hub owns the header, React player picker and scroll container.
+    if (model.embedded) return `${dashboard}${report}</div>`;
+    return `${dashboard}<header class="ss-dashboard-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">${model.fromTrade ? 'PLAYER COMPARISON' : 'START / SIT · COMPARISON'}</span><h1>Head to head<span class="ss-season-pill">${escape(model.season)}</span></h1></div></div><div class="ss-dashboard-actions"><button class="ss-dashboard-close ss-icon-button" type="button" data-ss-close aria-label="Close player comparison">${icon('close')}</button></div></header>
+      <div class="ss-dashboard-scroll"><div class="ss-comparison-pickers"><label class="ss-side-0"><span>A</span><select aria-label="First comparison player" data-ss-pick="0">${selectedOptions(0)}</select>${icon('down')}</label><button class="ss-swap ss-icon-button" type="button" data-ss-swap aria-label="Swap compared players">${icon('swap')}</button><label class="ss-side-1"><span>B</span><select aria-label="Second comparison player" data-ss-pick="1">${selectedOptions(1)}</select>${icon('down')}</label></div>${report}</div></div>`;
   }
 
   function scoringChartLabel(players, mode) {
@@ -1147,12 +1157,18 @@
   }
   function renderComparison(model) {
     disposeComparison();
+    if (model.embedded && model.players.length === 1) {
+      const [player] = model.players;
+      model.mount.innerHTML = `<div class="ss-dashboard" data-ss-theme="dm" data-ss-start-sit><div class="ss-hero">${playerHero(player, 0, model.week, true)}<div class="ss-preview-empty"><div class="ss-orbit">${icon('plus')}</div><strong>Select a second player</strong><span>Use Player Select / Search</span></div></div></div>`;
+      bindPlayerActions(model, model.players);
+      return;
+    }
     // A resumed mobile comparison keeps its selected pair and chart settings.
     // Recheck the players against the refreshed roster before using them.
     const saved = model.resumeView;
     const rosterIds = model.players.map(player => player.id);
     const eligibleSavedIds = (saved?.ids || []).filter(id => rosterIds.includes(id));
-    let ids = saved ? [...new Set([...eligibleSavedIds, ...rosterIds])].slice(0, 2) : rosterIds.slice(0, 2);
+    let ids = saved && !model.embedded ? [...new Set([...eligibleSavedIds, ...rosterIds])].slice(0, 2) : rosterIds.slice(0, 2);
     let chartMode = saved?.chartMode || 'weekly';
     let statPosition = saved?.statPosition || null;
     let activeStatGroupId = saved?.activeStatGroupId;
@@ -1170,8 +1186,8 @@
       activeStatGroupId = activeGroup?.id;
       model.mount.innerHTML = comparisonMarkup(model, pair, chartMode, groups, activeGroup);
       bindPlayerActions(model, pair);
-      model.mount.querySelector('[data-ss-close]').addEventListener('click', model.onClose);
-      model.mount.querySelector('[data-ss-swap]').addEventListener('click', () => { ids.reverse(); paint('[data-ss-swap]'); });
+      model.mount.querySelector('[data-ss-close]')?.addEventListener('click', model.onClose);
+      model.mount.querySelector('[data-ss-swap]')?.addEventListener('click', () => { ids.reverse(); paint('[data-ss-swap]'); });
       model.mount.querySelectorAll('[data-ss-pick]').forEach(select => select.addEventListener('change', () => {
         const side = Number(select.dataset.ssPick), previous = ids[side];
         ids[side] = select.value;
@@ -1189,7 +1205,11 @@
         if (sequence !== token || !chart || chart.isDisposed()) return;
         chart.resize();
         const fitWidth = chart.getWidth();
-        chart.setOption(timelineOption(pair, chartMode, window.echarts, fitWidth, palettes, lineStops), true);
+        const option = timelineOption(pair, chartMode, window.echarts, fitWidth, palettes, lineStops);
+        // At Data Hub's narrowest widths, keep adjacent two-digit ticks clear
+        // in its SVG chart while leaving every recorded week in the plot.
+        if (model.embedded && fitWidth < 310) option.xAxis.axisLabel.fontSize = Math.min(option.xAxis.axisLabel.fontSize, 9);
+        chart.setOption(option, true);
         renderScoringLabels(chart, pair, chartMode);
       };
       const dashboard = model.mount.querySelector('.ss-dashboard');
@@ -1229,7 +1249,7 @@
       const statDock = model.mount.querySelector('.ss-stat-switcher');
       if (statDock) {
         const panel = model.mount.querySelector('#ss-active-stat-panels');
-        const scroller = model.mount.querySelector('.ss-dashboard-scroll');
+        const scroller = model.scroller || model.mount.querySelector('.ss-dashboard-scroll');
         const buttons = [...statDock.querySelectorAll('[data-ss-stat-tab]')];
         buttons.forEach((button, index) => button.addEventListener('click', () => {
           const group = groups[index];
@@ -1265,9 +1285,9 @@
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
       };
-      model.mount.addEventListener('keydown', keyHandler);
+      if (!model.embedded) model.mount.addEventListener('keydown', keyHandler);
       const statsObserver = new ResizeObserver(() => { if (sequence === token) measureStatPlots(model.mount); });
-      const scroller = model.mount.querySelector('.ss-dashboard-scroll');
+      const scroller = model.scroller || model.mount.querySelector('.ss-dashboard-scroll');
       mounted = { chart: null, observer: null, statsObserver, keyHandler, mount: model.mount,
         getView: () => ({ ids, chartMode, statPosition, activeStatGroupId, scroll: scroller?.scrollTop || 0 }) };
       syncGradients();
@@ -1296,8 +1316,10 @@
       });
     };
     paint();
-    if (saved?.scroll) model.mount.querySelector('.ss-dashboard-scroll')?.scrollTo(0, saved.scroll);
+    if (saved?.scroll) (model.scroller || model.mount.querySelector('.ss-dashboard-scroll'))?.scrollTo(0, saved.scroll);
   }
-  window.RostersStartSit = Object.freeze({ renderPreview, renderLoading, renderComparison, disposeComparison, disposePreview,
+  const presentation = Object.freeze({ renderPreview, renderLoading, renderComparison, disposeComparison, disposePreview,
     getComparisonView: () => mounted?.getView(), seriesFor, radarStatsForPosition, overviewSections: OVERVIEW });
+  if (page === 'rosters') window.RostersStartSit = presentation;
+  else window.DataHubComparisonReport = presentation;
 })();

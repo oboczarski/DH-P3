@@ -348,6 +348,25 @@ test('Start/Sit hero puts projection before PPG and preserves the preview rank a
   assert.doesNotMatch(byeHero, /ss-side-marker/);
 });
 
+test('embedded Data Hub comparison keeps the shared panels and omits only the Rosters controls', () => {
+  const { comparisonMarkup } = harness().window.RostersStartSit;
+  const pair = ['A', 'B'].map((id, index) => ({ ...previewPlayer(id, index), fantasyScoring: 'standard PPR',
+    sections: [{ id: 'rushing-production', label: 'RUSHING PRODUCTION', stats: ['rush_att'] }], labels: {},
+    canBreakdown: true, matchupMetric: { team: 'HOU', actualRank: 7, actual: { avg: 8.1 }, expectedAvg: 6.7, sosRank: 15, deltaPerGame: 1.4 },
+    weekly: [{ week: 1, ppr: index }, { week: 2, ppr: 8 }, { week: 3, ppr: 12 }] }));
+  const model = { players: pair, week: 4, season: '2026' };
+  const standalone = comparisonMarkup(model, pair, 'weekly');
+  const embedded = comparisonMarkup({ ...model, embedded: true }, pair, 'weekly');
+  for (const token of ['ss-hero', 'ss-opponent', 'ss-defense-grid', 'ss-defense-footer', '8.1', '6.7', '+1.40',
+    'ss-timeline', 'ss-reliability', 'ss-spectrum-rail', 'ss-start-sit-stats', 'ss-radar-region', 'ss-production']) {
+    assert.ok(standalone.includes(token) && embedded.includes(token), token);
+  }
+  assert.match(embedded, /Season FPTS & PPG use standard PPR scoring/);
+  assert.doesNotMatch(embedded, /ss-dashboard-header|ss-dashboard-scroll|ss-comparison-pickers|data-start-sit-matchup-id/);
+  assert.match(standalone, /ss-comparison-pickers/);
+  assert.match(standalone, /data-start-sit-matchup-id/);
+});
+
 test('projection comparison preserves numeric zero and leaves ties/status/missing data neutral', () => {
   const { projectionState, projectionMatchup } = harness().window.RostersStartSit;
   const zero = previewPlayer('zero', 0), high = previewPlayer('high', 8), missing = previewPlayer('missing', null);

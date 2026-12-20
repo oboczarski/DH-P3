@@ -4,41 +4,50 @@ import test from "node:test";
 import vm from "node:vm";
 import { getConsistencyDialTone } from "../DH_P2.53/scripts/datahub-gamelogs-controls.js";
 import { buildWeeklyChart, getWeeklyPalette, getWeeklyPaletteStops, getWeeklyWeekEntry } from "../DH_P2.53/scripts/datahub-comparison/comparisonChartOptions.js";
-import { getSeasonRadarEdgeStops } from "../DH_P2.53/scripts/datahub-comparison/DataHubComparisonModal.js";
 import { buildScoringProfile, buildScoringSpread, buildSeasonMetricRows } from "../DH_P2.53/scripts/datahub-comparison/comparisonSeasonPanel.js";
 
 const dataHubSource = readFileSync(new URL("../DH_P2.53/scripts/DataHub.js", import.meta.url), "utf8");
 
-test("Compare keeps Week 1 when the current season passes nine games and stops before future placeholders", () => {
-  const payload = dataHubSource.match(/function buildDataHubComparisonPayload\(\) \{[^]*?\n\}/)[0];
-  const state = {
-    statsSeason: "2026",
-    comparisonData: { weeklyRows: [
-      { week: 18, stats: { __hasRecordedStats: false, proj: 24 } },
-      { week: 11, stats: { __hasRecordedStats: true } },
-      { week: 1, stats: { __hasRecordedStats: true } },
-    ] },
-  };
+test("Compare starts at Week 1 and leaves future projections outside the recorded chart", async () => {
+  const source = dataHubSource.match(/async function buildDataHubComparisonPayload\(snapshot\) \{[^]*?\n\}/)[0];
   const context = vm.createContext({
-    state,
     DATAHUB_MAX_WEEKS: 18,
-    buildDataHubComparisonStatGroups: () => ({}),
-    buildDataHubComparisonPlayers: () => [],
-    getDataHubGameLogsQualifiedIds: () => new Set(),
-    computeDataHubComparisonSeasonRankSets: () => ({ overall: {}, positional: {} }),
+    getDataHubStatsRowsForSeason: () => [],
+    buildDataHubModalRankCache: () => ({}),
+    getDataHubComparisonMatchupSummary: () => null,
   });
-  vm.runInContext(payload, context);
-  const weeks = () => Array.from(context.buildDataHubComparisonPayload().weeks);
-  assert.deepEqual(weeks(), Array.from({ length: 11 }, (_, i) => i + 1));
-  state.comparisonData.weeklyRows = [{ week: 12, stats: { __hasRecordedStats: false, proj: 24 } }];
-  assert.deepEqual(weeks(), []);
-  state.statsSeason = "2025";
-  assert.deepEqual(weeks(), Array.from({ length: 18 }, (_, i) => i + 1));
+  vm.runInContext(source, context);
+  const current = await context.buildDataHubComparisonPayload({ season: "2026", latestRecordedWeek: 11 });
+  assert.deepEqual(Array.from(current.weeks), Array.from({ length: 11 }, (_, i) => i + 1));
+  assert.equal(current.week, 12);
+  const initial = await context.buildDataHubComparisonPayload({ season: "2026", latestRecordedWeek: 0 });
+  assert.deepEqual(Array.from(initial.weeks), []);
+  assert.equal(initial.week, 1);
+  const archive = await context.buildDataHubComparisonPayload({ season: "2025", latestRecordedWeek: 18 });
+  assert.equal(archive.weeks.at(-1), 18);
+  assert.equal(archive.week, 18);
+});
+
+test("Compare passes only recorded standard PPR to the shared chart and rails", () => {
+  const source = dataHubSource.match(/function buildDataHubComparisonWeek\([^]*?\n\}/)[0];
+  const context = vm.createContext({
+    parseDataHubInjuryDesignation: value => value === "OUT" ? { designation: "OUT" } : null,
+  });
+  vm.runInContext(source, context);
+  const rows = [
+    { __playedGame: true, __hasRecordedStats: true, fpt_ppr: 0, fpts_override: 3.5 },
+    { __playedGame: true, fpt_ppr: -0.6 },
+    { __playedGame: false, fpt_ppr: 0, proj: "OUT" },
+    { __hasRecordedStats: false, fpt_ppr: 0, proj: "17", opponent: "@ SEA" },
+    { __playedGame: true, fpt_ppr: 0, opponent: "BYE" },
+    { __hasRecordedStats: true, fpt_ppr: 22.3, fpts_override: 7 },
+  ].map((stats, index) => context.buildDataHubComparisonWeek(index + 1, stats));
+  assert.deepEqual(rows.map(row => row.ppr), [0, -0.6, null, null, null, 22.3]);
+  assert.deepEqual(rows.map(row => row.status), ["", "", "OUT", "DNP", "BYE", ""]);
 });
 
 test("the season payload ranks the count-derived impact rate for qualified players", () => {
   const context = vm.createContext({
-    state: { comparisonData: { seasonStats: { rb: { imp_per_opp: 0.25 } } } },
     toComparableNumber: (value) => value == null || value === "" ? null : Number(value),
     isDataHubComparisonLowerBetter: () => false,
     DATAHUB_COMPARISON_SEASON_VALUE_KEYS: ["opp", "imp"],
@@ -50,7 +59,7 @@ test("the season payload ranks the count-derived impact rate for qualified playe
   const players = [
     ["rb", "RB", "200", "50"], ["qb", "QB", "400", "80"],
     ["other", "RB", "4", "4"], ["zero", "RB", "0", "0"],
-  ].map(([id, pos, OPP, IMP]) => ({ id, pos, seasonStats: context.buildDataHubComparisonSeasonStats(id, { OPP, IMP }) }));
+  ].map(([id, pos, OPP, IMP]) => ({ id, pos, seasonStats: context.buildDataHubComparisonSeasonStats({ OPP, IMP }, id === "rb" ? { imp_per_opp: 0.25 } : {}) }));
   const { positional } = context.computeDataHubComparisonSeasonRankSets(players, new Set(["rb", "qb"]));
   assert.deepEqual(players.slice(0, 2).map(({ seasonStats }) => seasonStats.imp_per_opp), [25, 20]);
   assert.deepEqual([positional.rb.imp_per_opp, positional.qb.imp_per_opp], [1, 1]);
@@ -181,7 +190,7 @@ test("the scoring distribution includes the ceiling and keeps an evenly spaced a
   assert.equal(narrow.fraction(narrow.ticks.at(-1)), 1);
 });
 
-test("the permanent season colors follow weekly slots and each radar edge crosses the right stops", () => {
+test("DataHub picker palettes retain the position and color order of both slots", () => {
   const pair = [{ pos: "WR" }, { pos: "WR" }];
   const first = getWeeklyPaletteStops(getWeeklyPalette(pair, 0));
   const second = getWeeklyPaletteStops(getWeeklyPalette(pair, 1));
@@ -190,13 +199,4 @@ test("the permanent season colors follow weekly slots and each radar edge crosse
   const mixed = [{ pos: "RB" }, pair[0]];
   assert.deepEqual(getWeeklyPaletteStops(getWeeklyPalette(mixed, 0)), second);
   assert.deepEqual(getWeeklyPaletteStops(getWeeklyPalette(mixed, 1)), first);
-
-  assert.deepEqual(getSeasonRadarEdgeStops(first, 0, 1), first);
-  const reversed = getSeasonRadarEdgeStops(first, 1, 0);
-  assert.deepEqual(reversed.map(({ color }) => color), first.map(({ color }) => color).reverse());
-  assert.ok(reversed.every(({ offset }, index) => index === 0 || offset > reversed[index - 1].offset));
-  const partial = getSeasonRadarEdgeStops(second, 0.24, 0.8);
-  assert.deepEqual(partial.slice(1, -1).map(({ color }) => color), ["#00B3FF", "#00EDFF"]);
-  assert.deepEqual(getSeasonRadarEdgeStops(first, 1, 1).map(({ color }) => color), ["#00DDFA", "#00DDFA"]);
-  assert.deepEqual(getSeasonRadarEdgeStops(first, null, 1), []);
 });

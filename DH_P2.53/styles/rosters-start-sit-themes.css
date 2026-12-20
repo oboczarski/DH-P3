@@ -1,7 +1,212 @@
+/* The Game Logs HUD and Start/Sit comparison share the tick rim, arc,
+   endpoint and recessed core. Each renderer supplies its own progress.
+   The unitless diameter lets Start/Sit scale every layer together. */
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-circle {
+  --dial-diameter: 82;
+  --dial-inset: 3px;
+  --dial-width: 4px;
+  --dial-core-gap: 4px;
+  --dial-accent: #a8b3cb;
+  --dial-start: #cbd5e1;
+  --dial-mid: #a8b3cb;
+  --dial-end: #8291ac;
+  --arc-end: calc(var(--progress, 0) * 1turn);
+  --arc-mid: calc(var(--progress, 0) * 0.5turn);
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 auto;
+  width: calc(var(--dial-diameter) * 1px);
+  height: calc(var(--dial-diameter) * 1px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  font-family: "Product Sans", "Google Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-variant-numeric: normal;
+  filter: drop-shadow(0 7px 13px color-mix(in srgb, var(--dial-accent) 14%, transparent));
+}
+
+/* Exact NFL Draft research stops, reversed by progress rather than by card
+   order: high rates / strong ranks are green, and low results are pink. */
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) [data-dial-tone="green"] { --dial-accent: #55e58f; --dial-start: #8fffc0; --dial-mid: #55e58f; --dial-end: #00d9b0; }
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) [data-dial-tone="teal"] { --dial-accent: #00dcca; --dial-start: #50e8ff; --dial-mid: #00dcca; --dial-end: #27ef9f; }
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) [data-dial-tone="cyan"] { --dial-accent: #00a9ff; --dial-start: #69a9ff; --dial-mid: #009fff; --dial-end: #00d7f2; }
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) [data-dial-tone="blue"] { --dial-accent: #4d79ff; --dial-start: #a68dff; --dial-mid: #6870ff; --dial-end: #16a9ff; }
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) [data-dial-tone="violet"] { --dial-accent: #8b6cff; --dial-start: #d09bff; --dial-mid: #8b6cff; --dial-end: #5f79ff; }
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) [data-dial-tone="magenta"] { --dial-accent: #d747ff; --dial-start: #ef83ff; --dial-mid: #d747ff; --dial-end: #986cff; }
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) [data-dial-tone="pink"] { --dial-accent: #ff0aa5; --dial-start: #ff82d7; --dial-mid: #ff0aa5; --dial-end: #bc3dff; }
+
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-circle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.25) 0deg 1deg, transparent 1deg 18deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
+  opacity: 0.48;
+  pointer-events: none;
+}
+
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-circle::after {
+  content: "";
+  position: absolute;
+  inset: var(--dial-inset);
+  z-index: 0;
+  border: var(--dial-width) solid rgba(255, 255, 255, 0.065);
+  border-radius: inherit;
+  box-shadow: inset 0 0 9px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.025);
+  pointer-events: none;
+}
+
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) :is(.progress-dial-arc, .progress-dial-glow, .progress-dial-echo) {
+  position: absolute;
+  inset: var(--dial-inset);
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--dial-start) 0deg, var(--dial-mid) var(--arc-mid), var(--dial-end) var(--arc-end), transparent var(--arc-end) 1turn);
+  pointer-events: none;
+}
+
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-dial-arc {
+  z-index: 2;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--dial-width)), #000 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--dial-width)), #000 0);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dial-accent) 42%, transparent));
+}
+
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-dial-glow {
+  z-index: 1;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--dial-width) - 4px), #000 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--dial-width) - 4px), #000 0);
+  filter: blur(3px);
+  opacity: 0.4;
+}
+
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-dial-echo {
+  inset: calc(var(--dial-inset) + var(--dial-width) + 2px);
+  z-index: 2;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1px), #000 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 1px), #000 0);
+  opacity: 0.3;
+}
+
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-dial-cap {
+  position: absolute;
+  inset: var(--dial-inset);
+  z-index: 5;
+  border-radius: 50%;
+  transform: rotate(var(--arc-end));
+  pointer-events: none;
+}
+
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-dial-cap::after,
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-dial-origin {
+  content: "";
+  position: absolute;
+  top: calc(var(--dial-width) / 2);
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--dial-end);
+  border-radius: 50%;
+  background: #f8fbff;
+  box-shadow: 0 0 5px var(--dial-end), 0 0 10px color-mix(in srgb, var(--dial-accent) 55%, transparent);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-dial-origin {
+  top: calc(var(--dial-inset) + var(--dial-width) / 2);
+  z-index: 4;
+  width: 3px;
+  height: 3px;
+  border-color: rgba(255, 255, 255, 0.58);
+  background: var(--dial-start);
+}
+
+/* A genuine zero or an unavailable metric has no lit endpoint. The textual
+   value still distinguishes 0% from NA, and the track keeps its full rim. */
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-circle[data-has-progress="false"] :is(.progress-dial-origin, .progress-dial-cap) {
+  visibility: hidden;
+}
+
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-circle-inner {
+  position: absolute;
+  inset: calc(var(--dial-inset) + var(--dial-width) + var(--dial-core-gap));
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 33% 24%, rgba(44, 61, 102, 0.62), transparent 40%),
+    radial-gradient(circle at 52% 63%, color-mix(in srgb, var(--dial-accent) 8%, transparent), transparent 48%),
+    linear-gradient(150deg, #0f1930, #050914 72%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.09), inset 0 -9px 14px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(3, 7, 17, 0.48), 0 6px 12px rgba(0, 0, 0, 0.3);
+}
+
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-circle-inner::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  border-top: 1px solid rgba(255, 255, 255, 0.045);
+  transform: rotate(-24deg);
+  pointer-events: none;
+}
+
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-value {
+  color: var(--dial-accent);
+  font-size: 0.94rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.48);
+}
+
+:is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-label {
+  color: #a8b3cb;
+  font-size: 0.39rem;
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+/* Desktop has room for the deeper core and wider arc used by the research
+   cards. Phones retain the existing three-column HUD and center metrics. */
+@media (min-width: 681px) {
+  :is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-circle {
+    --dial-diameter: 104;
+    --dial-inset: 5px;
+    --dial-width: 7px;
+    --dial-core-gap: 5px;
+  }
+  :is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-value { font-size: 1.3rem; }
+  :is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-label { font-size: 0.48rem; }
+  :is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-dial-cap::after { width: 8px; height: 8px; border-width: 2px; }
+}
+
+@media (max-width: 380px) {
+  :is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-circle {
+    --dial-diameter: 68;
+    --dial-inset: 3px;
+    --dial-core-gap: 3px;
+  }
+  :is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-value { font-size: 0.82rem; }
+  :is(body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges), body[data-page="datahub"] #datahub-comparison-modal-root .ss-dm-gauges) .progress-label { font-size: 0.34rem; }
+}
+
 /* DM is the sole Start/Sit comparison style. Selectors remain scoped to the
    comparison dashboard; the selection tray, roster cards and Game Logs keep
    their own presentation. Preserve the user-edited compact phone dimensions. */
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] {
   --ss-stat-center: 52px;
   --ss-trailing-opacity: .62;
   --ss-a: #18ebdc;
@@ -20,133 +225,133 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] {
   --ss-value-surface: #101828f2;
   background: radial-gradient(ellipse at 50% 0%, #25355752, transparent 55%), #090e1a;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-side-0 {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-side-0 {
   --ss-player: var(--ss-a); --ss-player-bright: var(--ss-a-bright);
   --ss-player-mid: var(--ss-a-mid); --ss-player-deep: var(--ss-a-deep); --ss-player-rgb: var(--ss-a-rgb);
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-side-1 {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-side-1 {
   --ss-player: #5c91fb;
   --ss-player-bright: var(--ss-b-bright);
   --ss-player-mid: var(--ss-b-mid);
   --ss-player-deep: var(--ss-b-deep);
   --ss-player-rgb: var(--ss-b-rgb);
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme]::before { background: none; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-icon:where(:not(.ss-preview-matchup .ss-icon)) { filter: none; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-header { padding: 8px 10px; background: #bacbff03; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-title-lockup { gap: 7px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-app-mark { width: 29px; height: 32px; border-radius: 9px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] h1 {font-size: 20px;letter-spacing: -.7px;text-transform: capitalize;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-header .ss-eyebrow {font-size: 7px;letter-spacing: 1.1px;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-header .ss-season-pill {font-size: 10.5px;margin-left: 6px;padding: 2px 4px;letter-spacing: 0;font-weight: 500;border-radius: 6px;margin-top: -2px;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-close { width: 30px; height: 30px; border-radius: 9px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-close .ss-icon { width: 16px; height: 16px; color: #a6b4cc; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme]::before { background: none; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-icon:where(:not(.ss-preview-matchup .ss-icon)) { filter: none; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-dashboard-header { padding: 8px 10px; background: #bacbff03; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-title-lockup { gap: 7px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-app-mark { width: 29px; height: 32px; border-radius: 9px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] h1 {font-size: 20px;letter-spacing: -.7px;text-transform: capitalize;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-dashboard-header .ss-eyebrow {font-size: 7px;letter-spacing: 1.1px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-dashboard-header .ss-season-pill {font-size: 10.5px;margin-left: 6px;padding: 2px 4px;letter-spacing: 0;font-weight: 500;border-radius: 6px;margin-top: -2px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-dashboard-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-dashboard-close { width: 30px; height: 30px; border-radius: 9px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-dashboard-close .ss-icon { width: 16px; height: 16px; color: #a6b4cc; }
 
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-scroll { padding: 7px 8px 14px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-comparison-pickers { margin-bottom: 7px; gap: 4px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-comparison-pickers label { height: 33px; border-radius: 9px; border-color: rgba(var(--ss-player-rgb),.23); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-comparison-pickers select {font-size: 12px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-dashboard-scroll { padding: 7px 8px 14px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-comparison-pickers { margin-bottom: 7px; gap: 4px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-comparison-pickers label { height: 33px; border-radius: 9px; border-color: rgba(var(--ss-player-rgb),.23); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-comparison-pickers select {font-size: 12px;}
 
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-player {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-player {
   background: radial-gradient(ellipse at 0 0,rgba(var(--ss-player-rgb),.16),transparent 70%),linear-gradient(155deg,#182837,#111a2b 60%,#181d32) padding-box,linear-gradient(140deg,rgba(var(--ss-player-rgb),.6),#a4c4e219 55%,rgba(var(--ss-player-rgb),.22)) border-box;
 }
 /* DM keeps names and matchup context compact, with each player spectrum
    carried through the hero, bars, scoring and radar. */
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero { gap: 6px; border-radius: 12px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-player { padding: 4px var(--ss-preview-inset, 9px) 0; border-radius: 12px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-player.ss-side-1 { background: radial-gradient(ellipse at 100% 0,rgba(var(--ss-player-rgb),.18),transparent 70%),linear-gradient(205deg,#30233e,#19182e 60%,#201c32) padding-box,linear-gradient(215deg,rgba(var(--ss-player-rgb),.58),#b9a0e71a 55%,rgba(var(--ss-player-rgb),.23)) border-box; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero h2 {min-height: 0;margin: 1px 0 3px;font-size: 16px;line-height: 1;letter-spacing: -.5px;text-wrap: nowrap;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-score strong {background-image: linear-gradient(125deg,var(--ss-player-bright),var(--ss-player) 58%,var(--ss-player-mid));}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-score:where(:not(.ss-preview-numbers)) strong {font-size: 23px;line-height: 1;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-score .ss-eyebrow {font-size: 8.5px;letter-spacing: 0;font-family: 'Google Sans Flex';font-variation-settings: "slnt" -6;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-player-id {gap: 6px;font-size: 14px;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-player-id .ss-logo {height: 21px;width: 21px;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-player > .ss-opponent { padding: 5px 0; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero { gap: 6px; border-radius: 12px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-player { padding: 4px var(--ss-preview-inset, 9px) 0; border-radius: 12px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-player.ss-side-1 { background: radial-gradient(ellipse at 100% 0,rgba(var(--ss-player-rgb),.18),transparent 70%),linear-gradient(205deg,#30233e,#19182e 60%,#201c32) padding-box,linear-gradient(215deg,rgba(var(--ss-player-rgb),.58),#b9a0e71a 55%,rgba(var(--ss-player-rgb),.23)) border-box; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero h2 {min-height: 0;margin: 1px 0 3px;font-size: 16px;line-height: 1;letter-spacing: -.5px;text-wrap: nowrap;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-score strong {background-image: linear-gradient(125deg,var(--ss-player-bright),var(--ss-player) 58%,var(--ss-player-mid));}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-score:where(:not(.ss-preview-numbers)) strong {font-size: 23px;line-height: 1;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-score .ss-eyebrow {font-size: 8.5px;letter-spacing: 0;font-family: 'Google Sans Flex';font-variation-settings: "slnt" -6;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-player-id {gap: 6px;font-size: 14px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-player-id .ss-logo {height: 21px;width: 21px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-player > .ss-opponent { padding: 5px 0; }
 /* Start/Sit hero cards place the preview's scoring and matchup below the
    player name on phones. The inset keeps the matchup flush with the card. */
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player { display: flex; flex-direction: column; }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player-id { gap: 4px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-hero-player { display: flex; flex-direction: column; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-hero-player-id { gap: 4px; }
 /* Keep the abbreviation and logo together at the end of the Start/Sit ID row. */
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-team { display: flex; flex: none; align-items: center; gap: 4px; margin-inline-start: auto; white-space: nowrap; }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero h2 .ss-player-name-button { text-wrap: wrap; overflow-wrap: anywhere; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-hero-team { display: flex; flex: none; align-items: center; gap: 4px; margin-inline-start: auto; white-space: nowrap; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-hero h2 .ss-player-name-button { text-wrap: wrap; overflow-wrap: anywhere; }
 /* Match VII-75's two centered score columns in the comparison hero.
    The preview tray retains its own spacing and rank typography. */
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers {
   justify-content: center;
   gap: 14px;
   padding-block-end: 5px;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers > div {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers > div {
   text-align: center;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers > div + div {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers > div + div {
   border-left: 1px dotted #aab3;
   padding-left: 15px;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers strong {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers strong {
   padding-inline-end: 4px;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers > div + div > small {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers > div + div > small {
   font-size: 9px;
   word-spacing: normal;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers .ss-projection-matchup {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers .ss-projection-matchup {
   margin-left: 0;
   word-spacing: normal;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player > .ss-preview-matchup { flex: none; margin-block-start: auto; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-projection-insight { padding: 6px 2px; font-size: 9px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-projection-insight > .ss-micro-label {font-size: 8px;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-panel {border-radius: 12px;background: linear-gradient(150deg, #1e2535, var(--ss-surface-end)) padding-box, linear-gradient(130deg, var(--ss-edge), #aac2e416 55%, #ab90dc35) border-box;box-shadow: inset 0 1px 0 #e1efff08,0 3px 10px #00000015;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-analytics-grid { gap: 8px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-panel-header { padding: 8px 10px 3px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-panel-header h3 { font-size: 12px; letter-spacing: -.2px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-panel-header > div:first-child { gap: 5px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-panel-header .ss-micro-label {font-size: 8px;letter-spacing: .6px;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chart-toggle { padding: 2px; border-radius: 7px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chart-toggle button { border-radius: 5px; padding: 5px 6px; font-size: 8px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chart-legend {padding: 2px 10px 0px;gap: 16px;margin-top: -2px;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chart-legend > span {font-size: 11px;font-weight: 500;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chart-legend i {height: 3px;background: linear-gradient(90deg,var(--ss-player-mid),var(--ss-player),var(--ss-player-bright));}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-timeline-chart { height: 198px; background: none; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-weekly-table summary { padding: 6px 10px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chart-caption { padding-inline: 10px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-rings {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-hero-player > .ss-preview-matchup { flex: none; margin-block-start: auto; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-projection-insight { padding: 6px 2px; font-size: 9px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-projection-insight > .ss-micro-label {font-size: 8px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-panel {border-radius: 12px;background: linear-gradient(150deg, #1e2535, var(--ss-surface-end)) padding-box, linear-gradient(130deg, var(--ss-edge), #aac2e416 55%, #ab90dc35) border-box;box-shadow: inset 0 1px 0 #e1efff08,0 3px 10px #00000015;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-analytics-grid { gap: 8px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-panel-header { padding: 8px 10px 3px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-panel-header h3 { font-size: 12px; letter-spacing: -.2px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-panel-header > div:first-child { gap: 5px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-panel-header .ss-micro-label {font-size: 8px;letter-spacing: .6px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-chart-toggle { padding: 2px; border-radius: 7px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-chart-toggle button { border-radius: 5px; padding: 5px 6px; font-size: 8px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-chart-legend {padding: 2px 10px 0px;gap: 16px;margin-top: -2px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-chart-legend > span {font-size: 11px;font-weight: 500;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-chart-legend i {height: 3px;background: linear-gradient(90deg,var(--ss-player-mid),var(--ss-player),var(--ss-player-bright));}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-timeline-chart { height: 198px; background: none; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-weekly-table summary { padding: 6px 10px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-chart-caption { padding-inline: 10px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-consistency-rings {
   padding: 0 4px;
   gap: 8px;
   margin: 0;
   /* Center the divider in the grid gap and keep both columns the same width. */
   background: linear-gradient(#a7bce317, #a7bce317) center / 1px 100% no-repeat content-box;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-player { min-width: 0; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-player > strong {display: flex;gap: 5px;align-items: center;max-width: 100%;margin: 0 0 1px;font-size: 15px;font-weight: 400;overflow-wrap: anywhere;letter-spacing: -0.02em;font-family: 'Google Sans Flex';}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-player > strong i { width: 4px; height: 4px; border-radius: 50%; flex-shrink: 0; background: var(--ss-player); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-consistency-player { min-width: 0; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-consistency-player > strong {display: flex;gap: 5px;align-items: center;max-width: 100%;margin: 0 0 1px;font-size: 15px;font-weight: 400;overflow-wrap: anywhere;letter-spacing: -0.02em;font-family: 'Google Sans Flex';}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-consistency-player > strong i { width: 4px; height: 4px; border-radius: 50%; flex-shrink: 0; background: var(--ss-player); }
 
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-ring { max-width: 126px; height: 100px; margin: 0 auto; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-ring-value { font-weight: 500; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-ceiling {border: 0;margin-top: -8px;padding: 0;gap: 4px;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-ceiling span {font-size: 13px;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-ceiling b {font-size: 19px;color: var(--ss-player-bright);}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-ceiling small {font-size: 13px;text-transform: uppercase;letter-spacing: -0.4px;word-spacing: -0.5px;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-panel-note { font-size: 8px; padding: 1px 9px 6px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-production-content { padding: 5px 10px 7px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-production-player + .ss-production-player { margin-top: 7px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-production-player > div:first-child { margin-bottom: 3px; font-size: 10px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-production-track { height: 11px; padding: 1px; border-radius: 3px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-production-legend { margin-top: 6px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-consistency-ring { max-width: 126px; height: 100px; margin: 0 auto; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-ring-value { font-weight: 500; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-ceiling {border: 0;margin-top: -8px;padding: 0;gap: 4px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-ceiling span {font-size: 13px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-ceiling b {font-size: 19px;color: var(--ss-player-bright);}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-ceiling small {font-size: 13px;text-transform: uppercase;letter-spacing: -0.4px;word-spacing: -0.5px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-panel-note { font-size: 8px; padding: 1px 9px 6px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-production-content { padding: 5px 10px 7px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-production-player + .ss-production-player { margin-top: 7px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-production-player > div:first-child { margin-bottom: 3px; font-size: 10px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-production-track { height: 11px; padding: 1px; border-radius: 3px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-production-legend { margin-top: 6px; }
 
 /* SCORING COMPARISON DATA-LABEL CHIPS — real HTML elements above the plot.
    Edit these rules directly for font, padding, surface, border, radius and
    shadow. The clean navy gradient/inset highlight follows Game Logs' actual
    .career-stats-fantasy-chip; only the text hue identifies each player. */
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-timeline-chart {position: relative;margin-top: -12px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-timeline-chart {position: relative;margin-top: -12px;}
 /* The Start/Sit plot fits its panel and keeps the existing vertical overlap
    with the legend. The regular Compare chart can still scroll horizontally. */
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-timeline-viewport { overflow-x: clip; overflow-y: visible; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-labels { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-labels.is-measuring { visibility: hidden; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-label {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-timeline-viewport { overflow-x: clip; overflow-y: visible; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-score-labels { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-score-labels.is-measuring { visibility: hidden; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-score-label {
   --ss-score-distance: 1px;
   position: absolute;
   display: inline-flex;
@@ -168,28 +373,28 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-label {
   white-space: nowrap;
   text-shadow: 1px 1px 1px #0008 !important;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-label.ss-side-0 {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-score-label.ss-side-0 {
         background: linear-gradient( 151deg, #2f3845, #28334bf1 62%, #212532);
     }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-label[hidden] { display: none; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-score-label[hidden] { display: none; }
 /* Position endpoint chips using their full text width, even near the edge. */
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-score-label { width: max-content; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-label.is-above {transform: translate(-50%,calc(-100% - var(--ss-score-distance)));}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-label.is-below { transform: translate(-50%,var(--ss-score-distance)); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-label.is-status {min-height: 0;padding: 0;border: 0;background: none;box-shadow: none;opacity: .65;font-size: 8.5px;font-weight: 600;font-family: 'Google Sans Flex';letter-spacing: -0.4px;filter: brightness(0.8) saturate(1) grayscale(0.6) drop-shadow(1px 1px 1px #0004);}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-score-label { width: max-content; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-score-label.is-above {transform: translate(-50%,calc(-100% - var(--ss-score-distance)));}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-score-label.is-below { transform: translate(-50%,var(--ss-score-distance)); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-score-label.is-status {min-height: 0;padding: 0;border: 0;background: none;box-shadow: none;opacity: .65;font-size: 8.5px;font-weight: 600;font-family: 'Google Sans Flex';letter-spacing: -0.4px;filter: brightness(0.8) saturate(1) grayscale(0.6) drop-shadow(1px 1px 1px #0004);}
 /* Start/Sit positions the label box on the device pixel grid. CSS still
    owns the gap to the point, and the small type stays free of a soft shadow. */
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-score-label:is(.is-above,.is-below) {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-score-label:is(.is-above,.is-below) {
   transform: none;
   text-shadow: none;
   margin-top: var(--ss-score-distance);
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-score-label.is-above {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-score-label.is-above {
   margin-top: calc(-1 * var(--ss-score-distance));
 }
 @media (min-width: 820px) {
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-label { min-height: 18px; font-size: 10px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-score-label.is-status { min-height: 0; font-size: 9px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-score-label { min-height: 18px; font-size: 10px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-score-label.is-status { min-height: 0; font-size: 9px; }
 }
 
 /* The stat panels retain the compact user-edited row dimensions. Rounded
@@ -197,69 +402,69 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-score-label.is-ab
    stat value at the OUTER endpoint. Both lines share one centered stack.
    Actual label measurements reserve equal space on both halves of each row;
    unqualified stats keep their literal values without acquiring ranked fills. */
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-detail-heading {padding: 7px 1px 0px;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-detail-heading .ss-eyebrow { margin-bottom: 2px; font-size: 6px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-detail-heading h2 { font-size: 21px; letter-spacing: -.6px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-detail-badge { width: 34px; height: 36px; font-size: 17px; border-radius: 8px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-contract { gap: 2px; font-size: 9px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chapters { top: -7px; gap: 4px; padding: 6px 0 7px; border-radius: 0; background: linear-gradient(#0e1624 82%,#0e162400); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chapters button { display: inline-flex; align-items: center; gap: 4px; min-height: 29px; padding: 4px 9px; font-size: 9px; border-radius: 7px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chapters .ss-icon { width: 12px; height: 12px; color: inherit; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-grid { gap: 8px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-heading { padding: 6px 10px; gap: 7px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-icon { width: 26px; height: 28px; border-radius: 7px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-heading .ss-eyebrow {font-size: 7px;margin-bottom: 1px;letter-spacing: 0.8px;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-heading h3 { font-size: 12px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-count { font-size: 12px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-count small { font-size: 6px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-players { display: grid; grid-template-columns: minmax(0,1fr) var(--ss-stat-center) minmax(0,1fr); padding: 6px 9px 7px; gap: 5px; font-size: 12px; font-weight: 550; letter-spacing: 0; border-bottom: 1px solid #9aacd51a; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-players > span {position: relative;display: flex;align-items: center;gap: 5px;max-width: 100%;min-width: 0;padding-bottom: 5px;color: var(--ss-player);border: 0;overflow-wrap: anywhere;line-height: 1.15;justify-content: center;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-players > span:last-child {justify-content: center;text-align: right;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-players > span::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; border-radius: 3px; background: linear-gradient(90deg,var(--ss-player),var(--ss-player-mid),var(--ss-player-deep)); opacity: .8; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-players small { flex-shrink: 0; font-size: 7px; font-weight: 600; opacity: .65; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-players i {align-self: center;text-align: center;color: #6d809e;font-style: normal;font-size: 11px;font-weight: 400;letter-spacing: 1.5px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-detail-heading {padding: 7px 1px 0px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-detail-heading .ss-eyebrow { margin-bottom: 2px; font-size: 6px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-detail-heading h2 { font-size: 21px; letter-spacing: -.6px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-detail-badge { width: 34px; height: 36px; font-size: 17px; border-radius: 8px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-stat-contract { gap: 2px; font-size: 9px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-chapters { top: -7px; gap: 4px; padding: 6px 0 7px; border-radius: 0; background: linear-gradient(#0e1624 82%,#0e162400); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-chapters button { display: inline-flex; align-items: center; gap: 4px; min-height: 29px; padding: 4px 9px; font-size: 9px; border-radius: 7px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-chapters .ss-icon { width: 12px; height: 12px; color: inherit; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-stat-grid { gap: 8px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-section-heading { padding: 6px 10px; gap: 7px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-section-icon { width: 26px; height: 28px; border-radius: 7px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-section-heading .ss-eyebrow {font-size: 7px;margin-bottom: 1px;letter-spacing: 0.8px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-section-heading h3 { font-size: 12px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-stat-count { font-size: 12px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-stat-count small { font-size: 6px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-section-players { display: grid; grid-template-columns: minmax(0,1fr) var(--ss-stat-center) minmax(0,1fr); padding: 6px 9px 7px; gap: 5px; font-size: 12px; font-weight: 550; letter-spacing: 0; border-bottom: 1px solid #9aacd51a; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-section-players > span {position: relative;display: flex;align-items: center;gap: 5px;max-width: 100%;min-width: 0;padding-bottom: 5px;color: var(--ss-player);border: 0;overflow-wrap: anywhere;line-height: 1.15;justify-content: center;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-section-players > span:last-child {justify-content: center;text-align: right;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-section-players > span::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; border-radius: 3px; background: linear-gradient(90deg,var(--ss-player),var(--ss-player-mid),var(--ss-player-deep)); opacity: .8; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-section-players small { flex-shrink: 0; font-size: 7px; font-weight: 600; opacity: .65; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-section-players i {align-self: center;text-align: center;color: #6d809e;font-style: normal;font-size: 11px;font-weight: 400;letter-spacing: 1.5px;}
 /* Stat-section names keep their player colors without A/B prefixes. Stack
    the rank-win lead directly beneath STAT within the existing compact row. */
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-stat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-stat > i { line-height: 1; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-stat > .ss-section-margin {color: var(--ss-player,#8699b4);font-family: 'Google Sans Code',monospace;font-size: 10px;font-weight: 500;line-height: 1;letter-spacing: 0;opacity: 1;white-space: nowrap;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metrics { padding: 0 7px 3px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-row {--ss-value-space: 52px;grid-template-columns: minmax(0,1fr) var(--ss-stat-center) minmax(0,1fr);column-gap: 0;row-gap: 0;min-height: 22px;padding: 0px 0;border-bottom: 1px solid #a0b0c000;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-row + .ss-metric-row { border-top-color: #9bb7db14; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-plot {--ss-bar-size: calc((100% - var(--ss-value-space)) * var(--ss-bar-ratio));position: relative;min-width: 0;height: 20px;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-rail {position: absolute;top: 50%;left: 0;right: 0;height: 11px;transform: translateY(-50%);border: 0px solid #8da9ce2e;border-radius: 999px;background: transparent;box-shadow: none;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-fill {position: absolute;top: -1px;bottom: -1px;right: -1px;width: var(--ss-bar-size);border: 1px solid #e9ffff29;border-radius: inherit;background: linear-gradient(90deg,var(--ss-player-bright),var(--ss-player) 30%,var(--ss-player-mid) 65%,var(--ss-player-deep));box-shadow: inset 0 1px 0 #ffffff3d,inset 0 -1px 0 #00000017,0 0 7px rgba(var(--ss-player-rgb),.13);}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-side-1 .ss-stat-fill { right: auto; left: -1px; background: linear-gradient(90deg,var(--ss-player-deep),var(--ss-player-mid) 35%,var(--ss-player) 70%,var(--ss-player-bright)); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-fill::before {content: '';position: absolute;inset: 1px 2px 48%;border-radius: inherit;background: none;pointer-events: none;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-plot[data-ss-available="false"] .ss-stat-rail { opacity: .4; background: repeating-linear-gradient(120deg,#8ca6c512 0 1px,transparent 1px 6px),#091321; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-value {position: absolute;z-index: 1;top: 50%;right: calc(var(--ss-bar-size) + 1px);transform: translateY(-50%);display: flex;flex-direction: column;align-items: center;text-align: center;flex-wrap: nowrap;gap: 0;width: max-content;max-width: calc(100% - 8px);padding: 1px 3px;background: none;white-space: nowrap;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-value.ss-side-1 {right: auto;left: calc(var(--ss-bar-size) + 1px);align-items: center;text-align: center;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-value b {max-width: 100%;color: #e9eff8;font-size: 9px;line-height: 1;font-weight: 600;letter-spacing: -.4px;text-shadow: 0 1px 3px #050917;overflow-wrap: normal;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-value.ss-leading b { color: #f3f9ff; font-weight: 700; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-value.ss-trailing b { color: #d4dcec; opacity: 1; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-value small {margin: 0;padding: 0;color: #e9eff8;border: 0;border-radius: 0;background: none;font-size: 7.5px;line-height: 1;font-weight: 500;letter-spacing: 0;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-section-stat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-section-stat > i { line-height: 1; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-section-stat > .ss-section-margin {color: var(--ss-player,#8699b4);font-family: 'Google Sans Code',monospace;font-size: 10px;font-weight: 500;line-height: 1;letter-spacing: 0;opacity: 1;white-space: nowrap;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metrics { padding: 0 7px 3px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-row {--ss-value-space: 52px;grid-template-columns: minmax(0,1fr) var(--ss-stat-center) minmax(0,1fr);column-gap: 0;row-gap: 0;min-height: 22px;padding: 0px 0;border-bottom: 1px solid #a0b0c000;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-row + .ss-metric-row { border-top-color: #9bb7db14; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-stat-plot {--ss-bar-size: calc((100% - var(--ss-value-space)) * var(--ss-bar-ratio));position: relative;min-width: 0;height: 20px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-stat-rail {position: absolute;top: 50%;left: 0;right: 0;height: 11px;transform: translateY(-50%);border: 0px solid #8da9ce2e;border-radius: 999px;background: transparent;box-shadow: none;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-stat-fill {position: absolute;top: -1px;bottom: -1px;right: -1px;width: var(--ss-bar-size);border: 1px solid #e9ffff29;border-radius: inherit;background: linear-gradient(90deg,var(--ss-player-bright),var(--ss-player) 30%,var(--ss-player-mid) 65%,var(--ss-player-deep));box-shadow: inset 0 1px 0 #ffffff3d,inset 0 -1px 0 #00000017,0 0 7px rgba(var(--ss-player-rgb),.13);}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-side-1 .ss-stat-fill { right: auto; left: -1px; background: linear-gradient(90deg,var(--ss-player-deep),var(--ss-player-mid) 35%,var(--ss-player) 70%,var(--ss-player-bright)); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-stat-fill::before {content: '';position: absolute;inset: 1px 2px 48%;border-radius: inherit;background: none;pointer-events: none;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-stat-plot[data-ss-available="false"] .ss-stat-rail { opacity: .4; background: repeating-linear-gradient(120deg,#8ca6c512 0 1px,transparent 1px 6px),#091321; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-value {position: absolute;z-index: 1;top: 50%;right: calc(var(--ss-bar-size) + 1px);transform: translateY(-50%);display: flex;flex-direction: column;align-items: center;text-align: center;flex-wrap: nowrap;gap: 0;width: max-content;max-width: calc(100% - 8px);padding: 1px 3px;background: none;white-space: nowrap;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-value.ss-side-1 {right: auto;left: calc(var(--ss-bar-size) + 1px);align-items: center;text-align: center;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-value b {max-width: 100%;color: #e9eff8;font-size: 9px;line-height: 1;font-weight: 600;letter-spacing: -.4px;text-shadow: 0 1px 3px #050917;overflow-wrap: normal;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-value.ss-leading b { color: #f3f9ff; font-weight: 700; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-value.ss-trailing b { color: #d4dcec; opacity: 1; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-value small {margin: 0;padding: 0;color: #e9eff8;border: 0;border-radius: 0;background: none;font-size: 7.5px;line-height: 1;font-weight: 500;letter-spacing: 0;}
 /* Comparison bar label roles follow the statistic, independent of size:
    positional ranks carry the player hue; the smaller source value is neutral.
    Existing stack opacity still dims both lines for the worse-ranked player. */
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-value b.ss-metric-rank { color: var(--ss-player); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-label { align-self: center; min-width: 0; gap: 0; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-help {display: flex;flex-direction: column;align-items: center;justify-content: center;gap: 0px;width: 85%;min-height: 20px;margin: 0;padding: 0px;border: 0px solid #9aafce55;border-radius: 7px;background: linear-gradient(155deg,#25394a80,#151e31e6 62%,#27213d80);box-shadow: inset 0 1px 0 #e3faff12,0 2px 6px #0002;color: #d6e3f4;font-size: 9px !important;line-height: 1;font-weight: 600 !important;letter-spacing: .1px;text-decoration: none;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-help > span {max-width: 100%;white-space: nowrap;line-height: 0.9;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-label small {min-height: 0;margin: 0;color: var(--ss-player,#8fa3bf);font-size: 6.5px;line-height: 1;font-weight: 500;letter-spacing: 0;font-family: 'Google Sans Flex', 'Google Sans Code';word-spacing: -0.15em;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-text-row { min-height: 29px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-text-row .ss-stat-plot {display: flex;align-items: center;height: auto;min-height: 26px;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-text-row .ss-stat-plot.ss-side-1 { justify-content: flex-end; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-text-row .ss-metric-value {position: static;width: auto;max-width: 100%;padding: 0;transform: none;background: none;white-space: normal;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-text-row .ss-metric-value b { font-size: 11px; line-height: 1.2; overflow-wrap: anywhere; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-explanation { margin: 6px 0 0 !important; padding: 6px 8px; font-size: 10px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-value b.ss-metric-rank { color: var(--ss-player); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-label { align-self: center; min-width: 0; gap: 0; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-help {display: flex;flex-direction: column;align-items: center;justify-content: center;gap: 0px;width: 85%;min-height: 20px;margin: 0;padding: 0px;border: 0px solid #9aafce55;border-radius: 7px;background: linear-gradient(155deg,#25394a80,#151e31e6 62%,#27213d80);box-shadow: inset 0 1px 0 #e3faff12,0 2px 6px #0002;color: #d6e3f4;font-size: 9px !important;line-height: 1;font-weight: 600 !important;letter-spacing: .1px;text-decoration: none;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-help > span {max-width: 100%;white-space: nowrap;line-height: 0.9;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-label small {min-height: 0;margin: 0;color: var(--ss-player,#8fa3bf);font-size: 6.5px;line-height: 1;font-weight: 500;letter-spacing: 0;font-family: 'Google Sans Flex', 'Google Sans Code';word-spacing: -0.15em;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-text-row { min-height: 29px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-text-row .ss-stat-plot {display: flex;align-items: center;height: auto;min-height: 26px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-text-row .ss-stat-plot.ss-side-1 { justify-content: flex-end; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-text-row .ss-metric-value {position: static;width: auto;max-width: 100%;padding: 0;transform: none;background: none;white-space: normal;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-text-row .ss-metric-value b { font-size: 11px; line-height: 1.2; overflow-wrap: anywhere; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-explanation { margin: 6px 0 0 !important; padding: 6px 8px; font-size: 10px; }
 
 /* Matchups put the two rank chevrons outside the stat chip. Only
    the winning side gets its player color, including on the narrow grid. */
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-metric-row {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-metric-row {
   --ss-stat-chevron: clamp(8px, 2.5vw, 13px);
   grid-template-columns: minmax(0,1fr) calc(var(--ss-stat-center) + 2 * var(--ss-stat-chevron)) minmax(0,1fr);
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-metric-label {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-metric-label {
   display: grid;
   grid-template-columns: var(--ss-stat-chevron) minmax(0, 1fr) var(--ss-stat-chevron);
   /* Move the chevrons inward without narrowing the stat chip. */
@@ -267,19 +472,19 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-metric-label {
   column-gap: 3px;
   justify-items: center;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-stat-chevrons {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-stat-chevrons {
   width: var(--ss-stat-chevron);
   height: var(--ss-stat-chevron);
   color: #8c9ebc35;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] :is(.ss-stat-chevrons, .ss-section-margin > .ss-delta-arrow) {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] :is(.ss-stat-chevrons, .ss-section-margin > .ss-delta-arrow) {
   fill: none;
   stroke: currentColor;
   stroke-width: 2.15;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] :is(.ss-stat-chevrons.ss-leading, .ss-section-margin > .ss-delta-arrow) {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] :is(.ss-stat-chevrons.ss-leading, .ss-section-margin > .ss-delta-arrow) {
   color: var(--ss-player);
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ss-player) 45%, transparent));
   margin: 0 2px;
@@ -287,10 +492,10 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] :is(.ss-stat-chevrons
 
 /* Keep the total centered below STAT while the section lead chevron sits
    alongside it. Individual metric chips use the flanking rank chevrons. */
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(.ss-difference,.ss-section-margin) { display: inline-flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] span.ss-delta-arrow {font-family: 'M PLUS Rounded 1c',sans-serif;font-size: 0;line-height: 1;font-weight: 500;}
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-section-margin { position: relative; }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-section-margin > .ss-delta-arrow {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] :is(.ss-difference,.ss-section-margin) { display: inline-flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] span.ss-delta-arrow {font-family: 'M PLUS Rounded 1c',sans-serif;font-size: 0;line-height: 1;font-weight: 500;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-section-margin { position: relative; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-section-margin > .ss-delta-arrow {
   position: absolute;
   top: 50%;
   width: 6px;
@@ -298,17 +503,17 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-section-margin > 
   transform: translateY(-50%);
   pointer-events: none;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-section-margin.ss-side-0 > .ss-delta-arrow { right: calc(100% + 1.5px); }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-section-margin.ss-side-1 > .ss-delta-arrow { left: calc(100% + 1.5px); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-section-margin.ss-side-0 > .ss-delta-arrow { right: calc(100% + 1.5px); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-section-margin.ss-side-1 > .ss-delta-arrow { left: calc(100% + 1.5px); }
 
 /* Rank-based stat bars dim only the trailing fill and its label stack.
    Hue stays intact; tied ranks and unqualified values receive no loser state. */
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-plot.ss-trailing :is(.ss-stat-fill,.ss-metric-value) {opacity: var(--ss-trailing-opacity);}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-plot[data-ss-ranked="false"] .ss-stat-rail { opacity: .25; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-stat-plot.ss-trailing :is(.ss-stat-fill,.ss-metric-value) {opacity: var(--ss-trailing-opacity);}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-stat-plot[data-ss-ranked="false"] .ss-stat-rail { opacity: .25; }
 
 /* The comparison keeps its 122px dial and scales the Game Logs HUD layers
    together, including the center text and spacing. */
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-dm-gauges {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-dm-gauges {
   --ss-dial-display-size: 122;
   box-sizing: content-box;
   display: flex;
@@ -319,19 +524,19 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-dm-gauges {
   height: calc(var(--ss-dial-display-size) * 1px);
   zoom: 1.1;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-hud-dial {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-hud-dial {
   transform: scale(calc(var(--ss-dial-display-size) / var(--dial-diameter)));
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-hero-player:is(.ss-side-0,.ss-side-1) { background: radial-gradient(ellipse at 12% 0%,rgba(var(--ss-player-rgb),.07),transparent 70%),linear-gradient(155deg,#1c2538,#101727 70%,#0b1120) padding-box,linear-gradient(140deg,rgba(var(--ss-player-rgb),.33),#7d8bd71a 55%,#8c6bd437) border-box; box-shadow: inset 0 1px 9px #d5e4ff08,0 7px 14px #0002; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-panel { box-shadow: inset 0 1px 8px #bbcaff08,0 5px 16px #0003; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-hero-orbit { opacity: .2; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-hero-score strong { background-image: linear-gradient(160deg,#eef4ff,var(--ss-player) 70%); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-chapters { background: linear-gradient(#090e1a 82%,#090e1a00); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-section-heading {background: linear-gradient( 161deg, #3b4a5780, #28334be6 62%, #191c2580);box-shadow: inset 0 1px 4px #9ca7ff09;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-section-icon { background: linear-gradient(145deg,#263148,#141c2d); border-color: #8296d72d; box-shadow: inset 0 1px 5px #c5d5ff12; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-hero-player:is(.ss-side-0,.ss-side-1) { background: radial-gradient(ellipse at 12% 0%,rgba(var(--ss-player-rgb),.07),transparent 70%),linear-gradient(155deg,#1c2538,#101727 70%,#0b1120) padding-box,linear-gradient(140deg,rgba(var(--ss-player-rgb),.33),#7d8bd71a 55%,#8c6bd437) border-box; box-shadow: inset 0 1px 9px #d5e4ff08,0 7px 14px #0002; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-panel { box-shadow: inset 0 1px 8px #bbcaff08,0 5px 16px #0003; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-hero-orbit { opacity: .2; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-hero-score strong { background-image: linear-gradient(160deg,#eef4ff,var(--ss-player) 70%); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-chapters { background: linear-gradient(#090e1a 82%,#090e1a00); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-section-heading {background: linear-gradient( 161deg, #3b4a5780, #28334be6 62%, #191c2580);box-shadow: inset 0 1px 4px #9ca7ff09;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-section-icon { background: linear-gradient(145deg,#263148,#141c2d); border-color: #8296d72d; box-shadow: inset 0 1px 5px #c5d5ff12; }
 /* Keep the original Trade heading glyph color separate from dashboard icons,
    switcher artwork, and the stat chips. */
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-section-icon .ss-icon {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-section-icon .ss-icon {
   color: #b6c8f5;
   stroke-width: 1.85;
 }
@@ -339,61 +544,61 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-section-icon .ss
 /* Shared Performance radar: retain both player gradients, stack A/B values
    beneath every axis and keep smaller colored ranks close to their own dots.
    Weaker ranks/values dim independently; ties and unavailable stats stay neutral. */
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-performance { margin-top: 10px; scroll-margin-top: 48px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; padding: 4px 10px 5px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-legend > span { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; color: var(--ss-player); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-legend i { font-style: normal; font-size: 9px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-legend small { margin-left: auto; font-size: 6px; letter-spacing: .7px; color: #8498b5; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-plot { min-width: 0; background: radial-gradient(ellipse at 35% 40%,rgba(var(--ss-a-rgb),.035),transparent 57%),radial-gradient(ellipse at 65% 55%,rgba(var(--ss-b-rgb),.045),transparent 57%); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-svg { display: block; width: 100%; max-width: 610px; height: auto; margin: 0 auto; overflow: hidden; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-grid-ring { fill: #4a658508; stroke: #769ac025; stroke-width: .75; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-grid-ring[data-outer] { fill: none; stroke: #91b6d63d; stroke-width: 1; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-spoke { stroke: #87abcf21; stroke-width: .75; stroke-dasharray: 2 3; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-axis { fill: #9cb4d1; font-size: 11px; font-weight: 550; letter-spacing: 0; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-axis-note { font-size: 7.8px; fill: #91a4c1; font-weight: 400; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-axis-value { font-size: 10px; font-weight: 550; fill: var(--ss-player); stroke: none; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-center { fill: #728bad88; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-shape { stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(var(--ss-player-rgb),.2)); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-area { stroke-width: 0; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-side-1 .ss-radar-shape > :last-child { stroke-dasharray: 5 2.5; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-markers { fill: var(--ss-player-bright); stroke: var(--ss-player-deep); stroke-width: 1.2px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-side-1 .ss-radar-markers { fill: #101828; stroke: var(--ss-player); stroke-width: 1.6px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-rank {font-size: 10px;font-weight: 400;paint-order: stroke;fill: var(--ss-player);stroke: #101828;stroke-width: 1.3px;stroke-linejoin: round;filter: brightness(1) saturate(1.5) contrast(1.3);font-family: 'Google Sans Flex';font-weight: 600;font-variation-settings: "wdth" 90;letter-spacing: -0.5px;text-shadow: 0px 1px 0px #0005;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-rank-leader { stroke: var(--ss-player); stroke-width: .6px; stroke-dasharray: 1.5 2; opacity: .28; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-rank-suffix {font-size: 8px;font-weight: 300;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] :is(.ss-radar-rank,.ss-radar-axis-value).ss-trailing {opacity: 1;}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger { padding: 0 10px 6px; min-width: 0; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger summary { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; color: #9eb3d0; font-size: 9px; cursor: pointer; border-top: 1px solid #a4bfe31a; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger summary .ss-icon { width: 12px; height: 12px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger[open] summary .ss-icon { transform: rotate(180deg); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: right; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger caption { color: #8299b6; text-align: left; font-size: 8px; padding: 0 0 4px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger thead th { font-size: 9px; font-weight: 500; color: var(--ss-player,#8ca1bf); padding: 5px 0; overflow-wrap: anywhere; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger th:first-child { text-align: left; width: 30%; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger tbody th { font-size: 9px; color: #94abc8; font-weight: 500; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger td { padding: 5px 0 5px 3px; color: var(--ss-player); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger tbody tr { border-top: 1px solid #aec8ea12; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger b { font-size: 11px; font-weight: 550; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger td small { font-size: 8px; color: var(--ss-player); margin-left: 6px; white-space: nowrap; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger .ss-trailing { opacity: var(--ss-trailing-opacity); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-note { padding: 4px 10px 8px; font-size: 8px; line-height: 1.5; color: #7f95b4; border-top: 1px solid #a0bbdd17; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-data-note { padding: 11px 2px 0; font-size: 8px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-radar-grid-ring { fill: #59659d07; stroke: #8092c628; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-radar-spoke { stroke: #8390c72b; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-performance { margin-top: 10px; scroll-margin-top: 48px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; padding: 4px 10px 5px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-legend > span { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; color: var(--ss-player); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-legend i { font-style: normal; font-size: 9px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-legend small { margin-left: auto; font-size: 6px; letter-spacing: .7px; color: #8498b5; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-plot { min-width: 0; background: radial-gradient(ellipse at 35% 40%,rgba(var(--ss-a-rgb),.035),transparent 57%),radial-gradient(ellipse at 65% 55%,rgba(var(--ss-b-rgb),.045),transparent 57%); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-svg { display: block; width: 100%; max-width: 610px; height: auto; margin: 0 auto; overflow: hidden; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-grid-ring { fill: #4a658508; stroke: #769ac025; stroke-width: .75; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-grid-ring[data-outer] { fill: none; stroke: #91b6d63d; stroke-width: 1; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-spoke { stroke: #87abcf21; stroke-width: .75; stroke-dasharray: 2 3; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-axis { fill: #9cb4d1; font-size: 11px; font-weight: 550; letter-spacing: 0; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-axis-note { font-size: 7.8px; fill: #91a4c1; font-weight: 400; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-axis-value { font-size: 10px; font-weight: 550; fill: var(--ss-player); stroke: none; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-center { fill: #728bad88; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-shape { stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(var(--ss-player-rgb),.2)); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-area { stroke-width: 0; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-side-1 .ss-radar-shape > :last-child { stroke-dasharray: 5 2.5; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-markers { fill: var(--ss-player-bright); stroke: var(--ss-player-deep); stroke-width: 1.2px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-side-1 .ss-radar-markers { fill: #101828; stroke: var(--ss-player); stroke-width: 1.6px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-rank {font-size: 10px;font-weight: 400;paint-order: stroke;fill: var(--ss-player);stroke: #101828;stroke-width: 1.3px;stroke-linejoin: round;filter: brightness(1) saturate(1.5) contrast(1.3);font-family: 'Google Sans Flex';font-weight: 600;font-variation-settings: "wdth" 90;letter-spacing: -0.5px;text-shadow: 0px 1px 0px #0005;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-rank-leader { stroke: var(--ss-player); stroke-width: .6px; stroke-dasharray: 1.5 2; opacity: .28; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-rank-suffix {font-size: 8px;font-weight: 300;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] :is(.ss-radar-rank,.ss-radar-axis-value).ss-trailing {opacity: 1;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger { padding: 0 10px 6px; min-width: 0; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger summary { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; color: #9eb3d0; font-size: 9px; cursor: pointer; border-top: 1px solid #a4bfe31a; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger summary .ss-icon { width: 12px; height: 12px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger[open] summary .ss-icon { transform: rotate(180deg); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: right; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger caption { color: #8299b6; text-align: left; font-size: 8px; padding: 0 0 4px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger thead th { font-size: 9px; font-weight: 500; color: var(--ss-player,#8ca1bf); padding: 5px 0; overflow-wrap: anywhere; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger th:first-child { text-align: left; width: 30%; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger tbody th { font-size: 9px; color: #94abc8; font-weight: 500; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger td { padding: 5px 0 5px 3px; color: var(--ss-player); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger tbody tr { border-top: 1px solid #aec8ea12; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger b { font-size: 11px; font-weight: 550; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger td small { font-size: 8px; color: var(--ss-player); margin-left: 6px; white-space: nowrap; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger .ss-trailing { opacity: var(--ss-trailing-opacity); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-note { padding: 4px 10px 8px; font-size: 8px; line-height: 1.5; color: #7f95b4; border-top: 1px solid #a0bbdd17; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-data-note { padding: 11px 2px 0; font-size: 8px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-radar-grid-ring { fill: #59659d07; stroke: #8092c628; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-radar-spoke { stroke: #8390c72b; }
 
 /* Translucent DataHub-style radar layers for the Start/Sit shared trace. */
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-radar-grid-ring[data-layer] {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-radar-grid-ring[data-layer] {
   fill: var(--ss-ring-fill);
   stroke: var(--ss-ring-stroke);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
-body[data-page="rosters"] .ss-radar-grid-ring[data-layer="0"] { --ss-ring-fill: #2c334f6b; --ss-ring-stroke: #7f92bd30; }
-body[data-page="rosters"] .ss-radar-grid-ring[data-layer="1"] { --ss-ring-fill: #2d345157; --ss-ring-stroke: #7f92bd24; }
-body[data-page="rosters"] .ss-radar-grid-ring[data-layer="2"] { --ss-ring-fill: #2f36524f; --ss-ring-stroke: #7f92bd21; }
-body[data-page="rosters"] .ss-radar-grid-ring[data-layer="3"] { --ss-ring-fill: #30375457; --ss-ring-stroke: #7f92bd24; }
-body[data-page="rosters"] .ss-radar-grid-ring[data-layer="4"] { --ss-ring-fill: #3138556b; --ss-ring-stroke: #7f92bd2e; }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-radar-spoke {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-radar-grid-ring[data-layer="0"] { --ss-ring-fill: #2c334f6b; --ss-ring-stroke: #7f92bd30; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-radar-grid-ring[data-layer="1"] { --ss-ring-fill: #2d345157; --ss-ring-stroke: #7f92bd24; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-radar-grid-ring[data-layer="2"] { --ss-ring-fill: #2f36524f; --ss-ring-stroke: #7f92bd21; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-radar-grid-ring[data-layer="3"] { --ss-ring-fill: #30375457; --ss-ring-stroke: #7f92bd24; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-radar-grid-ring[data-layer="4"] { --ss-ring-fill: #3138556b; --ss-ring-stroke: #7f92bd2e; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-radar-spoke {
   stroke: #92a3ca06;
   stroke-width: 1;
   stroke-dasharray: none;
@@ -403,89 +608,89 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-radar-spoke {
 /* The phone header fits both named icon controls without pushing the title
    or close button outside 320px. Dials flex down with the available space. */
 @media (max-width: 359px) {
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] { --ss-stat-center: 48px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-header .ss-app-mark { display: none; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-header { padding-inline: 8px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] h1 { font-size: 19px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] { --ss-stat-center: 48px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-dashboard-header .ss-app-mark { display: none; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-dashboard-header { padding-inline: 8px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] h1 { font-size: 19px; }
 
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-scroll { padding-inline: 6px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-player { padding-inline: var(--ss-preview-inset, 7px); }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero h2 { font-size: 15px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-score:where(:not(.ss-preview-numbers)) strong { font-size: 33px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-projection-insight > .ss-micro-label { display: none; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-value { gap: 0; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-value b { font-size: 11.5px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-value small { font-size: 7px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-dashboard-scroll { padding-inline: 6px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-player { padding-inline: var(--ss-preview-inset, 7px); }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero h2 { font-size: 15px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-score:where(:not(.ss-preview-numbers)) strong { font-size: 33px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-projection-insight > .ss-micro-label { display: none; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-value { gap: 0; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-value b { font-size: 11.5px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-value small { font-size: 7px; }
 }
 /* Desktop uses a wide scoring plot with a compact pair of support cards.
    The two statistic columns remain independent to avoid tall empty holes. */
 @media (min-width: 820px) {
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] { --ss-stat-center: 60px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-header { padding: 12px 17px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-header .ss-eyebrow { font-size: 7px; letter-spacing: 1.4px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] h1 { font-size: 27px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-app-mark { width: 35px; height: 38px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-header .ss-season-pill { font-size: 9px; margin-left: 9px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-close { width: 34px; height: 34px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] { --ss-stat-center: 60px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-dashboard-header { padding: 12px 17px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-dashboard-header .ss-eyebrow { font-size: 7px; letter-spacing: 1.4px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] h1 { font-size: 27px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-app-mark { width: 35px; height: 38px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-dashboard-header .ss-season-pill { font-size: 9px; margin-left: 9px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-dashboard-close { width: 34px; height: 34px; }
 
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-dashboard-scroll { padding: 11px 16px 19px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-comparison-pickers { max-width: 710px; margin-bottom: 10px; gap: 8px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-comparison-pickers select { font-size: 11px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-comparison-pickers label { height: 35px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero { gap: 10px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-player { padding: 9px var(--ss-preview-inset, 15px) 0; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); column-gap: 8px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero h2 { margin: 7px 0 4px; min-height: 26px; font-size: 25px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-score:where(:not(.ss-preview-numbers)) { margin-top: 5px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-score:where(:not(.ss-preview-numbers)) strong { font-size: 46px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-score .ss-eyebrow { font-size: 7px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-baseline { padding: 6px 0; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero-baseline b { font-size: 17px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-dashboard-scroll { padding: 11px 16px 19px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-comparison-pickers { max-width: 710px; margin-bottom: 10px; gap: 8px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-comparison-pickers select { font-size: 11px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-comparison-pickers label { height: 35px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero { gap: 10px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-player { padding: 9px var(--ss-preview-inset, 15px) 0; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); column-gap: 8px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero h2 { margin: 7px 0 4px; min-height: 26px; font-size: 25px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-score:where(:not(.ss-preview-numbers)) { margin-top: 5px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-score:where(:not(.ss-preview-numbers)) strong { font-size: 46px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-score .ss-eyebrow { font-size: 7px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-baseline { padding: 6px 0; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero-baseline b { font-size: 17px; }
   /* Desktop keeps the scoring columns together to the right of the name
      and gives the shared matchup section the full width of the hero card. */
-  body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player { display: grid; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-score { grid-area: 2 / 2; justify-self: end; width: 100%; max-width: 170px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-hero-player > .ss-preview-matchup { grid-column: 1/-1; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-hero .ss-hero-watermark { width: 210px; height: 210px; top: -18px; right: 22%; opacity: .04; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-projection-insight { padding: 7px 3px; font-size: 10px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-analytics-grid { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 9px; align-items: stretch; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-timeline { grid-column: 1; grid-row: 1/3; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-reliability { grid-column: 2; grid-row: 1; min-height: 0; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-production { grid-column: 2; grid-row: 2; min-height: 0; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-timeline { grid-row: 1; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-timeline-chart { height: 249px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-panel-header { padding: 9px 12px 4px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-panel-header h3 { font-size: 13px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chart-toggle button { font-size: 9px; padding-inline: 8px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-rings { padding: 2px 10px 5px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-ring { height: 91px; max-width: 118px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-production-content { display: block; padding: 5px 12px 7px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-production-player + .ss-production-player { margin-top: 7px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-detail-heading { padding-top: 15px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-detail-heading h2 { font-size: 25px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-contract { padding: 0; font-size: 10px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-contract > span + span { font-size: 8px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chapters { top: -11px; padding-block: 7px 9px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-grid { column-gap: 10px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-section { margin-bottom: 10px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-row { min-height: 32px; padding-block: 2px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-stat-plot { height: 26px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-value b { font-size: 13px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-metric-value small { font-size: 8px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-heading h3 { font-size: 13px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-section-players { padding-inline: 12px; font-size: 12px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-performance { margin-top: 2px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger { padding: 10px 20px 10px 5px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger b { font-size: 12px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger tbody th { font-size: 10px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-ledger td small { font-size: 10px; margin-left: 0; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-radar-note { font-size: 9px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-hero-player { display: grid; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-hero-score { grid-area: 2 / 2; justify-self: end; width: 100%; max-width: 170px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-hero-player > .ss-preview-matchup { grid-column: 1/-1; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-hero .ss-hero-watermark { width: 210px; height: 210px; top: -18px; right: 22%; opacity: .04; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-projection-insight { padding: 7px 3px; font-size: 10px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-analytics-grid { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 9px; align-items: stretch; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-timeline { grid-column: 1; grid-row: 1/3; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-reliability { grid-column: 2; grid-row: 1; min-height: 0; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-production { grid-column: 2; grid-row: 2; min-height: 0; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-timeline { grid-row: 1; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-timeline-chart { height: 249px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-panel-header { padding: 9px 12px 4px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-panel-header h3 { font-size: 13px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-chart-toggle button { font-size: 9px; padding-inline: 8px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-consistency-rings { padding: 2px 10px 5px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-consistency-ring { height: 91px; max-width: 118px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-production-content { display: block; padding: 5px 12px 7px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-production-player + .ss-production-player { margin-top: 7px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-detail-heading { padding-top: 15px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-detail-heading h2 { font-size: 25px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-stat-contract { padding: 0; font-size: 10px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-stat-contract > span + span { font-size: 8px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-chapters { top: -11px; padding-block: 7px 9px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-stat-grid { column-gap: 10px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-stat-section { margin-bottom: 10px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-row { min-height: 32px; padding-block: 2px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-stat-plot { height: 26px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-value b { font-size: 13px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-metric-value small { font-size: 8px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-section-heading h3 { font-size: 13px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-section-players { padding-inline: 12px; font-size: 12px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-performance { margin-top: 2px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger { padding: 10px 20px 10px 5px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger b { font-size: 12px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger tbody th { font-size: 10px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-ledger td small { font-size: 10px; margin-left: 0; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme] .ss-radar-note { font-size: 9px; }
 }
 
 /* DM controls use DataHub Game Logs' actual Liquid Glass dock and selected
    button materials, copied locally from its bottom-nav/context-action rules.
    Keep the compact comparison dimensions while carrying the treatment through
    view buttons, section navigation, player selectors and small actions. */
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] {
   --ss-dm-control-border: rgba(188,208,255,.22);
   --ss-dm-control-glass: radial-gradient(ellipse at 17% 0%,rgba(183,227,255,.13),transparent 55%),
     linear-gradient(145deg,rgba(68,81,114,.54),rgba(21,29,49,.66) 60%,rgba(65,52,96,.4));
@@ -496,7 +701,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] {
   --ss-dm-active-shadow: inset 0 1px 0 rgba(242,249,255,.22),inset 0 -6px 18px rgba(101,128,219,.08),
     0 2px 8px rgba(0,0,0,.15),0 0 15px rgba(116,160,244,.1);
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(.ss-chart-toggle,.ss-chapters) {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] :is(.ss-chart-toggle,.ss-chapters) {
   border: 1px solid var(--ss-dm-control-border);
   border-radius: 35px;
   background: var(--ss-dm-control-glass);
@@ -504,8 +709,8 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(.ss-chart-toggle
   backdrop-filter: blur(28px) saturate(180%);
   -webkit-backdrop-filter: blur(28px) saturate(180%);
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-chapters { padding: 3px; gap: 1px; margin-block: 7px 8px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(.ss-chart-toggle button,.ss-chapters button) {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-chapters { padding: 3px; gap: 1px; margin-block: 7px 8px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] :is(.ss-chart-toggle button,.ss-chapters button) {
   border: 1px solid transparent;
   border-radius: 30px;
   color: #a3b0cb;
@@ -513,7 +718,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(.ss-chart-toggle
   box-shadow: none;
   font-weight: 500;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(.ss-chart-toggle button[aria-pressed="true"],.ss-chapters button.is-active) {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] :is(.ss-chart-toggle button[aria-pressed="true"],.ss-chapters button.is-active) {
   border-color: transparent;
   color: #e0efff;
   background: var(--ss-dm-active-fill) padding-box,var(--ss-dm-active-edge) border-box;
@@ -522,18 +727,18 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(.ss-chart-toggle
 
 /* Start/Sit borrows the Game Logs dock geometry and Liquid Glass controls.
    Equal slots and a two-line caption keep all four or five groups in view on phones. */
-body[data-page="rosters"] .ss-start-sit-stats {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats {
   --ss-stat-center: 64px;
   margin-block: 8px;
 }
-body[data-page="rosters"] .ss-start-sit-stats--switchable { overflow-anchor: none; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats--switchable { overflow-anchor: none; }
 /* Use the same divider for the stat dock, the radar, and yards by phase.
    Each heading follows the width of the content immediately below it. */
-body[data-page="rosters"] .ss-positional-stats {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-positional-stats {
   --ss-positional-width: 520px;
   margin-top: 15px;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-positional-heading {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-positional-heading {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -546,15 +751,15 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-positional-headin
   line-height: 1.25;
   text-transform: capitalize;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-positional-heading::after {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-positional-heading::after {
   content: "";
   flex: 1;
   height: 1px;
   background: linear-gradient(90deg, #9ab2db42, #9ab2db0d);
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-dashboard-scroll > .ss-positional-heading { margin-top: 12px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-positional-heading + .ss-performance { margin-top: 0; }
-body[data-page="rosters"] .ss-stat-switcher {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-dashboard-scroll > .ss-positional-heading { margin-top: 12px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-positional-heading + .ss-performance { margin-top: 0; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-stat-switcher {
   position: sticky;
   top: 0;
   z-index: 4;
@@ -573,8 +778,8 @@ body[data-page="rosters"] .ss-stat-switcher {
   backdrop-filter: blur(28px) saturate(180%);
   -webkit-backdrop-filter: blur(28px) saturate(180%);
 }
-body[data-page="rosters"] .ss-stat-switcher[data-group-count="5"] {grid-template-columns: 1fr 1fr 1fr 1fr 0.75fr;}
-body[data-page="rosters"] .ss-stat-switcher button {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-stat-switcher[data-group-count="5"] {grid-template-columns: 1fr 1fr 1fr 1fr 0.75fr;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-stat-switcher button {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -596,46 +801,46 @@ body[data-page="rosters"] .ss-stat-switcher button {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-body[data-page="rosters"] .ss-stat-switcher button[aria-pressed="true"] {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-stat-switcher button[aria-pressed="true"] {
   color: #e0efff;
   background: var(--ss-dm-active-fill) padding-box, var(--ss-dm-active-edge) border-box;
   box-shadow: var(--ss-dm-active-shadow);
 }
-body[data-page="rosters"] .ss-stat-switcher button:focus-visible { outline: 2px solid #a8d5ff; outline-offset: 2px; z-index: 1; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-stat-switcher button:focus-visible { outline: 2px solid #a8d5ff; outline-offset: 2px; z-index: 1; }
 /* Match the Game Logs icon treatment for idle and selected buttons. */
-body[data-page="rosters"] .ss-stat-switcher .ss-stat-icon { width: 26px; height: 26px; color: inherit; }
-body[data-page="rosters"] .ss-stat-switcher button[aria-pressed="true"] .ss-stat-icon { color: #c7e7ff; filter: drop-shadow(0 0 5px #8fc6ff4d); }
-body[data-page="rosters"] .ss-active-stat-panels {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-stat-switcher .ss-stat-icon { width: 26px; height: 26px; color: inherit; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-stat-switcher button[aria-pressed="true"] .ss-stat-icon { color: #c7e7ff; filter: drop-shadow(0 0 5px #8fc6ff4d); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-active-stat-panels {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 365px), 1fr));
   gap: 8px;
   align-items: start;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-start-sit-stats--switchable .ss-stat-section { margin: 0; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-start-sit-stats--switchable .ss-stat-section { margin: 0; }
 
 /* Stat panels apply their own section hues. Compact inline column icons
    keep the metric label and delta centered between the two rank plots. */
-body[data-page="rosters"] .ss-stat-icon { width: 16px; height: 16px; flex: none; }
-body[data-page="rosters"] .ss-stat-section .ss-stat-icon {color: #7d8da9;}
-body[data-page="rosters"] .ss-start-sit-stats [data-ss-stat-group="fantasy"] { --ss-stat-icon-color: #dfc689; }
-body[data-page="rosters"] .ss-start-sit-stats [data-ss-stat-group="info"] { --ss-stat-icon-color: #a1a5ff; }
-body[data-page="rosters"] .ss-start-sit-stats [data-ss-stat-group="passing-production"] { --ss-stat-icon-color: #fd8787; }
-body[data-page="rosters"] .ss-start-sit-stats [data-ss-stat-group="passing-efficiency"] { --ss-stat-icon-color: #ff5598; }
-body[data-page="rosters"] .ss-start-sit-stats [data-ss-stat-group="rushing-production"] { --ss-stat-icon-color: #1cffd3; }
-body[data-page="rosters"] .ss-start-sit-stats [data-ss-stat-group="rushing-efficiency"] { --ss-stat-icon-color: #05e1b7; }
-body[data-page="rosters"] .ss-start-sit-stats [data-ss-stat-group="receiving-production"] { --ss-stat-icon-color: #6ba3ff; }
-body[data-page="rosters"] .ss-start-sit-stats [data-ss-stat-group="receiving-efficiency"] { --ss-stat-icon-color: #4f91ff; }
-body[data-page="rosters"] .ss-start-sit-stats :is([data-ss-stat-group^="general"], [data-ss-stat-group="overview"]) { --ss-stat-icon-color: #a983ff; }
-body[data-page="rosters"] .ss-start-sit-stats [data-ss-stat-group="ceiling"] { --ss-stat-icon-color: #ff7967; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-start-sit-stats .ss-metric-help { width: 100%; gap: 0; }
-body[data-page="rosters"] .ss-start-sit-stats .ss-metric-caption { display: flex; align-items: center; justify-content: center; gap: 2px; }
-body[data-page="rosters"] .ss-metric-caption .ss-stat-icon {width: 10px;height: 10px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-stat-icon { width: 16px; height: 16px; flex: none; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-stat-section .ss-stat-icon {color: #7d8da9;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats [data-ss-stat-group="fantasy"] { --ss-stat-icon-color: #dfc689; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats [data-ss-stat-group="info"] { --ss-stat-icon-color: #a1a5ff; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats [data-ss-stat-group="passing-production"] { --ss-stat-icon-color: #fd8787; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats [data-ss-stat-group="passing-efficiency"] { --ss-stat-icon-color: #ff5598; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats [data-ss-stat-group="rushing-production"] { --ss-stat-icon-color: #1cffd3; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats [data-ss-stat-group="rushing-efficiency"] { --ss-stat-icon-color: #05e1b7; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats [data-ss-stat-group="receiving-production"] { --ss-stat-icon-color: #6ba3ff; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats [data-ss-stat-group="receiving-efficiency"] { --ss-stat-icon-color: #4f91ff; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats :is([data-ss-stat-group^="general"], [data-ss-stat-group="overview"]) { --ss-stat-icon-color: #a983ff; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats [data-ss-stat-group="ceiling"] { --ss-stat-icon-color: #ff7967; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-start-sit-stats .ss-metric-help { width: 100%; gap: 0; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats .ss-metric-caption { display: flex; align-items: center; justify-content: center; gap: 2px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-metric-caption .ss-stat-icon {width: 10px;height: 10px;}
 
 /* Mixed-position Player Info uses equal centered cells for both text and
    numeric values, aligning each entry with the player name above it. */
-body[data-page="rosters"] .ss-start-sit-stats #ss-section-info .ss-stat-plot { display: flex; align-items: center; justify-content: center; }
-body[data-page="rosters"] .ss-start-sit-stats #ss-section-info .ss-stat-rail { display: none; }
-body[data-page="rosters"] .ss-start-sit-stats #ss-section-info .ss-metric-value {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats #ss-section-info .ss-stat-plot { display: flex; align-items: center; justify-content: center; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats #ss-section-info .ss-stat-rail { display: none; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats #ss-section-info .ss-metric-value {
   position: static;
   transform: none;
   max-width: 100%;
@@ -643,32 +848,32 @@ body[data-page="rosters"] .ss-start-sit-stats #ss-section-info .ss-metric-value 
   align-items: center;
   text-align: center;
 }
-body[data-page="rosters"] .ss-start-sit-stats #ss-section-info .ss-metric-value b { overflow-wrap: anywhere; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats #ss-section-info .ss-metric-value b { overflow-wrap: anywhere; }
 
 @media (max-width: 460px) {
-  body[data-page="rosters"] .ss-stat-tab-caption {display: block;align-content: center;word-spacing: -0.1em;font-size: 8px;}
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-stat-tab-caption {display: block;align-content: center;word-spacing: -0.1em;font-size: 8px;}
 }
 @media (max-width: 380px) {
-  body[data-page="rosters"] .ss-stat-switcher { gap: 1px; padding: 4px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-stat-switcher { gap: 1px; padding: 4px; }
 }
 @media (max-height: 540px) {
-  body[data-page="rosters"] .ss-stat-switcher button { min-height: 48px; gap: 3px; }
-  body[data-page="rosters"] .ss-stat-switcher .ss-stat-icon { width: 20px; height: 20px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-stat-switcher button { min-height: 48px; gap: 3px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-stat-switcher .ss-stat-icon { width: 20px; height: 20px; }
 }
 @media (min-width: 869px) {
-  body[data-page="rosters"] .ss-start-sit-stats { --ss-stat-center: 74px; }
-  body[data-page="rosters"] .ss-positional-stats { --ss-positional-width: 580px; margin-top: 18px; }
-  body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-positional-heading { font-size: 13px; }
-  body[data-page="rosters"] .ss-stat-switcher button { min-height: 60px; gap: 4px; font-size: 14px; border-radius: 24px / 28px; }
-  body[data-page="rosters"] .ss-stat-switcher .ss-stat-icon { width: 28px; height: 28px; }
-  body[data-page="rosters"] .ss-active-stat-panels { gap: 10px; }
-  body[data-page="rosters"] .ss-metric-caption .ss-stat-icon { width: 14px; height: 14px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-start-sit-stats { --ss-stat-center: 74px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-positional-stats { --ss-positional-width: 580px; margin-top: 18px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-positional-heading { font-size: 13px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-stat-switcher button { min-height: 60px; gap: 4px; font-size: 14px; border-radius: 24px / 28px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-stat-switcher .ss-stat-icon { width: 28px; height: 28px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-active-stat-panels { gap: 10px; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-metric-caption .ss-stat-icon { width: 14px; height: 14px; }
 }
 @media (hover: hover) and (pointer: fine) {
-  body[data-page="rosters"] .ss-stat-switcher button[aria-pressed="false"]:hover { background-color: #afc7ff14; color: #e0efff; }
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-stat-switcher button[aria-pressed="false"]:hover { background-color: #afc7ff14; color: #e0efff; }
 }
 
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(.ss-comparison-pickers label,.ss-dashboard-close,.ss-swap) {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] :is(.ss-comparison-pickers label,.ss-dashboard-close,.ss-swap) {
   border: 0px solid rgba(174,192,242,.22);
   border-radius: 23px;
   background: var(--ss-dm-control-glass);
@@ -677,8 +882,8 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(.ss-comparison-p
   backdrop-filter: blur(10px) saturate(130%);
   -webkit-backdrop-filter: blur(10px) saturate(130%);
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-comparison-pickers select { color: #dce6f7; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-metric-help {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-comparison-pickers select { color: #dce6f7; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-metric-help {
   border: 0px solid #9aacd222;
   border-radius: 6px;
   padding-inline: 0px;
@@ -686,24 +891,24 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-metric-help {
   box-shadow: inset 0 1px 0 #e3faff12,0 2px 6px #0002;
   text-decoration: none;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-metric-help[aria-expanded="true"] {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-metric-help[aria-expanded="true"] {
   color: #e0efff;
   border-color: transparent;
   background: var(--ss-dm-active-fill) padding-box,var(--ss-dm-active-edge) border-box;
   box-shadow: var(--ss-dm-active-shadow);
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-weekly-table summary {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-weekly-table summary {
   color: #b9c9e4;
   background: radial-gradient(ellipse at 17% 0%,#b7e3ff0c,transparent 55%),linear-gradient(145deg,#44517226,#151d3133 60%,#4134601a);
   box-shadow: inset 0 1px 0 #eff6ff0d;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-weekly-table[open] summary {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-weekly-table[open] summary {
   color: #e0efff;
   background: var(--ss-dm-active-fill);
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-icon { stroke-width: 1.85; color: #b6c8f5; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(button,select,summary):focus-visible { outline-color: #a8d5ff; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(button[aria-pressed="true"],button.is-active) .ss-icon {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-icon { stroke-width: 1.85; color: #b6c8f5; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] :is(button,select,summary):focus-visible { outline-color: #a8d5ff; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] :is(button[aria-pressed="true"],button.is-active) .ss-icon {
   color: #c7e7ff;
   filter: drop-shadow(0 0 5px rgba(143,198,255,.3));
 }
@@ -711,26 +916,26 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(button[aria-pres
 /* DM follows the supplied infographic: turquoise/blue for player A and
    the edited cyan/blue/violet spectrum for player B. The same spectra identify each player
    in the endpoint bars, projections, scoring chart, legends and radar. */
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-side-0 {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-side-0 {
   --ss-player-spectrum: linear-gradient(90deg,#1264FF 0%,#118FFF 33.333%,#00C6EF 66.667%,#19EDDD 100%);
   --ss-player-spectrum-reverse: linear-gradient(90deg,#19EDDD 0%,#00C6EF 33.333%,#118FFF 66.667%,#1264FF 100%);
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-side-1 {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-side-1 {
   --ss-player-spectrum: linear-gradient(331deg, rgba(115, 244, 255, 0.72) 0%, rgba(91, 127, 255, 0.72) 52%, rgba(219, 109, 255, 0.82) 100%);
   --ss-player-spectrum-reverse: linear-gradient(151deg,rgba(219,109,255,.82) 0%,rgba(91,127,255,.72) 48%,rgba(115,244,255,.72) 100%);
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-hero-score strong { background-image: var(--ss-player-spectrum); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-chart-legend i { background: var(--ss-player-spectrum); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-stat-fill { background: var(--ss-player-spectrum-reverse); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-side-1 .ss-stat-fill {background: var(--ss-player-spectrum);filter: saturate(1.5);}
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-section-players > .ss-side-0::after { background: var(--ss-player-spectrum-reverse); }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-section-players > .ss-side-1::after { background: var(--ss-player-spectrum); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-hero-score strong { background-image: var(--ss-player-spectrum); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-chart-legend i { background: var(--ss-player-spectrum); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-stat-fill { background: var(--ss-player-spectrum-reverse); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-side-1 .ss-stat-fill {background: var(--ss-player-spectrum);filter: saturate(1.5);}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-section-players > .ss-side-0::after { background: var(--ss-player-spectrum-reverse); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-section-players > .ss-side-1::after { background: var(--ss-player-spectrum); }
 
 /* Start/Sit gradient controls. A is the left side and B is the right side.
    Edit the base stops to tune all three surfaces together, or override
    line-stops, rail-stops or stat-fill on .ss-dashboard for a single surface.
    Line and rail lists use one percentage per color in ascending order. */
-body[data-page="rosters"] .ss-dashboard:is([data-ss-start-sit],[data-ss-positional]) {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard:is([data-ss-start-sit],[data-ss-positional]) {
   --ss-cyan-violet-stops: rgba(115,244,255,.72) 0%, rgba(91,127,255,.72) 52%, rgba(219,109,255,.82) 100%;
   --ss-a-stops: #1264FF 0%, #118FFF 33.333%, #00C6EF 66.667%, #19EDDD 100%;
   --ss-b-stops: var(--ss-cyan-violet-stops);
@@ -747,55 +952,55 @@ body[data-page="rosters"] .ss-dashboard:is([data-ss-start-sit],[data-ss-position
 
 /* Use the DataHub scoring color spacing for QB and Gibbs's blue-violet
    spectrum for TE A. Other comparisons use the base stops above. */
-body[data-page="rosters"] .ss-dashboard[data-ss-positional="QB"] {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-positional="QB"] {
   --ss-a-stops: #FFA947 0%, #FF916B 30.5%, #FF666B 61.1%, #F94095 86.5%;
   --ss-b-stops: #5977fe 0%, #7e2ef5 40.3%, #a720ff 65.8%, #ff4c78c9 99.6%;
   --ss-b-angle: 90deg;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-positional="TE"] {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-positional="TE"] {
   --ss-a-stops: var(--ss-cyan-violet-stops);
   --ss-b-stops: #FF666B 0%, #FF94C2 33.333%, #AD3EAC 66.667%, #8838FF 100%;
   --ss-a-angle: 331deg;
   --ss-a-stat-angle: 331deg;
   --ss-b-angle: 90deg;
 }
-body[data-page="rosters"] .ss-dashboard:is([data-ss-start-sit],[data-ss-positional]) .ss-side-0 {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard:is([data-ss-start-sit],[data-ss-positional]) .ss-side-0 {
   --ss-player-spectrum: linear-gradient(var(--ss-a-angle), var(--ss-a-stops));
   --ss-player-spectrum-reverse: linear-gradient(var(--ss-a-stat-angle), var(--ss-a-stops));
   --ss-player-line-spectrum: linear-gradient(var(--ss-a-angle), var(--ss-a-line-stops));
   --ss-player-stat-fill: var(--ss-a-stat-fill);
 }
-body[data-page="rosters"] .ss-dashboard:is([data-ss-start-sit],[data-ss-positional]) .ss-side-1 {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard:is([data-ss-start-sit],[data-ss-positional]) .ss-side-1 {
   --ss-player-spectrum: linear-gradient(var(--ss-b-angle), var(--ss-b-stops));
   --ss-player-line-spectrum: linear-gradient(var(--ss-b-angle), var(--ss-b-line-stops));
   --ss-player-stat-fill: var(--ss-b-stat-fill);
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-chart-legend i { background: var(--ss-player-line-spectrum); }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] :is(.ss-side-0,.ss-side-1) .ss-stat-fill { background: var(--ss-player-stat-fill); }
-body[data-page="rosters"] .ss-dashboard[data-ss-positional] .ss-side-1 { --ss-player: var(--ss-b); }
-body[data-page="rosters"] .ss-dashboard[data-ss-positional] .ss-side-1 .ss-stat-fill { filter: none; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-chart-legend i { background: var(--ss-player-line-spectrum); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] :is(.ss-side-0,.ss-side-1) .ss-stat-fill { background: var(--ss-player-stat-fill); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-positional] .ss-side-1 { --ss-player: var(--ss-b); }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-positional] .ss-side-1 .ss-stat-fill { filter: none; }
 /* Use the assigned palette colors on same-position QB/TE radar rank text. */
-body[data-page="rosters"] .ss-dashboard[data-ss-positional] .ss-radar-rank {filter: none;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-positional] .ss-radar-rank {filter: none;}
 
 /* The Start/Sit HUD keeps its layered arc, echo and glow together as the
    positional gradient fills. Lighten the center numerals for deep violet. */
-body[data-page="rosters"] #player-comparison-modal .ss-dm-gauges [data-dial-tone="positional"] :is(.progress-dial-arc,.progress-dial-glow,.progress-dial-echo) {
+:is(body[data-page="rosters"] #player-comparison-modal, body[data-page="datahub"] #datahub-comparison-modal-root) .ss-dm-gauges [data-dial-tone="positional"] :is(.progress-dial-arc,.progress-dial-glow,.progress-dial-echo) {
   background: var(--ss-dial-fill);
 }
-body[data-page="rosters"] #player-comparison-modal .ss-dm-gauges [data-dial-tone="positional"] .progress-value {
+:is(body[data-page="rosters"] #player-comparison-modal, body[data-page="datahub"] #datahub-comparison-modal-root) .ss-dm-gauges [data-dial-tone="positional"] .progress-value {
   color: color-mix(in srgb, var(--dial-end), white 30%);
 }
 
 /* Start/Sit sets its core gap and type independently of the responsive
    Game Logs HUD and the regular Rosters comparison that share the dial. */
-body[data-page="rosters"] #player-comparison-modal [data-ss-start-sit] .ss-hud-dial { --dial-core-gap: 2px; }
-body[data-page="rosters"] #player-comparison-modal [data-ss-start-sit] .ss-hud-dial .progress-value { font-size: .9rem; }
-body[data-page="rosters"] #player-comparison-modal [data-ss-start-sit] .ss-hud-dial .progress-label { font-size: .35rem; }
+:is(body[data-page="rosters"] #player-comparison-modal, body[data-page="datahub"] #datahub-comparison-modal-root) [data-ss-start-sit] .ss-hud-dial { --dial-core-gap: 2px; }
+:is(body[data-page="rosters"] #player-comparison-modal, body[data-page="datahub"] #datahub-comparison-modal-root) [data-ss-start-sit] .ss-hud-dial .progress-value { font-size: .9rem; }
+:is(body[data-page="rosters"] #player-comparison-modal, body[data-page="datahub"] #datahub-comparison-modal-root) [data-ss-start-sit] .ss-hud-dial .progress-label { font-size: .35rem; }
 
 /* Spectrum Player Lab's proportional Google Sans Flex typography, sized for
    two adjacent rails. Endpoint callouts can extend into the panel padding. */
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-reliability { overflow: visible; }
-body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-spectrum-rail {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-reliability { overflow: visible; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-start-sit] .ss-spectrum-rail {
   display: block;
   width: 100%;
   max-width: 330px;
@@ -805,15 +1010,15 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-spectrum-rail {
   font-family: 'Google Sans Flex', system-ui, sans-serif;
   font-variant-numeric: proportional-nums;
 }
-body[data-page="rosters"] .ss-spectrum-rail .ss-rail-key {font-size: 8.5px;font-weight: 500;letter-spacing: -.04em;transform: translate(0px, 2px);}
-body[data-page="rosters"] .ss-spectrum-rail .ss-rail-value { font-size: 16px; font-weight: 730; letter-spacing: -.025em; }
-body[data-page="rosters"] .ss-spectrum-rail .ss-rail-extreme { font-size: 8.5px; font-weight: 620; letter-spacing: .025em; }
-body[data-page="rosters"] .ss-spectrum-rail .ss-rail-tick { font-size: 11.5px; font-weight: 510; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-spectrum-rail .ss-rail-key {font-size: 8.5px;font-weight: 500;letter-spacing: -.04em;transform: translate(0px, 2px);}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-spectrum-rail .ss-rail-value { font-size: 16px; font-weight: 730; letter-spacing: -.025em; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-spectrum-rail .ss-rail-extreme { font-size: 8.5px; font-weight: 620; letter-spacing: .025em; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-spectrum-rail .ss-rail-tick { font-size: 11.5px; font-weight: 510; }
 
 /* The scoring view buttons use the Game Logs upper-tab/season
    selector treatment: opaque midnight centers and a cyan/blue/purple edge.
    The section dock above retains that modal's separate Liquid Glass styling. */
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-chart-toggle {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-chart-toggle {
   background: linear-gradient(180deg,rgba(12,18,31,.9),rgba(6,10,18,.94));
   border-color: rgba(152,176,236,.18);
   box-shadow: 0 20px 42px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.05);
@@ -822,11 +1027,11 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-chart-toggle {
 }
 
 
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-chart-toggle button {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-chart-toggle button {
   color: #79859b;
   box-shadow: none;
 }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-chart-toggle button[aria-pressed="true"] {
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] .ss-chart-toggle button[aria-pressed="true"] {
   color: #eaeef3;
   border-color: transparent;
   background: linear-gradient(180deg,rgba(19,30,50,.98),rgba(8,14,29,.985)) padding-box,
@@ -834,7 +1039,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] .ss-chart-toggle but
   box-shadow: 0 0 0 1px rgba(115,244,255,.08),0 0 4px rgba(91,127,255,.26),0 0 10px rgba(219,109,255,.16),inset 0 0 24px rgba(91,127,255,.08);
 }
 @media (hover: hover) and (pointer: fine) {
-  body[data-page="rosters"] .ss-dashboard[data-ss-theme="dm"] :is(.ss-chart-toggle button,.ss-chapters button):hover {
+  :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-dashboard[data-ss-theme="dm"] :is(.ss-chart-toggle button,.ss-chapters button):hover {
     border-color: rgba(186,215,255,.4);
     color: #e0efff;
     background-color: rgba(175,199,255,.08);

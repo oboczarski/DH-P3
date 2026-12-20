@@ -5,7 +5,7 @@ import { getDataHubStatsPeriodOptions, getDataHubWeeklyColumns, getDataHubWeekly
 import { buildStatsPositionalRanks, hasStatsScoringQualifierException, isStatsSeasonRankQualified } from "./datahub-stats-positional-ranks.js";
 // Version the migrated loader too: standalone DataHub visits may not yet have
 // app.js's service worker to refresh an older unversioned module from HTTP cache.
-import { loadDataHub2026Season, load2026WeeklySourceData, load2026WeeklyCsvData, load2026ProjectionSourceData } from "./datahub-2026-data.js?v=DH3.81-generated-2026";
+import { loadDataHub2026Season, load2026WeeklySourceData, load2026WeeklyCsvData, load2026ProjectionSourceData, normalize2026Team } from "./datahub-2026-data.js?v=DH4.26-datahub-comparison";
 import { load2026DataManifest } from "./generated-2026-data.js";
 import { attachDataHubStatsHelp, getDataHubStatDefinition, setDataHubStatTooltip } from "./datahub-stats-help.js?v=DH3.64a-air-yards-icon";
 import { load2026TeamStats, build2026TeamRanks, get2026TeamStatColor, TEAM_SUMMARY_FIELDS } from "./datahub-team-stats.js?v=DH3.62-datahub-gamelogs-parity";
@@ -2852,8 +2852,6 @@ const state = {
   stats2026Promise: null,
   seasonDataCache: Object.create(null),
   seasonDataPromises: Object.create(null),
-  comparisonDataCache: Object.create(null),
-  comparisonDataPromises: Object.create(null),
   statsFilters: createDefaultStatsQualifierState(),
   statsFiltersBySeason: {
     "2026": null,
@@ -2936,7 +2934,6 @@ const state = {
   playerSeasonRanks: Object.create(null),
   playerWeeklyStats: Object.create(null),
   weeklyStats: Object.create(null),
-  comparisonData: null,
   currentGameLogsPlayer: null,
   currentGameLogsPlayerRanks: null,
   currentGameLogsSummary: null,
@@ -3115,6 +3112,7 @@ let dataHubComparisonModulePromise = null;
 let dataHubComparisonStylesPromise = null;
 let dataHubComparisonReactRoot = null;
 let dataHubComparisonView = null;
+let dataHubComparisonLogsTrigger = null;
 
 let activeMoreToggle = null;
 let moreCloseTimer = 0;
@@ -3177,6 +3175,7 @@ function captureDataHubMobileView() {
     chartOpen: state.isChartModalOpen,
     comparison: state.isComparisonModalOpen || state.isComparisonModalOpening ? {
       ...dataHubComparisonView,
+      report: window.DataHubComparisonReport?.getComparisonView(),
       scroll: comparisonModalRoot?.querySelector(".dh-compare-body")?.scrollTop || 0,
     } : null,
     player: player && !gameLogsModal.classList.contains("hidden") ? {
@@ -3188,6 +3187,7 @@ function captureDataHubMobileView() {
       ownershipOnly: isDataHubOwnershipOnlyModal(),
       ownership: gameLogsModal.classList.contains("is-ownership-view"),
       team: gameLogsModal.classList.contains("is-team-view"),
+      fromComparison: gameLogsModal.classList.contains("dh-compare-game-logs-open"),
       scroll: dataHubMobileView.saveGameLogsScroll(gameLogsModal),
     } : null,
   };
@@ -3237,6 +3237,7 @@ async function restoreDataHubMobileModal(view) {
     else if (view.chartOpen) openDataHubChartModal();
     return;
   }
+  if (saved.fromComparison && view.comparison) await openDataHubComparisonModal(null, view.comparison);
   const request = dataHubGameLogsRequestSeq;
   if (saved.season === "2025" && !saved.ownershipOnly) await warmDataHubHistoricalSeason();
   if (request !== dataHubGameLogsRequestSeq) return;
@@ -3249,7 +3250,9 @@ async function restoreDataHubMobileModal(view) {
     const row = findPlayer(getDataHubStatsRowsForSeason(saved.season)) || findPlayer(state.rows)
       || findPlayer(getDataHubStatsRowsForSeason("2026")) || findPlayer(getDataHubStatsRowsForSeason("2025"));
     if (row) {
-      await openDataHubGameLogs(row, null, { season: saved.season, view: saved.view, consistencyStat: saved.stat });
+      const options = { season: saved.season, view: saved.view, consistencyStat: saved.stat };
+      if (saved.fromComparison && state.isComparisonModalOpen) await openDataHubComparisonGameLogs(row.__meta, null, options);
+      else await openDataHubGameLogs(row, null, options);
     }
   }
   if (request + 1 !== dataHubGameLogsRequestSeq) return;
@@ -7526,82 +7529,7 @@ function closeDataHubChartModal({ restoreFocus = true } = {}) {
 
 const DATAHUB_COMPARISON_REACT_URL = "https://cdn.jsdelivr.net/npm/react@18.3.1/+esm";
 const DATAHUB_COMPARISON_REACT_DOM_URL = "https://cdn.jsdelivr.net/npm/react-dom@18.3.1/client/+esm";
-const DATAHUB_COMPARISON_STYLES_URL = "../scripts/datahub-comparison/DataHubComparisonModal.css?v=DH3.89-compare-weekly-alignment";
-const DATAHUB_COMPARISON_WEEKLY_STAT_KEYS = Object.freeze([
-  "fpts",
-  "pass_yd",
-  "pass_td",
-  "pass_att",
-  "pass_cmp",
-  "cmp_pct",
-  "pass_int",
-  "pass_sack",
-  "rush_att",
-  "rush_yd",
-  "rush_td",
-  "ypc",
-  "rush_yac",
-  "yco_per_att",
-  "mtf",
-  "mtf_per_att",
-  "rec_tgt",
-  "rec",
-  "rec_yd",
-  "rec_td",
-  "rr",
-  "ypr",
-  "yprr",
-  "ts_per_rr",
-  "first_down_rec_rate",
-  "snp_pct",
-  "yds_total",
-  "imp",
-  "fpoe",
-  "epa_per_db",
-  "cpoe",
-  "ttt",
-]);
-const DATAHUB_COMPARISON_SEASON_STAT_KEYS = Object.freeze([
-  "fpts",
-  "ppg",
-  "games_played",
-  "snp_pct",
-  "yds_total",
-  "imp",
-  "imp_per_g",
-  "fpoe",
-  "csty_pct",
-  "ceiling",
-  "pass_att",
-  "pass_cmp",
-  "cmp_pct",
-  "pass_yd",
-  "pass_td",
-  "pass_int",
-  "pass_sack",
-  "pass_rtg",
-  "epa_per_db",
-  "cpoe",
-  "ttt",
-  "rush_att",
-  "rush_yd",
-  "rush_td",
-  "ypc",
-  "rush_yac",
-  "yco_per_att",
-  "mtf",
-  "mtf_per_att",
-  "rec_tgt",
-  "rec",
-  "rec_yd",
-  "rec_td",
-  "rr",
-  "ypr",
-  "yprr",
-  "ts_per_rr",
-  "first_down_rec_rate",
-]);
-
+const DATAHUB_COMPARISON_STYLES_URL = "../scripts/datahub-comparison/DataHubComparisonModal.css?v=DH4.26-datahub-comparison";
 async function ensureDataHubComparisonModule() {
   if (!dataHubComparisonModulePromise) {
     // DataHub comparison React island:
@@ -7610,12 +7538,13 @@ async function ensureDataHubComparisonModule() {
     dataHubComparisonModulePromise = Promise.all([
       import(DATAHUB_COMPARISON_REACT_URL),
       import(DATAHUB_COMPARISON_REACT_DOM_URL),
-      import("./datahub-comparison/DataHubComparisonModal.js?v=DH3.89-mobile-resume"),
+      import("./datahub-comparison/DataHubComparisonModal.js?v=DH4.26-datahub-comparison"),
+      import("./rosters-start-sit.js?v=DH4.26-datahub-comparison"),
     ])
       .then(([reactModule, reactDomModule, comparisonModule]) => {
         const React = reactModule.default || reactModule;
         const ReactDOMClient = reactDomModule.default || reactDomModule;
-        const Component = comparisonModule.createDataHubComparisonModal(React);
+        const Component = comparisonModule.createDataHubComparisonModal(React, window.DataHubComparisonReport);
         return { React, ReactDOMClient, Component };
       })
       .catch((error) => {
@@ -7683,16 +7612,17 @@ async function openDataHubComparisonModal(triggerButton = null, resumeView = nul
   syncComparisonControls();
 
   try {
-    const [, comparisonModule] = await Promise.all([
+    const [, comparisonModule, snapshot] = await Promise.all([
       ensureDataHubComparisonStyles(),
       ensureDataHubComparisonModule(),
-      ensureDataHubComparisonStatsData(season),
+      ensureDataHubGameLogsData(season),
       // Compare needs the background valuation feed before taking its snapshot
       // so opening early still sorts the picker by the active format's KTC.
       ensureDataHubSupplementalData(),
     ]);
     if (season !== state.statsSeason) return;
-    const payload = buildDataHubComparisonPayload();
+    const payload = await buildDataHubComparisonPayload(snapshot);
+    if (season !== state.statsSeason) return;
     if (!payload.players.length) {
       throw new Error("No eligible players are available for comparison.");
     }
@@ -7712,8 +7642,10 @@ async function openDataHubComparisonModal(triggerButton = null, resumeView = nul
     state.isComparisonModalOpen = true;
     document.body.classList.add("datahub-comparison-modal-open");
     root.render(comparisonModule.React.createElement(comparisonModule.Component, {
+      key: payload.revision,
       payload,
       onClose: closeDataHubComparisonModal,
+      onGameLogs: openDataHubComparisonGameLogs,
       onViewChange: dataHubMobileView ? view => { dataHubComparisonView = view; } : undefined,
     }));
   } catch (error) {
@@ -7725,7 +7657,21 @@ async function openDataHubComparisonModal(triggerButton = null, resumeView = nul
   }
 }
 
+// An existing Data Hub Game Logs modal can drill down from a hero card.
+function openDataHubComparisonGameLogs(player, trigger, options = { season: state.statsSeason }) {
+  const id = player.id || player.playerId;
+  const row = getDataHubStatsRowsForSeason(options.season).find(entry => entry.__meta?.playerId === id);
+  if (!gameLogsModal || !canOpenDataHubGameLogs(row)) return;
+  dataHubComparisonLogsTrigger = trigger;
+  comparisonModalRoot.inert = true;
+  gameLogsModal.classList.add("dh-compare-game-logs-open");
+  const opening = openDataHubGameLogs(row, trigger, options);
+  gameLogsModal.querySelector(".modal-close-btn")?.focus({ preventScroll: true });
+  return opening;
+}
+
 function closeDataHubComparisonModal({ restoreFocus = true } = {}) {
+  if (gameLogsModal?.classList.contains("dh-compare-game-logs-open")) closeDataHubModal();
   state.isComparisonModalOpen = false;
   dataHubComparisonView = null;
   document.body.classList.remove("datahub-comparison-modal-open");
@@ -7813,12 +7759,9 @@ function setDataHubComparisonRatio(target, key, numeratorKey, denominatorKey, sc
   }
 }
 
-const DATAHUB_COMPARISON_ALL_WEEKS_URL = "../data/NFL-2025_Stats/AllWks_2025.csv";
-const DATAHUB_COMPARISON_THRESHOLDS_URL = "../data/NFL-2025_Stats/POS-STAT_THRESHOLDS.csv";
 const DATAHUB_COMPARISON_SEASON_RANKS_URL = "../data/NFL-2025_Stats/SZN_RKs.csv";
-const DATAHUB_COMPARISON_META_KEYS = new Set(["WK", "SLPR_ID", "NM", "POS", "AGE", "TM", "VS"]);
 const DATAHUB_COMPARISON_SEASON_VALUE_KEYS = Object.freeze([
-  "fpts", "ppg", "games_played", "snp_pct", "yds_total", "imp", "opp",
+  "fpts", "ppg", "games_played", "snp_pct", "yds_total", "ypg", "td_total", "tds_pct", "imp", "opp",
   "imp_per_g", "fpoe", "csty_pct", "ceiling", "pass_att", "pass_cmp",
   "cmp_pct", "pass_yd", "pa_ypg", "pass_td", "pass_fd", "pass_int", "pass_sack",
   "pass_rtg", "epa_per_db", "cpoe", "ttt", "prs_pct", "rush_att",
@@ -7827,222 +7770,8 @@ const DATAHUB_COMPARISON_SEASON_VALUE_KEYS = Object.freeze([
   "rec_yar", "rec_ypg", "rec_yms", "team_pass_pct", "rr", "ypr", "yprr", "ts_per_rr", "first_down_rec_rate",
 ]);
 const DATAHUB_COMPARISON_QB_LOWER_BETTER = new Set(["ttt", "prs_pct", "pass_sack", "pass_int"]);
-const DATAHUB_COMPARISON_STATS_CATEGORIES = Object.freeze({
-  overview: "overview", QB: "passing", RB: "rushing", WR: "receiving", TE: "receiving",
-});
-
-// DataHub comparison full-prompt data bridge:
-// supersedes the first lightweight comparison payload while keeping the same
-// lazy React island entry point. The new path fetches AllWks/threshold data
-// only after Compare is opened, preserving the main DataHub page startup cost.
-async function ensureDataHubComparisonStatsData(season = state.statsSeason) {
-  if (!state.comparisonDataCache[season] && !state.comparisonDataPromises[season]) {
-    state.comparisonDataPromises[season] = (async () => {
-      const [snapshot, thresholdText, allWeeksText] = await Promise.all([
-        ensureDataHubGameLogsData(season),
-        // Retain the existing chart calibration; all player values/ranks below
-        // come exclusively from the selected season's data.
-        fetchDataHubText(new URL(DATAHUB_COMPARISON_THRESHOLDS_URL, window.location.href)),
-        season === "2025" ? fetchDataHubText(new URL(DATAHUB_COMPARISON_ALL_WEEKS_URL, window.location.href)) : "",
-      ]);
-      const thresholdData = parseDataHubComparisonThresholdRows(parseCsv(thresholdText));
-      const weeklyData = season === "2025"
-        ? parseDataHubComparisonAllWeeksRows(parseCsv(allWeeksText))
-        : buildDataHub2026ComparisonWeeks(snapshot.weeklyStats);
-      const data = {
-        snapshot,
-        seasonStats: snapshot.seasonStats,
-        seasonRanks: snapshot.seasonRanks,
-        thresholds: thresholdData.byPos,
-        thresholdStatKeys: thresholdData.statKeys,
-        weeklyRows: weeklyData.rows,
-        weeklyByPlayer: weeklyData.byPlayer,
-        weeklyRanks: computeDataHubComparisonWeeklyRanks(weeklyData.rows, thresholdData.byPos),
-      };
-      state.comparisonDataCache[season] = data;
-      return data;
-    })().finally(() => { delete state.comparisonDataPromises[season]; });
-  }
-  const data = state.comparisonDataCache[season] || await state.comparisonDataPromises[season];
-  if (season === state.statsSeason) {
-    activateDataHubSeasonSnapshot(data.snapshot);
-    state.comparisonData = data;
-  }
-  return data;
-}
-
-function buildDataHub2026ComparisonWeeks(weeklyStats) {
-  const rows = [];
-  const byPlayer = Object.create(null);
-  Object.entries(state.stats2026.weeklyRows).forEach(([week, sourceRows]) => {
-    sourceRows.forEach((row) => {
-      const id = String(row.SLPR_ID);
-      const stats = weeklyStats[week]?.[id] || {};
-      const entry = { week: Number(week), playerId: id, name: row["PLAYER NAME"], pos: row.POS, team: row.TM, opponent: stats.opponent, stats };
-      rows.push(entry);
-      if (!byPlayer[id]) byPlayer[id] = Object.create(null);
-      byPlayer[id][week] = entry;
-    });
-  });
-  return { rows, byPlayer };
-}
-
-function parseDataHubComparisonAllWeeksRows(rows) {
-  const parsedRows = [];
-  const byPlayer = Object.create(null);
-  rows.forEach((row) => {
-    const playerId = String(row.SLPR_ID || row.slpr_id || "").trim();
-    const week = toComparableNumber(row.WK);
-    if (!playerId || !Number.isFinite(week)) {
-      return;
-    }
-    const stats = {};
-    Object.entries(row).forEach(([key, value]) => {
-      if (DATAHUB_COMPARISON_META_KEYS.has(key)) {
-        return;
-      }
-      const numericValue = toComparableNumber(value);
-      if (Number.isFinite(numericValue)) {
-        stats[key] = numericValue;
-      }
-    });
-    const entry = {
-      week,
-      playerId,
-      name: String(row.NM || "").trim(),
-      pos: String(row.POS || "").trim().toUpperCase(),
-      team: String(row.TM || "").trim().toUpperCase(),
-      opponent: String(row.VS || "").trim(),
-      stats,
-    };
-    parsedRows.push(entry);
-    if (!byPlayer[playerId]) {
-      byPlayer[playerId] = Object.create(null);
-    }
-    byPlayer[playerId][week] = entry;
-  });
-  return { rows: parsedRows, byPlayer };
-}
-
-function parseDataHubComparisonThresholdRows(rows) {
-  const byPos = Object.create(null);
-  const statKeys = new Set();
-  rows.forEach((row) => {
-    const pos = String(row.POS || "").trim().toUpperCase();
-    const stat = String(row.STAT || "").trim();
-    const category = String(row.CATEGORY || "").trim().toUpperCase();
-    const value = toComparableNumber(row.VALUE);
-    if (!pos || !stat || !category || !Number.isFinite(value)) {
-      return;
-    }
-    if (!byPos[pos]) byPos[pos] = Object.create(null);
-    if (!byPos[pos][stat]) byPos[pos][stat] = Object.create(null);
-    byPos[pos][stat][category] = {
-      value,
-      operator: String(row.OPERATOR || "").trim(),
-      altOperator: String(row.ALT_OPERATOR || "").trim(),
-    };
-    statKeys.add(stat);
-  });
-  return { byPos, statKeys: Array.from(statKeys) };
-}
-
-function isDataHubComparisonLowerBetter(pos, statKey, thresholds = state.comparisonData?.thresholds) {
-  const safePos = String(pos || "").trim().toUpperCase();
-  if (safePos === "QB" && DATAHUB_COMPARISON_QB_LOWER_BETTER.has(statKey)) {
-    return true;
-  }
-  const threshold = thresholds?.[safePos]?.[statKey];
-  return Boolean(threshold && Object.values(threshold).some((entry) => entry?.altOperator));
-}
-
-function isDataHubComparisonWeeklyRankQualified(entry) {
-  const pos = entry?.pos;
-  const stats = entry?.stats || {};
-  if (pos === "QB") return (Number(stats.pass_att) || 0) >= 10;
-  if (pos === "RB") return (Number(stats.rush_att) || 0) >= 5;
-  if (pos === "WR" || pos === "TE") return (Number(stats.rr) || 0) >= 10;
-  return false;
-}
-
-function getDataHubComparisonWeeklySkipLabel(statsForWeek, allWeeksEntry = null) {
-  const opponent = String(statsForWeek?.opponent || allWeeksEntry?.opponent || "").trim().toUpperCase();
-  if (opponent === "BYE") {
-    return "BYE";
-  }
-  if (shouldSkipDataHubConsistencyWeek(statsForWeek)) {
-    return formatDataHubProjReason(statsForWeek?.proj) || "DNP";
-  }
-  const rawFantasyPoints = statsForWeek?.fpts_override ?? statsForWeek?.fpt_ppr ?? statsForWeek?.fpts;
-  const numericFantasyPoints = Number(rawFantasyPoints);
-  const projectionReason = formatDataHubProjReason(statsForWeek?.proj);
-  if (Number(statsForWeek?.snp_pct) === 0 && (!Number.isFinite(numericFantasyPoints) || numericFantasyPoints <= 0.5)) {
-    return projectionReason || "DNP";
-  }
-  return "";
-}
-
-function getDataHubComparisonWeeklyValueKeys() {
-  return Array.from(new Set([
-    ...(state.comparisonData?.thresholdStatKeys || []),
-    ...DATAHUB_COMPARISON_WEEKLY_STAT_KEYS,
-    ...DATAHUB_COMPARISON_SEASON_VALUE_KEYS,
-  ]));
-}
-
-function buildDataHubComparisonWeeklyValues(statsForWeek) {
-  const values = {};
-  if (!statsForWeek || !Object.keys(statsForWeek).length) {
-    return values;
-  }
-  getDataHubComparisonWeeklyValueKeys().forEach((statKey) => {
-    const value = getDataHubGameLogStatValue(statKey, statsForWeek);
-    if (Number.isFinite(value)) {
-      values[statKey] = value;
-    }
-  });
-  return values;
-}
-
-function computeDataHubComparisonWeeklyRanks(weeklyRows, thresholds) {
-  const ranks = Object.create(null);
-  const grouped = new Map();
-  weeklyRows
-    .filter(isDataHubComparisonWeeklyRankQualified)
-    .forEach((entry) => {
-      const key = `${entry.week}:${entry.pos}`;
-      if (!grouped.has(key)) grouped.set(key, []);
-      grouped.get(key).push(entry);
-    });
-
-  grouped.forEach((entries) => {
-    const pos = entries[0]?.pos;
-    Object.keys(thresholds?.[pos] || {}).forEach((statKey) => {
-      const values = entries
-        .map((entry) => ({
-          entry,
-          value: getDataHubGameLogStatValue(statKey, entry.stats),
-        }))
-        .filter((item) => Number.isFinite(item.value));
-      if (!values.length) {
-        return;
-      }
-      const lowerBetter = isDataHubComparisonLowerBetter(pos, statKey, thresholds);
-      values.sort((left, right) => lowerBetter ? left.value - right.value : right.value - left.value);
-      let currentRank = 0;
-      let previousValue = null;
-      values.forEach((item, index) => {
-        if (previousValue === null || item.value !== previousValue) {
-          currentRank = index + 1;
-          previousValue = item.value;
-        }
-        if (!ranks[item.entry.week]) ranks[item.entry.week] = Object.create(null);
-        if (!ranks[item.entry.week][item.entry.playerId]) ranks[item.entry.week][item.entry.playerId] = Object.create(null);
-        ranks[item.entry.week][item.entry.playerId][statKey] = currentRank;
-      });
-    });
-  });
-  return ranks;
+function isDataHubComparisonLowerBetter(pos, statKey) {
+  return String(pos || "").trim().toUpperCase() === "QB" && DATAHUB_COMPARISON_QB_LOWER_BETTER.has(statKey);
 }
 
 function assignDataHubComparisonRanks(items, lowerBetter) {
@@ -8101,163 +7830,121 @@ function computeDataHubComparisonSeasonRankSets(players, qualifiedIds = null) {
   return { overall, positional };
 }
 
-function buildDataHubComparisonStatGroups(season) {
-  // Compare uses full-season Stats groups, even when opened from a weekly
-  // table, another category, or Trade Values. Reuse the exact header SVGs.
-  const overviewGroups = ["OVERVIEW STATS", "FANTASY", "CEILING & CONSISTENCY"];
-  const groupsByCategory = Object.fromEntries([...new Set(Object.values(DATAHUB_COMPARISON_STATS_CATEGORIES))].map((category) => {
-    const tableGroups = getDataHubStatsSeasonColumnGroups(category, season);
-    const groups = category === "overview"
-      ? overviewGroups.map((label) => tableGroups.find((group) => group.label === label)).filter(Boolean)
-      : tableGroups.filter((group) => group.label !== "INFO" && !overviewGroups.includes(group.label));
-    const columnColors = buildColumnIconColorMap(tableGroups);
-    return [category, groups.map((group) => ({
-      key: group.label,
-      label: group.label.toLowerCase().replace(/\b[a-z]/g, (initial) => initial.toUpperCase()),
-      icon: buildGroupHeaderRow([], [group]).querySelector("svg")?.outerHTML,
-      columns: group.columns.map((columnName) => ({
-        key: columnName,
-        label: COLUMN_LABELS[columnName] || columnName,
-        name: getDataHubStatDefinition(columnName)?.name || columnName,
-        icon: createHeaderCell({ name: columnName, width: 0 }, columnColors.get(columnName), category, season)
-          .querySelector("svg.stats-table__head-icon")?.outerHTML,
-      })),
-    }))];
-  }));
-  return Object.fromEntries(Object.entries(DATAHUB_COMPARISON_STATS_CATEGORIES).map(([position, category]) =>
-    [position, groupsByCategory[category]],
-  ));
-}
-
-function buildDataHubComparisonPayload() {
-  const matchupGroups = buildDataHubComparisonStatGroups(state.statsSeason);
-  const matchupColumns = new Set(Object.values(matchupGroups).flat().flatMap((group) => group.columns.map(({ key }) => key)));
-  const players = buildDataHubComparisonPlayers(matchupColumns);
-  // Compare's shared chart starts at Week 1 for both seasons. For 2026, stop
-  // at the last recorded CSV week so projection rows never extend the axis.
-  const latestWeek = state.statsSeason === "2026"
-    ? (state.comparisonData?.weeklyRows || []).reduce((latest, entry) =>
-      entry.stats?.__hasRecordedStats ? Math.max(latest, entry.week) : latest, 0)
-    : DATAHUB_MAX_WEEKS;
-  const chartWeeks = Array.from({ length: Math.min(latestWeek, DATAHUB_MAX_WEEKS) }, (_, index) => index + 1);
-  const qualifiedIds = getDataHubGameLogsQualifiedIds(state.statsSeason);
-  const computedRanks = computeDataHubComparisonSeasonRankSets(players, qualifiedIds);
-  const enrichedPlayers = players.map((player) => {
-    const computedPositionRanks = computedRanks.positional[player.id] || {};
-    const seasonPosRanks = {
-      ...computedPositionRanks,
-      ...(player.sourceSeasonRanks || {}),
-    };
-
-    // Comparison season-rank bridge:
-    // The modal snapshot supplies the expanded qualified stat ranks. Preserve
-    // equivalent computed FPTS/PPG ranks for the Compare season-stat bridge.
-    if (Number.isFinite(computedPositionRanks.fpts)) {
-      seasonPosRanks.fpts = computedPositionRanks.fpts;
-    }
-    if (Number.isFinite(computedPositionRanks.ppg)) {
-      seasonPosRanks.ppg = computedPositionRanks.ppg;
-    }
-
-    const { sourceSeasonRanks, ...comparisonPlayer } = player;
-    return {
-      ...comparisonPlayer,
-      seasonOverallRanks: computedRanks.overall[player.id] || {},
-      seasonPosRanks,
-    };
+// Compare uses the selected season's Game Logs snapshot. Raw PPR feeds the
+// plot, its week-win counts and both rails before any league or display logic.
+async function buildDataHubComparisonPayload(snapshot) {
+  const { season, latestRecordedWeek } = snapshot;
+  const weeks = Array.from({ length: Math.min(latestRecordedWeek, DATAHUB_MAX_WEEKS) }, (_, index) => index + 1);
+  const week = season === "2026" ? Math.min(latestRecordedWeek + 1, DATAHUB_MAX_WEEKS) : latestRecordedWeek;
+  const rows = getDataHubStatsRowsForSeason(season).filter(row => canOpenDataHubGameLogs(row));
+  const players = rows.map(row => {
+    const meta = row.__meta;
+    const id = String(meta.playerId);
+    const name = String(meta.fullName || meta.displayName || meta.name || row.PLAYER || row.NM || "").trim();
+    const team = normalize2026Team(meta.team || row.TM) || "FA";
+    return { id, name, pos: meta.pos, team, teamLogoSrc: getDataHubComparisonTeamLogoSrc(team),
+      searchText: [meta.displayName, name, meta.pos, team].filter(Boolean).join(" ").toLowerCase(),
+      fpts: snapshot.seasonStats[id]?.fpts_ppr ?? meta.fpts,
+      ktc: toComparableNumber(getActiveKtcLookup()?.[id]?.ktc) };
   });
-
+  const rowsById = new Map(rows.map(row => [String(row.__meta.playerId), row]));
+  const rankCache = buildDataHubModalRankCache(rows, season);
+  const matchupSummary = await getDataHubComparisonMatchupSummary(snapshot);
   return {
-    revision: Date.now(),
-    season: state.statsSeason,
-    // DataHub comparison payload:
-    // expose the same two-player head-to-head limit enforced by the lazy
-    // React island so future consumers cannot advertise a third slot.
-    maxPlayers: 2,
-    weeks: chartWeeks,
-    defaults: {
-      weeklyStat: "fpts",
-      // Compare modal initial state:
-      // begin empty so the user explicitly owns both head-to-head slots.
-      selectedPlayerIds: [],
+    revision: Date.now(), season, week, weeks, defaults: { selectedPlayerIds: [] }, players,
+    getReportPlayer: player => buildDataHubComparisonReportPlayer(
+      player, rowsById.get(player.id), snapshot, rankCache[player.id], weeks, week, matchupSummary),
+  };
+}
+
+function buildDataHubComparisonWeek(week, stats) {
+  const bye = /^BYE$/i.test(stats?.opponent || "");
+  const played = stats?.__playedGame ?? stats?.__hasRecordedStats;
+  if (!bye && played && Number.isFinite(stats.fpt_ppr)) {
+    return { week, ppr: stats.fpt_ppr, status: "" };
+  }
+  const injury = parseDataHubInjuryDesignation(stats?.proj)?.designation;
+  return { week, ppr: null, status: bye ? "BYE" : injury || (stats?.opponent ? "DNP" : "—") };
+}
+
+async function getDataHubComparisonMatchupSummary(snapshot) {
+  if (snapshot.season === "2026" || Object.hasOwn(snapshot, "matchupSummary")) return snapshot.matchupSummary;
+
+  // The archive already contains each game's venue and score. Reuse the same
+  // data-only allowance calculator for both seasons, without a new feed.
+  try {
+    const { build2026MatchupData } = await import("./nfl-2026-matchups.js");
+    const scheduleRows = Object.entries(snapshot.profileSource.scheduleByTeam)
+      .map(([TM, opponents]) => ({ TM, ...opponents }));
+    const weeklyRows = Object.entries(snapshot.weeklyStats).flatMap(([WK, players]) =>
+      Object.entries(players).map(([SLPR_ID, stats]) => ({
+        WK, SLPR_ID, POS: stats.pos, TM: stats.team, VS: stats.opponent,
+        FPT_PPR: stats.fpt_ppr, GM_P: stats.__playedGame ? 1 : 0, SNP: stats.snp,
+      })));
+    snapshot.matchupSummary = build2026MatchupData({ weeklyRows, scheduleRows }).summary;
+  } catch (error) {
+    // Partial archives can still compare season and weekly stats.
+    console.warn("DataHub could not calculate archived comparison matchups.", error);
+    snapshot.matchupSummary = null;
+  }
+  return snapshot.matchupSummary;
+}
+
+function buildDataHubComparisonReportPlayer(player, row, snapshot, ranks, weeks, week, matchupSummary) {
+  const { season, weeklyStats } = snapshot;
+  const { id, pos, team, name } = player;
+  const stats = buildDataHubComparisonSeasonStats(row, snapshot.seasonStats[id]);
+  const sections = getDataHubSeasonSections(pos, season).map(section => ({
+    ...section, id: section.label.toLowerCase().replaceAll(" ", "-"),
+    stats: section.stats.filter(key => key !== "adjusted_ypa"),
+  }));
+  const tableRanks = state.statsPositionalRanksBySeason[season]?.get(row);
+  const seasonRanks = snapshot.seasonRanks[id];
+  const current = season === "2026";
+  const metrics = Object.fromEntries(Object.entries(stats).map(([key, raw]) => {
+    const percentage = ["csty_pct", "imp_per_opp", "tds_pct", "rec_yms", "rec_tms", "dp_pct", "expl_ru_pct"].includes(key);
+    const value = key === "expl_ru_pct" && Math.abs(raw) <= 1.5 ? raw * 100 : raw;
+    const display = percentage ? formatDataHubPercentage(value)
+      : ["fpts", "ppg", "ceiling", "ypg"].includes(key) ? value.toFixed(1)
+        : formatDataHubGameLogCellValue(key, value, current && pos === "QB", current && pos === "RB", current && ["WR", "TE"].includes(pos));
+    const rank = key === "ppg" ? tableRanks?.PPG : key === "fpts" ? ranks?.posRank
+      : seasonRanks?.[key] ?? tableRanks?.[getDataHubComparisonRowAlias(key)];
+    return [key, { value, display, rank: rank ?? null }];
+  }));
+  metrics.player_name = { display: name };
+  metrics.position = { display: pos };
+  metrics.team = { display: team };
+  if (Number.isFinite(row.__meta.age)) metrics.age = { value: row.__meta.age, display: row.__meta.age.toFixed(1) };
+  if (Number.isFinite(ranks?.overallRank)) metrics.overall_rank = { value: ranks.overallRank, display: String(ranks.overallRank) };
+
+  const weekly = weeks.map(entry => buildDataHubComparisonWeek(entry, weeklyStats[entry]?.[id]));
+  const upcoming = weeklyStats[week]?.[id];
+  const opponent = upcoming?.opponent || snapshot.profileSource.scheduleByTeam?.[team]?.[week] || "";
+  const opponentTeam = normalize2026Team(opponent.replace(/^(?:vs\.?|@)\s*/i, ""));
+  const defense = matchupSummary?.byTeam.get(opponentTeam)?.metrics[pos];
+  const archivedRank = !current ? getDataHubOpponentDefenseRank(upcoming?.opponent_rank) : null;
+  const actualRank = archivedRank ?? defense?.defenseRank;
+  const isBye = opponentTeam === "BYE";
+  const projection = isBye ? null : toComparableNumber(upcoming?.proj);
+  const projectionStatus = parseDataHubInjuryDesignation(upcoming?.proj)?.designation;
+  return {
+    ...player, metrics, labels: DATAHUB_STAT_LABELS, sections, weekly, projection,
+    fantasyScoring: "standard PPR",
+    projectionDisplay: isBye ? "BYE" : Number.isFinite(projection) ? projection.toFixed(1) : projectionStatus || "—",
+    matchup: { opponent, isBye },
+    matchupColor: getDataHubOpponentRankColor(actualRank),
+    actualColor: getDataHubOpponentRankColor(actualRank),
+    sosColor: getDataHubOpponentRankColor(getDataHubOpponentDefenseRank(defense?.expectedRank)),
+    matchupMetric: {
+      team: opponentTeam, actualRank, actual: { avg: defense?.avg ?? snapshot.profileSource.defenseByTeam?.[opponentTeam]?.[pos] },
+      expectedAvg: defense?.expectedAvg, sosRank: defense?.expectedRank,
+      deltaPerGame: Number.isFinite(defense?.avg) && Number.isFinite(defense?.expectedAvg)
+        ? defense.avg - defense.expectedAvg : null,
     },
-    thresholds: state.comparisonData?.thresholds || Object.create(null),
-    matchupGroups,
-    players: enrichedPlayers,
   };
 }
 
-function buildDataHubComparisonPlayers(matchupColumns) {
-  const combinedWeeklyStats = getDataHubCombinedWeeklyStats();
-  return getDataHubStatsRowsForSeason()
-    .map((row) => buildDataHubComparisonPlayer(row, combinedWeeklyStats, matchupColumns))
-    .filter(Boolean)
-    .sort((left, right) => {
-      const leftFpts = Number.isFinite(left.fpts) ? left.fpts : -Infinity;
-      const rightFpts = Number.isFinite(right.fpts) ? right.fpts : -Infinity;
-      if (leftFpts !== rightFpts) return rightFpts - leftFpts;
-      return left.name.localeCompare(right.name);
-    });
-}
-
-function buildDataHubComparisonPlayer(row, combinedWeeklyStats, matchupColumns) {
-  const meta = row?.__meta || {};
-  const playerId = String(meta.playerId || row?.SLPR_ID || "").trim();
-  const pos = String(meta.pos || row?.POS || "").trim().toUpperCase();
-  const weeklyByPlayer = state.comparisonData?.weeklyByPlayer?.[playerId] || null;
-  const hasGameLogWeeks = Object.values(combinedWeeklyStats || {}).some((playersForWeek) => Boolean(playersForWeek?.[playerId]));
-  if (!playerId || !pos || pos === "RDP" || (!weeklyByPlayer && !hasGameLogWeeks)) {
-    return null;
-  }
-
-  const name = String(meta.displayName || meta.name || row.PLAYER || row.NM || "").trim();
-  const fullName = String(meta.fullName || name).trim();
-  const team = String(meta.team || row.TM || "FA").trim().toUpperCase() || "FA";
-  const seasonStats = buildDataHubComparisonSeasonStats(playerId, row);
-  const sourceSeasonRanks = buildDataHubComparisonSeasonRanks(playerId);
-  // Stat Matchups uses the table's season values and qualified positional
-  // ranks. Use its category's formatter regardless of the originating view.
-  const category = DATAHUB_COMPARISON_STATS_CATEGORIES[pos] || "overview";
-  const tableRanks = state.statsPositionalRanksBySeason?.[state.statsSeason]?.get(row);
-  const seasonMatchupStats = Object.create(null);
-  for (const column of matchupColumns) {
-    const sourceValue = toComparableNumber(row[column]);
-    if (!Number.isFinite(sourceValue)) continue;
-    // Archived IMP/OPP uses a fraction in the CSV. Keep the comparison
-    // display in percentage points while preserving the table's rank.
-    const impactRate = column === "IMP/OPP" ? seasonStats.imp_per_opp : null;
-    seasonMatchupStats[column] = {
-      value: impactRate ?? sourceValue,
-      rank: tableRanks?.[column] ?? null,
-      display: impactRate == null ? formatDisplayValue(column, row[column], category) : formatDataHubPercentage(impactRate),
-    };
-  }
-
-  return {
-    id: playerId,
-    name,
-    fullName,
-    pos,
-    team,
-    teamLogoSrc: getDataHubComparisonTeamLogoSrc(team),
-    age: Number.isFinite(meta.age) ? meta.age : toComparableNumber(row.AGE),
-    rank: Number.isFinite(meta.rank) ? meta.rank : toComparableNumber(row.RK),
-    // Compare picker sorting uses the current 1QB/SFLX lookup directly; row
-    // metadata can predate background enrichment. Preserve zero and missing.
-    ktc: toComparableNumber(getActiveKtcLookup()?.[playerId]?.ktc),
-    fpts: Number.isFinite(seasonStats.fpts) ? seasonStats.fpts : meta.fpts,
-    ppg: Number.isFinite(seasonStats.ppg) ? seasonStats.ppg : meta.ppg,
-    hasGameLogsSupport: true,
-    searchText: [name, fullName, pos, team].filter(Boolean).join(" ").toLowerCase(),
-    seasonStats,
-    seasonMatchupStats,
-    sourceSeasonRanks,
-    weeklySeries: buildDataHubComparisonWeeklySeries(playerId, combinedWeeklyStats),
-  };
-}
-
-function buildDataHubComparisonSeasonStats(playerId, row) {
-  const sourceStats = state.comparisonData?.seasonStats?.[playerId] || state.playerSeasonStats?.[playerId] || {};
+function buildDataHubComparisonSeasonStats(row, sourceStats = {}) {
   const meta = row?.__meta || {};
   const stats = {};
 
@@ -8303,23 +7990,6 @@ function buildDataHubComparisonSeasonStats(playerId, row) {
   return stats;
 }
 
-function buildDataHubComparisonSeasonRanks(playerId) {
-  const sourceRanks = state.comparisonData?.seasonRanks?.[playerId] || state.playerSeasonRanks?.[playerId] || {};
-  const ranks = {};
-  Object.entries(sourceRanks).forEach(([key, value]) => {
-    if (Number.isFinite(value)) {
-      ranks[key] = value;
-    }
-  });
-  setDataHubComparisonStat(ranks, "fpts", sourceRanks.fpt_ppr, sourceRanks.fpts, sourceRanks.fpts_ppr);
-  DATAHUB_COMPARISON_SEASON_VALUE_KEYS.forEach((key) => {
-    if (ranks[key] === undefined) {
-      setDataHubComparisonStat(ranks, key, sourceRanks[key]);
-    }
-  });
-  return ranks;
-}
-
 function getDataHubComparisonRowAlias(statKey) {
   const aliases = {
     pass_att: "paATT",
@@ -8358,6 +8028,9 @@ function getDataHubComparisonRowAlias(statKey) {
     fpts: "FPTS",
     ppg: "PPG",
     yds_total: "YDS(t)",
+    ypg: "YPG(t)",
+    td_total: "TD(t)",
+    tds_pct: "TDS%",
     // Compare's mixed-position efficiency chart uses season opportunity counts.
     imp: "IMP",
     opp: "OPP",
@@ -8366,38 +8039,6 @@ function getDataHubComparisonRowAlias(statKey) {
     ceiling: "CL",
   };
   return aliases[statKey] || statKey;
-}
-
-function buildDataHubComparisonWeeklySeries(playerId, combinedWeeklyStats = getDataHubCombinedWeeklyStats()) {
-  const weeklyByPlayer = state.comparisonData?.weeklyByPlayer?.[playerId] || {};
-  const weeklyRanks = state.comparisonData?.weeklyRanks || {};
-  return Array.from({ length: DATAHUB_MAX_WEEKS }, (_, index) => {
-    const week = index + 1;
-    const sourceEntry = weeklyByPlayer[week] || null;
-    const gameLogStats = combinedWeeklyStats?.[week]?.[playerId] || null;
-    const rawStats = {
-      ...(sourceEntry?.stats || {}),
-      ...(gameLogStats || {}),
-    };
-    const opponent = String(gameLogStats?.opponent || sourceEntry?.opponent || "").trim();
-    const skipLabel = getDataHubComparisonWeeklySkipLabel({ ...rawStats, opponent }, sourceEntry);
-    const stats = buildDataHubComparisonWeeklyValues(rawStats);
-    const isSkipped = Boolean(skipLabel);
-    const isPlayed = Boolean(!isSkipped && Object.keys(stats).length);
-    return {
-      week,
-      opponent,
-      played: isPlayed,
-      skipped: isSkipped,
-      isPlayed,
-      isSkipped,
-      skipLabel,
-      skipReason: skipLabel,
-      stats,
-      rawStats,
-      ranks: weeklyRanks?.[week]?.[playerId] || {},
-    };
-  });
 }
 
 function resizeDataHubHeroCharts() {
@@ -12800,6 +12441,33 @@ const DATAHUB_WR_TE_SZN_SECTIONS_2026 = Object.freeze(Object.fromEntries(["WR", 
     return section;
   }),
 ])));
+function getDataHubSeasonSections(position, season) {
+  // DataHub 2026 QB/RB/W/T Game Logs Season view: use the requested section
+  // orders for each position while preserving the historical 2025 sections.
+  return position === "QB" && season === "2026"
+    ? DATAHUB_SZN_STAT_SECTIONS_BY_POS.QB.map((section) => {
+      if (section.label === "PASSING PRODUCTION") {
+        // QB 2026 Season view: EPA belongs directly below pa1D.
+        return { ...section, stats: [
+          "pass_att", "pass_cmp", "pass_yd", "pass_td", "pass_fd", "epa",
+          "pass_imp", "pass_sack", "pass_int", "dropbacks",
+        ] };
+      }
+      if (section.label === "PASSING EFFICIENCY") {
+        return { ...section, stats: [
+          "epa_per_db", "cpoe", "pass_rtg", "cmp_pct", "pass_imp_per_att",
+          // QB 2026 Season: AY/A belongs directly after DP%.
+          "ttt", "prs_pct", "blitz_pct", "dp_pct", "adjusted_ypa", "pa_ypg", "team_pass_pct",
+        ] };
+      }
+      return section;
+    })
+    : position === "RB" && season === "2026"
+      ? DATAHUB_RB_SZN_SECTIONS_2026
+      : ["WR", "TE"].includes(position) && season === "2026"
+        ? DATAHUB_WR_TE_SZN_SECTIONS_2026[position]
+        : DATAHUB_SZN_STAT_SECTIONS_BY_POS[position] || [];
+}
 const DATAHUB_CONSISTENCY_THRESHOLD_MAP = {
   QB: { solid: 16, high: 22 },
   RB: { solid: 12, high: 18 },
@@ -13652,6 +13320,7 @@ function attachGameLogsModalListeners() {
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && gameLogsModal && !gameLogsModal.classList.contains("hidden")) {
+      if (gameLogsModal.classList.contains("dh-compare-game-logs-open")) event.preventDefault();
       if (gameLogsStatMenu && !gameLogsStatMenu.classList.contains("hidden")) {
         closeDataHubConsistencyStatMenu({ restoreFocus: true });
         return;
@@ -13767,6 +13436,13 @@ function closeDataHubModal() {
   state.currentConsistencyData = null;
   state.currentConsistencyStat = "fpts";
   setDataHubModalOwnershipOnly(false);
+  if (gameLogsModal.classList.contains("dh-compare-game-logs-open")) {
+    gameLogsModal.classList.remove("dh-compare-game-logs-open");
+    comparisonModalRoot.inert = false;
+    const returnTarget = dataHubComparisonLogsTrigger || comparisonModalRoot.querySelector('[role="dialog"]');
+    returnTarget?.focus({ preventScroll: true });
+    dataHubComparisonLogsTrigger = null;
+  }
 }
 
 function setDataHubModalOwnershipOnly(isOwnershipOnly) {
@@ -14163,7 +13839,7 @@ async function ensureDataHubGameLogsData(season = state.currentModalSeason) {
         fetchDataHubSleeperPlayers(), ensureDataHubSupplementalData(), bootstrapDataHubUserContext(),
         dataHubMobileView && season === "2025" ? warmDataHubHistoricalSeason() : null,
       ]);
-      let seasonStats, seasonRanks, weeklyStats, profileSource;
+      let seasonStats, seasonRanks, weeklyStats, profileSource, matchupSummary;
       if (season === "2026") {
         const source = await ensureDataHub2026Data();
         // Weekly CSV/schedule are modal-only dependencies. Reuse the season CSV so
@@ -14180,6 +13856,7 @@ async function ensureDataHubGameLogsData(season = state.currentModalSeason) {
           scheduleUrl: new URL("../data/NFL-2026_Stats/NFL-Schedule/Schedule2026.csv", window.location.href),
         });
         source.weeklyRows = weeklySource.weeklyRows;
+        matchupSummary = weeklySource.matchupSummary;
         // Profile SOS retains the complete calculated allowance/schedule maps from this same
         // read. Defense display reversal never changes these underlying ranks.
         profileSource = { scheduleByTeam: weeklySource.scheduleByTeam, defenseByTeam: weeklySource.defenseByTeam,
@@ -14216,6 +13893,7 @@ async function ensureDataHubGameLogsData(season = state.currentModalSeason) {
         getDataHubGameLogsQualifiedIds(season, latestRecordedWeek || getStatsElapsedWeeks(season))).positional;
       profileSource = { ...profileSource, latestRecordedWeek };
       const snapshot = { season, seasonStats, seasonRanks, weeklyStats, latestRecordedWeek, profileSource };
+      if (season === "2026") snapshot.matchupSummary = matchupSummary;
       state.seasonDataCache[season] = snapshot;
       rebuildStatsPositionalRanks();
       if (state.activePageView === "stats") refreshGrid();
@@ -14398,6 +14076,10 @@ function parseDataHubWeeklyStatsRows(rows) {
       }
     });
     if (typeof row.__hasRecordedStats === "boolean") stats.__hasRecordedStats = row.__hasRecordedStats;
+    // Compare preserves recorded zero-point games and excludes inactive rows.
+    const gamesPlayed = toComparableNumber(row.GM_P);
+    if (gamesPlayed === 0 || gamesPlayed === 1) stats.__playedGame = gamesPlayed === 1;
+    stats.team = String(row.TM || "").trim().toUpperCase();
     weeklyStats[playerId] = stats;
   });
   return weeklyStats;
@@ -16290,31 +15972,7 @@ function renderDataHubSeasonStatsView(player, gameLogs, playerRanks) {
 
   const list = document.createElement("div");
   list.className = "gamelogs-szn-list";
-  // DataHub 2026 QB/RB/W/T Game Logs Season view: use the requested section
-  // orders for each position while preserving the historical 2025 sections.
-  const sections = player.pos === "QB" && state.currentModalSeason === "2026"
-    ? DATAHUB_SZN_STAT_SECTIONS_BY_POS.QB.map((section) => {
-      if (section.label === "PASSING PRODUCTION") {
-        // QB 2026 Season view: EPA belongs directly below pa1D.
-        return { ...section, stats: [
-          "pass_att", "pass_cmp", "pass_yd", "pass_td", "pass_fd", "epa",
-          "pass_imp", "pass_sack", "pass_int", "dropbacks",
-        ] };
-      }
-      if (section.label === "PASSING EFFICIENCY") {
-        return { ...section, stats: [
-          "epa_per_db", "cpoe", "pass_rtg", "cmp_pct", "pass_imp_per_att",
-          // QB 2026 Season: AY/A belongs directly after DP%.
-          "ttt", "prs_pct", "blitz_pct", "dp_pct", "adjusted_ypa", "pa_ypg", "team_pass_pct",
-        ] };
-      }
-      return section;
-    })
-    : player.pos === "RB" && state.currentModalSeason === "2026"
-      ? DATAHUB_RB_SZN_SECTIONS_2026
-      : ["WR", "TE"].includes(player.pos) && state.currentModalSeason === "2026"
-        ? DATAHUB_WR_TE_SZN_SECTIONS_2026[player.pos]
-        : DATAHUB_SZN_STAT_SECTIONS_BY_POS[player.pos] || [];
+  const sections = getDataHubSeasonSections(player.pos, state.currentModalSeason);
   const usedKeys = new Set();
   const appendSeasonStatRow = (statKey) => {
     if (!DATAHUB_STAT_LABELS[statKey] || statKey === "proj" || usedKeys.has(statKey)) {

@@ -1,7 +1,8 @@
-/* DataHub lazy player comparison modal:
-   this stylesheet is injected only from the Compare click path. It owns the
-   React modal shell, heading controls, selector menus, summary cards, chart
-   surfaces, loading/error states, focus rings, and mobile layout. */
+/* Data Hub owns the comparison picker and modal shell. Load the shared
+   report styles only when this dialog is opened. */
+@import url("../../styles/rosters-start-sit.css?v=DH4.26-datahub-comparison");
+@import url("../../styles/rosters-start-sit-themes.css?v=DH4.26-datahub-comparison");
+
 body[data-page="datahub"].datahub-comparison-modal-open {
   overflow: hidden;
   overscroll-behavior: contain;
@@ -45,7 +46,6 @@ body[data-page="datahub"] .dh-compare-modal__dialog:not(.dh-compare-modal__dialo
   z-index: 1;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  /* Size against the overlay's padded grid so phone safe areas have room. */
   width: min(1200px, 100%);
   height: min(920px, 100%);
   overflow: hidden;
@@ -73,25 +73,9 @@ body[data-page="datahub"] .dh-compare-modal__dialog:not(.dh-compare-modal__dialo
     linear-gradient(90deg, rgba(104, 235, 255, 0.08), rgba(255, 107, 180, 0.055), rgba(91, 255, 198, 0.06));
 }
 
-body[data-page="datahub"] .dh-compare-header,
-body[data-page="datahub"] .dh-compare-summary-grid,
 body[data-page="datahub"] .dh-compare-body {
   position: relative;
   z-index: 1;
-}
-
-body[data-page="datahub"] .dh-compare-header {
-  z-index: 8;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "heading actions"
-    "selector selector";
-  align-items: start;
-  gap: 8px 14px;
-  min-width: 0;
-  padding: 11px 18px 9px;
-  border-bottom: 1px solid #b3c7f21a;
 }
 
 body[data-page="datahub"] .dh-compare-heading {
@@ -102,39 +86,12 @@ body[data-page="datahub"] .dh-compare-heading {
   min-width: 0;
 }
 
-body[data-page="datahub"] .dh-compare-eyebrow {
-  color: rgba(142, 228, 255, 0.75);
-  font-size: 0.62rem;
-  font-weight: 850;
-  letter-spacing: 0.17em;
-  text-transform: uppercase;
-}
-
 body[data-page="datahub"] .dh-compare-heading h2 {
   margin: 0;
   color: rgba(248, 252, 255, 0.99);
   font-size: clamp(1.32rem, 2.15vw, 1.95rem);
   line-height: 1;
   letter-spacing: 0;
-}
-
-body[data-page="datahub"] .dh-compare-header__actions {
-  grid-area: actions;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 9px;
-}
-
-body[data-page="datahub"] .dh-compare-selector {
-  grid-area: selector;
-  position: relative;
-  z-index: 12;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(310px, 420px);
-  align-items: start;
-  gap: 6px;
-  min-width: 0;
 }
 
 body[data-page="datahub"] .dh-compare-selected {
@@ -147,14 +104,6 @@ body[data-page="datahub"] .dh-compare-selected {
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(142, 228, 255, 0.22) transparent;
-}
-
-body[data-page="datahub"] .dh-compare-control-row {
-  display: grid;
-  grid-template-columns: minmax(92px, 108px) minmax(0, 1fr);
-  align-items: start;
-  gap: 8px;
-  min-width: 0;
 }
 
 body[data-page="datahub"] .dh-compare-player-chip {
@@ -219,8 +168,6 @@ body[data-page="datahub"] .dh-compare-search-option,
 body[data-page="datahub"] .dh-compare-position-filter,
 body[data-page="datahub"] .dh-compare-clear-all,
 body[data-page="datahub"] .dh-compare-search-close,
-body[data-page="datahub"] .dh-compare-stat-trigger,
-body[data-page="datahub"] .dh-compare-stat-option,
 body[data-page="datahub"] .dh-compare-search__launcher {
   font-family: inherit;
 }
@@ -260,13 +207,11 @@ body[data-page="datahub"] .dh-compare-player-chip__remove:hover {
   transform: translateY(-1px);
 }
 
-body[data-page="datahub"] .dh-compare-stat-select,
 body[data-page="datahub"] .dh-compare-search {
   position: relative;
   min-width: 0;
 }
 
-body[data-page="datahub"] .dh-compare-stat-trigger,
 body[data-page="datahub"] .dh-compare-search__input,
 body[data-page="datahub"] .dh-compare-search__launcher {
   width: 100%;
@@ -278,79 +223,6 @@ body[data-page="datahub"] .dh-compare-search__launcher {
     rgba(4, 9, 18, 0.74);
   color: rgba(246, 251, 255, 0.98);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-body[data-page="datahub"] .dh-compare-stat-trigger {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  padding: 0 11px 0 13px;
-  text-align: center;
-  cursor: pointer;
-}
-
-body[data-page="datahub"] .dh-compare-stat-trigger strong {
-  overflow: hidden;
-  color: rgba(248, 252, 255, 0.99);
-  font-size: 0.98rem;
-  font-weight: 950;
-  letter-spacing: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-body[data-page="datahub"] .dh-compare-stat-trigger__chevron {
-  grid-column: 2;
-  display: block;
-  width: 16px;
-  height: 16px;
-  align-self: center;
-  justify-self: end;
-  color: rgba(142, 228, 255, 0.75);
-  flex: 0 0 auto;
-}
-
-body[data-page="datahub"] .dh-compare-stat-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 44;
-  display: grid;
-  gap: 4px;
-  width: min(90px, 78vw);
-  max-height: min(360px, 48vh);
-  overflow: auto;
-  padding: 7px;
-  border: 1px solid rgba(148, 210, 255, 0.19);
-  border-radius: 12px;
-  background:
-    linear-gradient(180deg, rgba(22, 33, 53, 0.99), rgba(6, 11, 21, 0.99)),
-    rgba(6, 10, 18, 0.99);
-  box-shadow:
-    0 24px 52px rgba(0, 0, 0, 0.46),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-body[data-page="datahub"] .dh-compare-stat-option {
-  min-height: 29px;
-  padding: 0 10px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.035);
-  color: rgba(222, 236, 255, 0.78);
-  font-size: 0.74rem;
-  font-weight: 900;
-  text-align: left;
-  cursor: pointer;
-}
-
-body[data-page="datahub"] .dh-compare-stat-option:hover,
-body[data-page="datahub"] .dh-compare-stat-option.is-active {
-  border-color: rgba(115, 244, 255, 0.25);
-  color: rgba(248, 252, 255, 0.99);
-  background:
-    linear-gradient(180deg, rgba(115, 244, 255, 0.12), rgba(255, 107, 180, 0.055)),
-    rgba(255, 255, 255, 0.045);
 }
 
 body[data-page="datahub"] .dh-compare-search__input {
@@ -671,162 +543,7 @@ body[data-page="datahub"] .dh-compare-search__empty {
   text-align: center;
 }
 
-body[data-page="datahub"] .dh-compare-summary-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  min-width: 0;
-}
-
-body[data-page="datahub"] .dh-compare-summary-card {
-  --compare-player-color: #72efff;
-  display: grid;
-  /* Desktop summary cards mirror the mobile composition:
-     player and value share the first row, while ranks and AVG share a
-     full-width detail row without changing the user's desktop sizing. */
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 10px;
-  row-gap: 3px;
-  min-width: 0;
-  min-height: 54px;
-  padding: 5px 12px;
-  border: 1px solid color-mix(in srgb, var(--compare-player-color) 24%, rgba(255, 255, 255, 0.08));
-  border-radius: 12px;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--compare-player-color) 12%, transparent), rgba(255, 255, 255, 0.025)),
-    rgba(6, 11, 20, 0.7);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.075),
-    0 12px 26px rgba(0, 0, 0, 0.17);
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__player {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__player img,
-body[data-page="datahub"] .dh-compare-summary-card__logo-fallback {
-  width: 34px;
-  height: 34px;
-  flex: 0 0 auto;
-  object-fit: contain;
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__logo-fallback {
-  display: inline-grid;
-  place-items: center;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(211, 228, 248, 0.78);
-  font-size: 0.68rem;
-  font-weight: 900;
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__identity {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__identity strong,
-body[data-page="datahub"] .dh-compare-summary-card__identity span,
-body[data-page="datahub"] .dh-compare-summary-card__metric span,
-body[data-page="datahub"] .dh-compare-summary-card__metric strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__identity strong {
-  color: rgba(248, 252, 255, 0.99);
-  font-size: 0.8rem;
-  font-weight: 900;
-  letter-spacing: 0;
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__name-compact {
-  display: none;
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__identity strong span {
-  color: inherit;
-  font-size: inherit;
-  font-weight: inherit;
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__identity span,
-body[data-page="datahub"] .dh-compare-summary-card__metric span,
-body[data-page="datahub"] .dh-compare-summary-card__ranks {
-  color: rgba(183, 204, 232, 0.64);
-  font-size: 0.6rem;
-  font-weight: 800;
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__metric {
-  display: grid;
-  justify-items: end;
-  gap: 2px;
-  min-width: 76px;
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__metric strong {
-  color: var(--compare-player-color);
-  font-size: 1.22rem;
-  font-weight: 950;
-  letter-spacing: 0;
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__ranks {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-  text-transform: uppercase;
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__rank-pair {
-  display: inline-flex;
-  align-items: baseline;
-  justify-content: flex-start;
-  gap: 4px;
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__rank-separator {
-  display: inline;
-  color: rgba(183, 204, 232, 0.38);
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__average {
-  display: inline-flex;
-  align-items: baseline;
-  justify-content: flex-end;
-  gap: 4px;
-  margin-left: auto;
-  color: color-mix(in srgb, var(--compare-player-color) 70%, rgba(222, 235, 251, 0.88));
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__average > span {
-  color: rgba(183, 204, 232, 0.64);
-  font-size: 0.52rem;
-  font-weight: 900;
-  letter-spacing: 0.05em;
-}
-
-body[data-page="datahub"] .dh-compare-summary-card__average > strong {
-  color: inherit;
-  font-size: 0.62rem;
-  font-weight: 950;
-  letter-spacing: 0;
-}
-
 body[data-page="datahub"] .dh-compare-body {
-  /* The picker stays in view while every result uses one vertical scroll. */
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -866,145 +583,6 @@ body[data-page="datahub"] .dh-compare-chart-shell {
   grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
 }
-
-body[data-page="datahub"] .dh-compare-chart {
-  min-height: 0;
-  width: 100%;
-  height: 100%;
-}
-
-/* Season comparison radar:
-   this local SVG replaces the unlabeled ECharts radar and follows the Game
-   Logs Performance chart hierarchy: raw values outside, positional ranks at
-   their points, and five softly separated performance bands. */
-body[data-page="datahub"] .dh-compare-chart--season {
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  padding: 0 4px 4px;
-}
-
-body[data-page="datahub"] .dh-compare-season-radar {
-  display: block;
-  width: min(100%, 650px);
-  height: 100%;
-  min-height: 0;
-  overflow: visible;
-}
-
-body[data-page="datahub"] .dh-compare-season-radar__ring,
-body[data-page="datahub"] .dh-compare-season-radar__axis,
-body[data-page="datahub"] .dh-compare-season-radar__shape,
-body[data-page="datahub"] .dh-compare-season-radar__edge {
-  vector-effect: non-scaling-stroke;
-}
-
-body[data-page="datahub"] .dh-compare-season-radar__ring {
-  stroke-width: 1;
-}
-
-body[data-page="datahub"] .dh-compare-season-radar__axis {
-  stroke: rgba(146, 163, 202, 0.025);
-  stroke-width: 1;
-}
-
-body[data-page="datahub"] .dh-compare-season-radar__edge {
-  stroke-width: 2px;
-  stroke-linecap: round;
-}
-
-body[data-page="datahub"] .dh-compare-season-radar__point-halo {
-  opacity: 0.17;
-  filter: blur(1px);
-}
-
-body[data-page="datahub"] .dh-compare-season-radar__point {
-  stroke: rgba(8, 12, 23, 0.9);
-  stroke-width: 1.8;
-  vector-effect: non-scaling-stroke;
-}
-
-body[data-page="datahub"] .dh-compare-season-radar__rank,
-body[data-page="datahub"] .dh-compare-season-radar__axis-stat,
-body[data-page="datahub"] .dh-compare-season-radar__axis-value {
-  font-family: "Google Sans Flex","Product Sans", "Google Sans", Inter, system-ui, sans-serif;
-  paint-order: stroke fill;
-  stroke: rgba(5, 8, 16, 0.94);
-  stroke-linejoin: round;
-}
-
-/* Season radar IMP keeps its explanatory suffix lighter than the stat name.
-   SVG text inheritance preserves the same responsive size and alignment. */
-body[data-page="datahub"] .dh-compare-season-radar__axis-note {
-  font-weight: 300;
-  letter-spacing: 0;
-}
-
-body[data-page="datahub"] .dh-compare-season-radar__rank {
-  font-size: 12px;
-  font-weight: 500;
-  stroke-width: 2px;
-  font-family: 'Google Sans Flex';
-}
-
-body[data-page="datahub"] .dh-compare-season-radar__rank.is-unavailable {
-  font-size: 9px;
-}
-
-body[data-page="datahub"] .dh-compare-season-radar__rank-suffix {
-  font-size: 10px;
-  font-weight: 400;
-  baseline-shift: -4px;
-  alignment-baseline: baseline;
-}
-
-body[data-page="datahub"] .dh-compare-season-radar__axis-stat {
-  fill: rgba(235, 241, 250, 0.94);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.03em;
-  stroke-width: 0;
-}
-
-body[data-page="datahub"] .dh-compare-season-radar__axis-value {
-  font-size: 12px;
-  font-weight: 500;
-  stroke-width: 1px;
-}
-
-/* Keep the preserved radar labels readable when two cards sit side by side. */
-@media (min-width: 720px) {
-  body[data-page="datahub"] .dh-compare-chart--season {
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    padding: 0 4px 4px;
-  }
-
-  body[data-page="datahub"] .dh-compare-season-radar__axis-stat {
-    fill: rgba(235, 241, 250, 0.94);
-    font-size: 9px;
-    font-weight: 500;
-    letter-spacing: 0.03em;
-    stroke-width: 0;
-  }
-
-  body[data-page="datahub"] .dh-compare-season-radar__axis-value {
-    font-size: 9px;
-    font-weight: 400;
-    stroke-width: 1px;
-  }
-
-  body[data-page="datahub"] .dh-compare-season-radar__rank-suffix {
-    font-size: 9px;
-    font-weight: 400;
-    baseline-shift: 0px;
-    alignment-baseline: hanging;
-  }
-}
-
-/* Empty comparison stage: fill the available chart area with a decorative
-   matchup illustration and a separate, always-readable instruction deck. */
 body[data-page="datahub"] .dh-compare-chart-shell--empty {
   min-height: 0;
   border: 0;
@@ -1092,14 +670,6 @@ body[data-page="datahub"] .dh-compare-empty__orbit-arc {
 
 body[data-page="datahub"] .dh-compare-empty__connector {
   stroke: rgba(153, 198, 255, 0.2);
-}
-
-body[data-page="datahub"] .dh-compare-empty__contender--one {
-  color: #6feaff;
-}
-
-body[data-page="datahub"] .dh-compare-empty__contender--two {
-  color: #b39aff;
 }
 
 body[data-page="datahub"] .dh-compare-empty__radar-halo {
@@ -1219,9 +789,6 @@ body[data-page="datahub"] .dh-compare-empty__subtitle {
   font-weight: 700;
   letter-spacing: 0.045em;
 }
-
-/* The measured space protects both prompts only while the comparison is empty.
-   Populated player selectors keep their original height and scrolling rules. */
 body[data-page="datahub"] .dh-compare-modal__dialog--empty .dh-compare-search__menu {
   max-height: min(420px, 50vh, var(--compare-empty-menu-space, 50vh));
 }
@@ -1260,8 +827,6 @@ body[data-page="datahub"] .dh-compare-close:focus-visible,
 body[data-page="datahub"] .dh-compare-search__input:focus-visible,
 body[data-page="datahub"] .dh-compare-search__launcher:focus-visible,
 body[data-page="datahub"] .dh-compare-search__toggle:focus-visible,
-body[data-page="datahub"] .dh-compare-stat-trigger:focus-visible,
-body[data-page="datahub"] .dh-compare-stat-option:focus-visible,
 body[data-page="datahub"] .dh-compare-position-filter:focus-visible,
 body[data-page="datahub"] .dh-compare-clear-all:focus-visible,
 body[data-page="datahub"] .dh-compare-search-close:focus-visible,
@@ -1274,28 +839,9 @@ body[data-page="datahub"] .dh-compare-search-option:focus-visible {
 }
 
 @media (max-width: 920px) {
-  body[data-page="datahub"] .dh-compare-header {
-    gap: 7px;
-    padding: 9px 12px 8px;
-  }
-
-  body[data-page="datahub"] .dh-compare-selector {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
   body[data-page="datahub"] .dh-compare-selected {
     gap: 5px;
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 7px;
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-card {
-    grid-template-columns: minmax(0, 1fr) auto;
-    min-height: 51px;
-    padding: 5px 7px;
   }
 
   body[data-page="datahub"] .dh-compare-body {
@@ -1313,10 +859,6 @@ body[data-page="datahub"] .dh-compare-search-option:focus-visible {
     border-radius: 16px;
   }
 
-  body[data-page="datahub"] .dh-compare-header {
-    padding: 8px 8px 7px;
-  }
-
   body[data-page="datahub"] .dh-compare-heading h2 {
     overflow: hidden;
     font-size: 1.26rem;
@@ -1326,34 +868,14 @@ body[data-page="datahub"] .dh-compare-search-option:focus-visible {
     padding: 1px 0;
   }
 
-  body[data-page="datahub"] .dh-compare-eyebrow {
-    font-size: 0.56rem;
-    letter-spacing: 0.13em;
-  }
-
   body[data-page="datahub"] .dh-compare-close {
     width: 32px;
     height: 32px;
   }
 
-  body[data-page="datahub"] .dh-compare-control-row {
-    grid-template-columns: minmax(76px, 88px) minmax(0, 1fr);
-    gap: 6px;
-  }
-
-  body[data-page="datahub"] .dh-compare-stat-trigger,
   body[data-page="datahub"] .dh-compare-search__input,
   body[data-page="datahub"] .dh-compare-search__launcher {
     height: 35px;
-  }
-
-  body[data-page="datahub"] .dh-compare-stat-trigger {
-    padding-inline: 8px;
-  }
-
-  body[data-page="datahub"] .dh-compare-stat-trigger strong {
-    font-size: 0.96rem;
-    font-weight: 400;
   }
 
   body[data-page="datahub"] .dh-compare-search__input {
@@ -1429,8 +951,6 @@ body[data-page="datahub"] .dh-compare-search-option:focus-visible {
     cursor: pointer;
     min-width: 35px;
   }
-
-  /* Preserve the mobile filter padding independently of the desktop-only rule. */
   body[data-page="datahub"] .dh-compare-position-filter {
     padding: 0 5px;
     background: linear-gradient(to bottom right, #464f5d42, #666f8a42);
@@ -1456,64 +976,6 @@ body[data-page="datahub"] .dh-compare-search-option:focus-visible {
   body[data-page="datahub"] .dh-compare-search-option__logo-fallback {
     width: 26px;
     height: 26px;
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-card {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px;
-    min-height: 45px;
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-card__player img,
-  body[data-page="datahub"] .dh-compare-summary-card__logo-fallback {
-    width: 26px;
-    height: 26px;
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-card__metric {
-    min-width: min-content;
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-card__metric strong {
-    font-size: 1rem;
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-card__name-full {
-    display: none;
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-card__name-compact {
-    display: inline;
-    font-size: 0.7rem !important;
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-card__ranks {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    min-width: 0;
-    margin: 0 4px;
-  }
-
-  /* Mobile summary-card detail row:
-     keep OVR and positional rank together with the requested divider, then
-     place the active stat's weekly AVG in the former lower-right rank slot. */
-  body[data-page="datahub"] .dh-compare-summary-card__rank-pair {
-    display: inline-flex;
-    align-items: baseline;
-    justify-content: flex-start;
-    gap: 4px;
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-card__rank-separator {
-    display: inline;
-    color: rgba(183, 204, 232, 0.38);
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-card__average {
-    margin-left: auto;
   }
 
   body[data-page="datahub"] .dh-compare-body {
@@ -1565,25 +1027,7 @@ body[data-page="datahub"] .dh-compare-search-option:focus-visible {
 
 }
 
-@media (max-width: 719px) and (max-height: 700px) {
-  body[data-page="datahub"] .dh-compare-summary-card {
-    min-height: 46px;
-    padding-block: 4px;
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-card__player img,
-  body[data-page="datahub"] .dh-compare-summary-card__logo-fallback {
-    width: 22px;
-    height: 22px;
-  }
-
-}
-
 @media (max-width: 350px) {
-  /* Narrow-phone comparison controls:
-     keep the requested launcher copy readable and prevent the two summary
-     cards from borrowing space from each other at 320px. Chart headers retain
-     their team marks elsewhere, so only the summary-card logos are suppressed. */
   body[data-page="datahub"] .dh-compare-search__launcher {
     gap: 4px;
     padding-inline: 8px;
@@ -1593,36 +1037,7 @@ body[data-page="datahub"] .dh-compare-search-option:focus-visible {
     font-size: 0.61rem;
     letter-spacing: 0.02em;
   }
-
-  body[data-page="datahub"] .dh-compare-summary-card {
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding-inline: 4px;
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-card__player img,
-  body[data-page="datahub"] .dh-compare-summary-card__logo-fallback {
-    display: none;
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-card__identity {
-    min-width: 0;
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-card__metric {
-    min-width: 46px;
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-card__name-compact {
-    font-size: 0.62rem !important;
-  }
-
-  body[data-page="datahub"] .dh-compare-summary-card__metric strong {
-    font-size: 0.88rem;
-  }
 }
-
-/* Compare's results stack starts with the weekly series, then changes to a
-   separate season palette. Theme tokens set surfaces independently of data colors. */
 body[data-page="datahub"] .dh-compare-body {
   --compare-text: #f3f5ff;
   --compare-muted: #a9b8d1;
@@ -1631,1160 +1046,6 @@ body[data-page="datahub"] .dh-compare-body {
 }
 
 body[data-page="datahub"] .dh-compare-body :is(h3, h4, p, dl, dd) {margin: 0;}
-
-body[data-page="datahub"] :is(.dh-compare-weekly, .dh-compare-season, .dh-compare-radars) {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-
-body[data-page="datahub"] .dh-compare-section-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-  padding: 0 2px;
-}
-
-body[data-page="datahub"] .dh-compare-section-heading h3 {
-  color: var(--compare-text);
-  font-size: clamp(1rem, 2.2vw, 1.28rem);
-  font-weight: 750;
-  line-height: 1.15;
-  letter-spacing: -0.022em;
-}
-
-body[data-page="datahub"] .dh-compare-section-context,
-body[data-page="datahub"] .dh-compare-season-panel__unit {
-  color: var(--compare-muted);
-  font-size: 0.67rem;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-body[data-page="datahub"] .dh-compare-no-data {
-  padding: 14px;
-  color: var(--compare-muted);
-  font-size: 0.78rem;
-  line-height: 1.4;
-}
-
-/* Compare's pre-chart consistency cards follow the two series across the
-   plot. The tick rim, layered arc and reflective core follow the Hit Rate
-   dials. DataHub.css supplies the exact shared Game Logs colors by tone. */
-body[data-page="datahub"] .dh-compare-consistency {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-body[data-page="datahub"] .dh-compare-consistency-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(5px, 1.65vw, 12px);
-  min-width: 0;
-  padding: 4px clamp(4px, 1.6vw, 12px);
-  border: 1px solid var(--compare-border);
-  border-radius: 12px;
-  background: radial-gradient(ellipse at 5% 45%, color-mix(in srgb, var(--compare-player-color) 10%, transparent), transparent 70%), #0d1725;
-}
-
-body[data-page="datahub"] .dh-compare-consistency-card:only-child { grid-column: 1 / -1; }
-
-body[data-page="datahub"] .dh-compare-consistency-card__details {
-  display: grid;
-  justify-items: start;
-  gap: 3px;
-  min-width: 0;
-}
-
-body[data-page="datahub"] .dh-compare-consistency-card__name {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  color: var(--compare-text);
-  font-size: clamp(0.67rem, 2.75vw, 0.91rem);
-  line-height: 1.12;
-  font-weight: 750;
-}
-
-body[data-page="datahub"] .dh-compare-consistency-card__label,
-body[data-page="datahub"] .dh-compare-series-key {
-  color: var(--compare-muted);
-  font-size: clamp(0.53rem, 2.35vw, 0.68rem);
-  line-height: 1.12;
-}
-
-body[data-page="datahub"] .dh-compare-series-key {
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-  gap: 4px;
-  margin-top: 1px;
-  white-space: nowrap;
-}
-
-body[data-page="datahub"] .dh-compare-series-mark {
-  position: relative;
-  display: inline-block;
-  flex: 0 0 auto;
-  width: 14px;
-  height: 7px;
-  background: linear-gradient(90deg, var(--compare-player-color) 0 100%) center / 100% 1.5px no-repeat;
-}
-
-body[data-page="datahub"] .dh-compare-series-mark::before {
-  content: "";
-  position: absolute;
-  inset: 1px auto auto 5px;
-  width: 5px;
-  height: 5px;
-  border: 1px solid var(--compare-player-color);
-  border-radius: 50%;
-  background: #121c2a;
-}
-
-body[data-page="datahub"] .dh-compare-series-mark--1 {
-  background: repeating-linear-gradient(90deg, var(--compare-player-color) 0 3px, transparent 3px 5px) center / 100% 1.5px no-repeat;
-}
-
-body[data-page="datahub"] .dh-compare-series-mark--1::before {
-  border-radius: 0;
-  background: var(--compare-player-color);
-  transform: rotate(45deg);
-}
-
-body[data-page="datahub"] .dh-compare-weekly-edge { color: #b7c4dc; }
-body[data-page="datahub"] .dh-compare-weekly-edge.is-ahead { color: #90ebbf; }
-body[data-page="datahub"] .dh-compare-weekly-edge.is-even { color: #e8c797; }
-
-body[data-page="datahub"] .dh-compare-dial {
-  --dial-accent: #a8b3cb;
-  --dial-start: #cbd5e1;
-  --dial-mid: #a8b3cb;
-  --dial-end: #8291ac;
-  --dial-size: clamp(63px, 35.5vw, 88px);
-  --dial-inset: 4px;
-  --dial-width: 5px;
-  --dial-gradient: conic-gradient(var(--dial-start), var(--dial-mid) var(--arc-mid), var(--dial-end) var(--arc-end), transparent var(--arc-end) 1turn);
-  position: relative;
-  isolation: isolate;
-  width: var(--dial-size);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  filter: drop-shadow(0 3px 8px color-mix(in srgb, var(--dial-accent) 16%, transparent));
-}
-
-body[data-page="datahub"] .dh-compare-dial::before,
-body[data-page="datahub"] .dh-compare-dial::after {
-  content: "";
-  position: absolute;
-  border-radius: inherit;
-}
-
-body[data-page="datahub"] .dh-compare-dial::before {
-  inset: 0;
-  background: repeating-conic-gradient(#cbd9ff50 0deg 1deg, transparent 1deg 18deg);
-  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
-  opacity: 0.65;
-}
-
-body[data-page="datahub"] .dh-compare-dial::after {
-  inset: var(--dial-inset);
-  border: var(--dial-width) solid #bdd1f31b;
-  box-shadow: inset 0 0 6px #020610a0, 0 0 0 1px #c7d7ff0a;
-}
-
-body[data-page="datahub"] .dh-compare-dial :is(.dh-compare-dial__glow, .dh-compare-dial__arc, .dh-compare-dial__echo) {
-  position: absolute;
-  inset: var(--dial-inset);
-  z-index: 1;
-  border-radius: 50%;
-  background: var(--dial-gradient);
-  mask: radial-gradient(farthest-side, transparent calc(100% - var(--dial-width)), #000 0);
-}
-
-body[data-page="datahub"] .dh-compare-dial .dh-compare-dial__glow {
-  filter: blur(4px);
-  opacity: 0.5;
-}
-
-body[data-page="datahub"] .dh-compare-dial .dh-compare-dial__echo {
-  inset: calc(var(--dial-inset) + var(--dial-width) + 2px);
-  mask: radial-gradient(farthest-side, transparent calc(100% - 1px), #000 0);
-  opacity: 0.32;
-}
-
-body[data-page="datahub"] .dh-compare-dial__cap {
-  position: absolute;
-  z-index: 3;
-  inset: var(--dial-inset);
-  transform: rotate(var(--arc-end));
-}
-
-body[data-page="datahub"] .dh-compare-dial__cap::before,
-body[data-page="datahub"] .dh-compare-dial__origin {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  top: calc(var(--dial-width) / 2);
-  left: 50%;
-  width: 5px;
-  height: 5px;
-  border: 1px solid var(--dial-end);
-  border-radius: 50%;
-  background: #f1f8ff;
-  box-shadow: 0 0 6px var(--dial-end);
-  transform: translate(-50%, -50%);
-}
-
-body[data-page="datahub"] .dh-compare-dial__origin {
-  top: calc(var(--dial-inset) + var(--dial-width) / 2);
-  width: 3px;
-  height: 3px;
-  border-color: var(--dial-start);
-}
-
-body[data-page="datahub"] .dh-compare-dial[data-has-progress="false"] :is(.dh-compare-dial__glow, .dh-compare-dial__arc, .dh-compare-dial__echo, .dh-compare-dial__cap, .dh-compare-dial__origin) {
-  display: none;
-}
-
-body[data-page="datahub"] .dh-compare-dial__core {
-  position: absolute;
-  z-index: 2;
-  inset: calc(var(--dial-inset) + var(--dial-width) + 3px);
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 2px;
-  border: 1px solid #c7d7ff20;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 18%, #2c3d66a3, transparent 57%), linear-gradient(154deg, #141e35, #050914 82%);
-  box-shadow: 0 0 0 2px #060b17b0, inset 0 -4px 8px #0005;
-}
-
-body[data-page="datahub"] .dh-compare-dial__core strong {
-  color: #f5f7ff;
-  font-size: clamp(0.62rem, 3vw, 1.02rem);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.07em;
-}
-
-body[data-page="datahub"] .dh-compare-dial__core small {
-  margin-inline-start: 1px;
-  color: var(--dial-accent);
-  font-size: 0.7em;
-}
-
-body[data-page="datahub"] .dh-compare-dial__core > span {
-  color: #a4b4d4;
-  font-size: 0.43rem;
-  font-weight: 750;
-  letter-spacing: 0.09em;
-}
-
-/* Shared weekly plot: explicit short height, full-width axis and a selectable
-   week readout. The chart responds to touches without blocking body scrolling. */
-body[data-page="datahub"] .dh-compare-weekly-card {
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--compare-border);
-  border-radius: 13px;
-  background: linear-gradient(175deg, #172438, #0a1321 80%);
-  box-shadow: inset 0 1px 0 #d4e0ff0d;
-}
-
-body[data-page="datahub"] .dh-compare-weekly-plot {
-  position: relative;
-  height: clamp(172px, 50vw, 225px);
-  min-width: 0;
-  touch-action: pan-y pinch-zoom;
-  cursor: crosshair;
-}
-
-body[data-page="datahub"] .dh-compare-weekly-plot__canvas {
-  width: 100%;
-  height: 100%;
-}
-
-body[data-page="datahub"] .dh-compare-weekly-plot__cursor {
-  position: absolute;
-  width: 0;
-  border-inline-start: 1px dashed #d1ddf658;
-  pointer-events: none;
-}
-
-body[data-page="datahub"] .dh-compare-weekly-plot__empty {
-  position: absolute;
-  top: 48%;
-  left: 9%;
-  width: 82%;
-  color: var(--compare-muted);
-  font-size: 0.84rem;
-  text-align: center;
-}
-
-body[data-page="datahub"] .dh-compare-week-readout {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 5px;
-  padding: 5px 6px;
-  border-top: 1px solid #8aa6da28;
-  background: #090f1c91;
-}
-
-body[data-page="datahub"] .dh-compare-week-readout__control {
-  display: grid;
-  gap: 2px;
-}
-
-body[data-page="datahub"] .dh-compare-week-readout__control > span {
-  padding-inline-start: 3px;
-  color: var(--compare-muted);
-  font-size: 0.57rem;
-}
-
-body[data-page="datahub"] .dh-compare-week-readout__control select {
-  min-height: 30px;
-  padding: 3px 4px;
-  border: 1px solid #aec6ff45;
-  border-radius: 6px;
-  color: var(--compare-text);
-  color-scheme: dark;
-  background: #18243a;
-  font: inherit;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-body[data-page="datahub"] .dh-compare-week-readout__values {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 4px;
-}
-
-body[data-page="datahub"] .dh-compare-week-readout__player {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 3px;
-  align-items: center;
-  min-width: 0;
-  min-height: 34px;
-  padding: 3px 4px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--compare-player-color) 7%, #101a2a);
-}
-
-body[data-page="datahub"] :is(.dh-compare-week-readout__player-info, .dh-compare-week-readout__stat) {
-  display: grid;
-  min-width: 0;
-  gap: 3px;
-  line-height: 1;
-}
-
-body[data-page="datahub"] .dh-compare-week-readout__player-info strong,
-body[data-page="datahub"] .dh-compare-week-readout__player-info span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-body[data-page="datahub"] .dh-compare-week-readout__player-info strong { font-size: clamp(0.62rem, 2.7vw, 0.82rem); }
-
-body[data-page="datahub"] .dh-compare-week-readout__player-info span,
-body[data-page="datahub"] .dh-compare-week-readout__stat span {
-  color: var(--compare-muted);
-  font-size: clamp(0.52rem, 2.05vw, 0.68rem);
-}
-
-body[data-page="datahub"] .dh-compare-week-readout__stat {
-  justify-items: end;
-  color: var(--compare-player-color);
-  font-size: clamp(0.69rem, 2.65vw, 0.9rem);
-  white-space: nowrap;
-}
-
-body[data-page="datahub"] .dh-compare-radar-card {
-  overflow: hidden;
-  padding: 6px 3px 0;
-}
-
-body[data-page="datahub"] .dh-compare-radar-card__header {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 24px;
-}
-
-body[data-page="datahub"] .dh-compare-radar-card__header img {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-}
-
-body[data-page="datahub"] .dh-compare-radar-card .dh-compare-chart--season {
-  place-items: center;
-  width: 100%;
-  min-width: 0;
-  height: auto;
-  overflow: visible;
-}
-
-body[data-page="datahub"] .dh-compare-radar-card .dh-compare-season-radar {
-  display: block;
-  width: min(100%, 555px);
-  height: auto;
-}
-
-@media (max-width: 360px) {
-  body[data-page="datahub"] .dh-compare-week-readout__player {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  body[data-page="datahub"] .dh-compare-week-readout__player > .dh-compare-series-mark { display: none; }
-}
-
-@media (min-width: 720px) {
-  body[data-page="datahub"] :is(.dh-compare-weekly, .dh-compare-season, .dh-compare-radars) { gap: 10px; }
-  body[data-page="datahub"] .dh-compare-consistency { gap: 8px; }
-  body[data-page="datahub"] .dh-compare-consistency-card { padding-block: 5px; }
-  body[data-page="datahub"] .dh-compare-dial { --dial-size: 72px; --dial-width: 5px; }
-  body[data-page="datahub"] .dh-compare-dial__core > span { font-size: 0.5rem; }
-  body[data-page="datahub"] .dh-compare-weekly-plot { height: clamp(206px, 27vw, 265px); }
-  body[data-page="datahub"] .dh-compare-week-readout { padding: 5px 9px; gap: 8px; }
-  body[data-page="datahub"] .dh-compare-week-readout__control select { min-width: 84px; }
-  body[data-page="datahub"] .dh-compare-week-readout__player { gap: 7px; padding-inline: 8px; }
-}
-
-@media (min-width: 840px) {
-  body[data-page="datahub"] .dh-compare-radars__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  body[data-page="datahub"] .dh-compare-radar-card:only-child { grid-column: 1 / -1; }
-}
-
-body[data-page="datahub"] .dh-compare-modal .dh-compare-stat-segment button[aria-pressed="true"] {
-  border: 1px solid transparent;
-  background: var(--compare-control-fill) padding-box, var(--compare-control-edge) border-box;
-  box-shadow: var(--compare-control-ring), inset 0 1px 0 #d7e9ff1a;
-  color: #eff6ff;
-}
-
-body[data-page="datahub"] .dh-compare-stat-segment button:focus-visible,
-body[data-page="datahub"] .dh-compare-week-readout select:focus-visible {
-  outline: 2px solid #a7d2ff;
-  outline-offset: 2px;
-}
-
-/* Weekly chips are independently styled by selection slot. Both use
-   proportional numerals and are measured after styling for collision fitting. */
-body[data-page="datahub"] .dh-compare-weekly-labels {
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  pointer-events: none;
-}
-
-body[data-page="datahub"] .dh-compare-weekly-label {
-  position: absolute;
-  display: inline-flex;
-  align-items: center;
-  min-height: 16px;
-  padding: 2px;
-  min-width: 21px;
-  border-radius: 6px;
-  font: 500 9px/1 "Google Sans", Arial, sans-serif;
-  font-variant-numeric: proportional-nums;
-  white-space: nowrap;
-  visibility: hidden;
-  justify-content: center;
-}
-
-body[data-page="datahub"] .dh-compare-weekly-label[data-weekly-label-side="0"] {
-  background: linear-gradient(180deg, rgb(75 86 111 / 90%), rgb(47 59 84 / 92%));
-  box-shadow: inset 0 1px 0 #fff1, 0 3px 8px #0003;
-  color: color-mix(in srgb, var(--weekly-label-ink-0) 70%, #f3f7ff);
-}
-
-body[data-page="datahub"] .dh-compare-weekly-label[data-weekly-label-side="1"] {
-  background: linear-gradient(161deg, #3b4a5780, #28334be6 62%, #191c2580);
-  box-shadow: inset 0 1px 0 #e8f6ff18, 0 3px 8px #0003;
-  color: color-mix(in srgb, var(--weekly-label-ink-1) 70%, #f3f7ff);
-}
-
-body[data-page="datahub"] .dh-compare-weekly-label[data-visible="true"] {visibility: visible;text-shadow: 1px 1px 1px #0005;}
-
-body[data-page="datahub"] .dh-compare-weekly-label.is-status {
-  min-height: 0;
-  padding: 1px 2px;
-  background: none;
-  box-shadow: none;
-  color: #abb8d1;
-  font-size: 8.5px;
-  font-weight: 400;
-  opacity: 0.86;
-}
-
-@media (min-width: 820px) {
-  body[data-page="datahub"] .dh-compare-weekly-label { min-height: 18px; font-size: 10px; }
-  body[data-page="datahub"] .dh-compare-weekly-label.is-status { min-height: 0; font-size: 9px; }
-}
-
-/* Each slot uses the weekly palette for its season charts and player key.
-   React updates the stops when the selected positions change. */
-body[data-page="datahub"] .dh-compare-season {
-  gap: 12px;
-  --season-accent: #b1c3df;
-  --season-deep: #65758f;
-  --season-light: #e6efff;
-  --season-gradient: linear-gradient(105deg, #65758f, #b1c3df);
-}
-
-body[data-page="datahub"] .dh-compare-season [data-season-slot="0"] {
-  --season-accent: var(--season-accent-0);
-  --season-high-mid: var(--season-high-mid-0);
-  --season-deep: var(--season-deep-0);
-  --season-gradient: var(--season-spectrum-0);
-}
-
-body[data-page="datahub"] .dh-compare-season [data-season-slot="1"] {
-  --season-accent: var(--season-accent-1);
-  --season-high-mid: var(--season-high-mid-1);
-  --season-deep: var(--season-deep-1);
-  --season-gradient: var(--season-spectrum-1);
-}
-
-body[data-page="datahub"] .dh-compare-season [data-season-slot] {
-  --season-light: color-mix(in srgb, var(--season-accent) 58%, #fff);
-}
-
-body[data-page="datahub"] .dh-compare-season__heading {
-  padding-top: 9px;
-  border-top: 1px solid var(--compare-border);
-}
-
-body[data-page="datahub"] :is(.dh-compare-season-panel, .dh-compare-radar-card, .dh-compare-scoring) {
-  min-width: 0;
-  border: 1px solid var(--compare-border);
-  border-radius: 14px;
-  background: var(--compare-panel-fill);
-  box-shadow: inset 0 1px 0 #f1f6ff0d;
-}
-
-body[data-page="datahub"] :is(.dh-compare-season-panel, .dh-compare-scoring) {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  padding: 9px 11px 11px;
-  font-family: "Google Sans", Arial, sans-serif;
-}
-
-body[data-page="datahub"] .dh-compare-season-panel__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 7px;
-  min-width: 0;
-}
-
-body[data-page="datahub"] :is(.dh-compare-season-panel__header, .dh-compare-radars) h4 {
-  color: var(--compare-text);
-  font-size: clamp(0.93rem, 2.4vw, 1.12rem);
-  font-weight: 650;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
-}
-
-body[data-page="datahub"] .dh-compare-season-panel__unit {
-  color: var(--compare-muted);
-  font-size: 0.65rem;
-}
-
-body[data-page="datahub"] .dh-compare-season-name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  /* The adjacent palette stop adds separation to the name text alone. */
-  --season-name-tint: color-mix(in srgb, var(--season-accent) 70%, var(--season-high-mid, var(--season-accent)));
-  color: color-mix(in srgb, var(--season-name-tint) 58%, #fff);
-  font-size: clamp(0.7rem, 3.75vw, 0.5rem);
-  font-weight: 500;
-  line-height: 1;
-  text-wrap-mode: nowrap;
-}
-
-body[data-page="datahub"] .dh-compare-season-name > i {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: var(--season-gradient);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--season-accent) 37%, transparent);
-}
-
-body[data-page="datahub"] .dh-compare-season-name[data-season-slot="1"] > i {
-  border-radius: 1px;
-  transform: rotate(45deg);
-}
-
-/* Scoring Profile uses thick PPG half-circles. The fill comes from the
-   selected chart palette, while the neutral rim participates in the theme. */
-body[data-page="datahub"] .dh-compare-score-gauges {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(5px, 1.5vw, 12px);
-  min-width: 0;
-}
-
-body[data-page="datahub"] .dh-compare-score-gauge {
-  display: grid;
-  grid-template-rows: 1fr auto auto;
-  gap: 0;
-  min-width: 0;
-  padding: 2px clamp(2px, 2vw, 4px) 6px;
-  border: 1px solid color-mix(in srgb, var(--season-accent) 26%, var(--compare-border));
-  border-radius: 12px;
-  background:
-    radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--season-accent) 12%, transparent), transparent 70%),
-    linear-gradient(155deg, #b2cee212, transparent 75%),
-    var(--compare-inset-fill);
-  box-shadow: inset 0 1px 0 #dceaff15, inset 0 -10px 22px #0002;
-}
-
-body[data-page="datahub"] .dh-compare-score-gauge:only-child { grid-column: 1 / -1; }
-
-body[data-page="datahub"] .dh-compare-score-gauge > .dh-compare-season-name {
-  justify-content: center;
-  min-height: 2.1em;
-  font-size: clamp(0.74rem, 4.75vw, 0.9rem);
-  text-align: center;
-}
-
-body[data-page="datahub"] .dh-compare-score-gauge__plot {
-  display: block;
-  width: min(100%, clamp(162px, 26vw, 228px));
-  height: auto;
-  aspect-ratio: 172 / 111;
-  margin-inline: auto;
-  overflow: visible;
-  font-family: "Google Sans Flex", "Google Sans", sans-serif;
-}
-
-body[data-page="datahub"] :is(.dh-compare-score-gauge__rim, .dh-compare-score-gauge__track, .dh-compare-score-gauge__fill, .dh-compare-score-gauge__shine) {
-  fill: none;
-  stroke-linecap: round;
-}
-
-body[data-page="datahub"] .dh-compare-score-gauge__rim {stroke: transparent;stroke-width: 22px;}
-body[data-page="datahub"] .dh-compare-score-gauge__track {
-  stroke: #7891;
-  stroke-width: 23px;
-}
-
-body[data-page="datahub"] .dh-compare-score-gauge__fill {
-  stroke-width: 16px;
-  filter: saturate(0.9);
-}
-
-body[data-page="datahub"] .dh-compare-score-gauge__shine {
-  stroke: #f4faff73;
-  stroke-width: 1.25px;
-}
-
-body[data-page="datahub"] .dh-compare-score-gauge__tick {
-  fill: none;
-  stroke: #b2cae278;
-  stroke-width: 1.2px;
-  stroke-linecap: round;
-}
-
-body[data-page="datahub"] .dh-compare-score-gauge__tick.is-zero { stroke: #e7f2ffc2; }
-
-body[data-page="datahub"] .dh-compare-score-gauge__cap {
-  fill: var(--season-light);
-  stroke: color-mix(in srgb, var(--season-deep) 68%, #151a2a);
-  stroke-width: 1.4px;
-}
-
-body[data-page="datahub"] .dh-compare-score-gauge__ceiling {
-  fill: var(--compare-inset-fill);
-  stroke: var(--season-light);
-  stroke-width: 1.75px;
-  filter: drop-shadow(0 0 3px var(--season-accent));
-}
-
-body[data-page="datahub"] .dh-compare-score-gauge__value {
-  fill: var(--season-light);
-  font-size: 28px;
-  font-weight: 500;
-  letter-spacing: -0.05em;
-  transform: translate(0px, 3px);
-}
-
-body[data-page="datahub"] .dh-compare-score-gauge__label {
-  fill: var(--compare-text);
-  font-size: 15px;
-  font-weight: 400;
-  transform: translate(0px, 6px);
-}
-
-body[data-page="datahub"] .dh-compare-score-gauge__end {
-  fill: var(--compare-muted);
-  font-size: 11px;
-  font-weight: 550;
-}
-
-body[data-page="datahub"] .dh-compare-score-gauge__stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px;
-  width: min(100%, 284px);
-  justify-self: center;
-  margin: 4px 0 0 !important;
-  padding-top: 5px;
-  border-top: 1px solid #a8c1df26;
-  text-align: center;
-}
-
-body[data-page="datahub"] .dh-compare-score-gauge__stats dt {
-  color: var(--compare-muted);
-  font-size: clamp(0.59rem, 2.35vw, 0.75rem);
-  line-height: 1.2;
-}
-
-body[data-page="datahub"] .dh-compare-score-gauge__stats dd {
-  margin: 3px 0 0;
-  color: var(--compare-text);
-  font-size: clamp(0.77rem, 3vw, 1rem);
-  font-weight: 650;
-  line-height: 1.05;
-}
-
-body[data-page="datahub"] .dh-compare-score-gauge__stats [data-score-stat="ceiling"] dd { color: var(--season-light); }
-
-body[data-page="datahub"] .dh-compare-score-gauge__stats [data-score-stat="ceiling"] dt::before {
-  content: "";
-  display: inline-block;
-  width: 0.43em;
-  height: 0.43em;
-  margin-inline-end: 0.4em;
-  border: 1px solid var(--season-light);
-  border-radius: 1px;
-  transform: translateY(-0.08em) rotate(45deg);
-}
-
-body[data-page="datahub"] .dh-compare-body .dh-compare-season-note {
-  color: var(--compare-muted);
-  font-size: 0.61rem;
-  line-height: 1;
-  margin: -2px 4px -6px;
-}
-
-/* The Stats table's group icons lead each switcher. Use two rows for four
-   groups on phones so the full group names can stay visible. */
-body[data-page="datahub"] .dh-compare-matchups > .dh-compare-season-panel__header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-
-body[data-page="datahub"] .dh-compare-stat-segment {
-  display: grid;
-  grid-template-columns: 0.98fr 0.94fr 0.73fr 1.08fr;
-  gap: 3px;
-  padding: 3px;
-  border: 1px solid var(--compare-border);
-  border-radius: 13px;
-  background: var(--compare-inset-fill);
-}
-
-body[data-page="datahub"] .dh-compare-stat-segment[data-group-count="3"] {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-body[data-page="datahub"] .dh-compare-stat-segment button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 0;
-  min-height: 35px;
-  padding: 4px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #111b2b;
-  color: var(--compare-muted);
-  font-weight: 400;
-  font-size: 10.4px;
-  text-align: center;
-  text-wrap: balance;
-  cursor: pointer;
-  word-spacing: -0.08em;
-}
-
-body[data-page="datahub"] :is(.dh-compare-stat-segment__icon, .dh-compare-rank-row__icon) {
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-
-body[data-page="datahub"] .dh-compare-stat-segment__icon .stats-table__group-header-icon {
-  width: clamp(12px, 3.5vw, 17px);
-  height: clamp(12px, 3.5vw, 17px);
-}
-
-body[data-page="datahub"] .dh-compare-rank-row__icon .stats-table__head-icon {
-  display: block;
-  width: clamp(11px, 2.6vw, 15px);
-  height: clamp(11px, 2.6vw, 15px);
-  margin: 0;
-}
-
-body[data-page="datahub"] .dh-compare-rank-row__icon :is(
-  .stats-table__head-icon--qb-2026-material,
-  .stats-table__head-icon--rb-2026-material,
-  .stats-table__head-icon--wt-2026-material
-) {
-  /* Filled table glyphs retain their paint when Compare is opened off Stats. */
-  fill: var(--column-icon-color);
-  stroke: none;
-  stroke-width: 0;
-}
-
-@media (min-width: 720px) {
-  body[data-page="datahub"] .dh-compare-matchups > .dh-compare-season-panel__header { display: flex; }
-  body[data-page="datahub"] .dh-compare-stat-segment { display: flex; flex-wrap: wrap; justify-content: flex-end; }
-  body[data-page="datahub"] .dh-compare-stat-segment button { min-height: 34px; }
-}
-
-/* Use Data Hub's Game Logs dock treatment in the Stat Matchups switcher.
-   The modifier leaves the original switcher styles available for restoration. */
-body[data-page="datahub"] .dh-compare-stat-segment.dh-compare-stat-segment--gamelogs {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  min-width: 0;
-  gap: 0px;
-  padding: 3px;
-  border: 1px solid rgba(188, 208, 255, 0.22);
-  border-radius: 32px / 35px;
-  background:
-    radial-gradient(ellipse at 17% 0%, rgba(183, 227, 255, 0.13), transparent 55%),
-    linear-gradient(145deg, rgba(68, 81, 114, 0.54), rgba(21, 29, 49, 0.66) 60%, rgba(65, 52, 96, 0.4));
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35), 0 3px 7px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(244, 249, 255, 0.2), inset 0 -1px 0 rgba(215, 227, 255, 0.05);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  backdrop-filter: blur(28px) saturate(180%);
-}
-
-body[data-page="datahub"] .dh-compare-stat-segment--gamelogs button {
-  position: relative;
-  flex-direction: column;
-  gap: 2px;
-  min-height: 20px;
-  padding: 4px 0px 1px;
-  border-radius: 21px / 24px;
-  background: transparent;
-  color: #a3b0cb;
-  font: inherit;
-  font-size: clamp(1.64rem, 3.75vw, 0.84rem);
-  line-height: 1.08;
-  letter-spacing: -0.01em;
-  word-spacing: normal;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* Reserve two lines for the names so the table glyphs share a baseline,
-   including when the narrower buttons wrap Rushing or Receiving groups. */
-body[data-page="datahub"] .dh-compare-stat-segment--gamelogs button > span:last-child {
-  display: grid;
-  place-items: center;
-  min-height: 1em;
-  max-width: 100%;
-  font-size: 9px;
-  font-weight: 500;
-  text-transform: capitalize;
-}
-
-body[data-page="datahub"] .dh-compare-stat-segment--gamelogs .stats-table__group-header-icon {
-  width: 25px;
-  height: 25px;
-}
-
-body[data-page="datahub"] .dh-compare-modal .dh-compare-stat-segment--gamelogs button[aria-pressed="true"] {
-  color: #e0efffe8;
-  background:
-    linear-gradient(165deg, rgba(126, 171, 225, 0.23), rgba(78, 103, 176, 0.2) 55%, rgba(141, 105, 203, 0.19)) padding-box,
-    linear-gradient(140deg, rgba(164, 236, 255, 0.48), rgba(135, 157, 255, 0.25) 55%, rgba(207, 157, 255, 0.38)) border-box;
-  box-shadow: inset 0 1px 0 rgba(242, 249, 255, 0.22), inset 0 -6px 18px rgba(101, 128, 219, 0.08),
-    0 2px 8px rgba(0, 0, 0, 0.15), 0 0 15px rgba(116, 160, 244, 0.1);
-}
-
-body[data-page="datahub"] .dh-compare-stat-segment--gamelogs button[aria-pressed="true"] .stats-table__group-header-icon {
-  filter: drop-shadow(0 0 5px rgba(143, 198, 255, 0.3));
-}
-
-/* Override the table SVG's inline color token only for inactive buttons.
-   Stroke icons and filled icons can then keep their original paint rules. */
-body[data-page="datahub"] .dh-compare-stat-segment--gamelogs button[aria-pressed="false"] .stats-table__group-header-icon {
-  --group-icon-color: #a3b0cb !important;
-}
-
-body[data-page="datahub"] .dh-compare-stat-segment--gamelogs button:focus-visible {
-  z-index: 1;
-  outline-offset: 1px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  body[data-page="datahub"] .dh-compare-stat-segment--gamelogs button[aria-pressed="false"]:hover {
-    background-color: rgba(175, 199, 255, 0.08);
-    color: #e0efff;
-  }
-}
-
-@media (min-width: 720px) {
-  body[data-page="datahub"] .dh-compare-stat-segment--gamelogs { flex: 0 1 32rem; }
-  body[data-page="datahub"] .dh-compare-stat-segment--gamelogs[data-group-count="3"] { flex-basis: 24rem; }
-  body[data-page="datahub"] .dh-compare-stat-segment--gamelogs .stats-table__group-header-icon { width: 24px; height: 24px; }
-}
-
-/* Mirror the reference around each metric: rank and value at the moving
-   bar tips, chevrons at the center, and the same fill scale on both sides. */
-body[data-page="datahub"] .dh-compare-matchups__board {
-  --rank-center: clamp(3px, 0vw, 15px);
-  /* Allow room for position prefixes and the table's full numeric values. */
-  --rank-readout: clamp(26px, 7vw, 40px);
-  --rank-chevron: clamp(8px, 2.5vw, 13px);
-  --rank-gap: clamp(3px, 0.9vw, 7px);
-  display: grid;
-  min-width: 0;
-  padding: 4px clamp(3px, 1.2vw, 16px) 5px;
-  border: 0px solid var(--compare-border);
-  border-radius: 11px;
-  background: linear-gradient( 161deg, #3b4a5710, #28334b86 62%, #191c2550);
-}
-
-body[data-page="datahub"] .dh-compare-matchups__legend {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--rank-center) minmax(0, 1fr);
-  min-width: 0;
-}
-
-body[data-page="datahub"] .dh-compare-matchups__legend .dh-compare-season-name {
-  position: relative;
-  justify-content: center;
-  gap: 4px;
-  min-height: 32px;
-  padding: 3px 2px 8px;
-  text-align: center;
-}
-
-body[data-page="datahub"] .dh-compare-matchups__legend [data-season-slot="1"] { grid-column: 3; }
-
-body[data-page="datahub"] .dh-compare-matchups__legend .dh-compare-season-name::after {
-  content: "";
-  position: absolute;
-  inset-inline: 16%;
-  bottom: 6px;
-  height: 2px;
-  border-radius: 999px;
-  background: var(--season-gradient);
-}
-
-body[data-page="datahub"] .dh-compare-matchups__rows { display: grid; min-width: 0; }
-
-body[data-page="datahub"] .dh-compare-rank-row {
-  display: grid;
-  /* Keep the narrow center column wide enough for canonical codes on phones. */
-  grid-template-columns: minmax(0, 1.4fr) minmax(53px, 0.3fr) minmax(0, 1.4fr);
-  align-items: center;
-  column-gap: 2px;
-  min-width: 0;
-  min-height: clamp(25px, 6vw, 42px);
-  padding: 1px 0px;
-  border-top: 1px solid #3355;
-}
-
-body[data-page="datahub"] .dh-compare-rank-row__metric {
-  grid-area: 1;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  margin: 0;
-  color: var(--compare-text);
-  font-size: clamp(0.57rem, 1.85vw, 0.87rem);
-  font-weight: 650;
-  letter-spacing: -0.018em;
-  line-height: 1.14;
-  text-align: center;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-  background: linear-gradient( 161deg, #3b4a5780, #28334be6 62%, #191c2580);
-  padding: 3px 0px;
-  border-radius: 5px;
-}
-
-@media (min-width: 720px) {
-  body[data-page="datahub"] .dh-compare-rank-row { grid-template-columns: minmax(0, 1.3fr) minmax(76px, 0.3fr) minmax(0, 1.3fr); }
-  body[data-page="datahub"] .dh-compare-rank-row__metric { flex-direction: row; gap: 4px; }
-}
-
-body[data-page="datahub"] .dh-compare-rank-side {
-  grid-area: 1 / 1;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--rank-gap);
-  min-width: 0;
-}
-
-body[data-page="datahub"] .dh-compare-rank-side[data-season-slot="1"] {
-  grid-area: 1 / 3;
-  flex-direction: row-reverse;
-}
-
-body[data-page="datahub"] .dh-compare-rank-side__readout {
-  display: grid;
-  flex: none;
-  gap: 0px;
-  max-width: var(--rank-readout);
-  text-align: center;
-  line-height: 0.99;
-  overflow-wrap: anywhere;
-}
-
-body[data-page="datahub"] .dh-compare-rank-side[data-season-slot="1"] .dh-compare-rank-side__readout { text-align: left; }
-
-body[data-page="datahub"] .dh-compare-rank-side__readout strong {
-  color: var(--season-light);
-  font-size: clamp(0.7rem, 2vw, 0.97rem);
-  font-weight: 670;
-  white-space: nowrap;
-}
-
-body[data-page="datahub"] .dh-compare-rank-side__readout small {
-  color: var(--compare-muted);
-  font-size: clamp(0.62rem, 2.2vw, 0.79rem);
-  font-weight: 500;
-  text-align: center;
-  white-space: nowrap;
-}
-
-body[data-page="datahub"] .dh-compare-rank-side__chevrons {
-  flex: 0 0 var(--rank-chevron);
-  width: var(--rank-chevron);
-  height: var(--rank-chevron);
-  color: #8c9ebc35;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.15;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-body[data-page="datahub"] .dh-compare-rank-side[data-rank-edge="leading"] .dh-compare-rank-side__chevrons {
-  color: var(--season-accent);
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--season-accent) 45%, transparent));
-}
-
-body[data-page="datahub"] .dh-compare-rank-side__fill {
-  flex: none;
-  width: calc((100% - var(--rank-readout) - var(--rank-chevron) - var(--rank-gap) * 2) * var(--rank-length));
-  min-width: 1px;
-  height: clamp(11px, 3.45vw, 19px);
-  border: 1px solid color-mix(in srgb, var(--season-light) 41%, transparent);
-  border-radius: 999px;
-  background: var(--season-gradient);
-  box-shadow: inset 0 1px 1px #effbff40, inset 0 -2px 3px #080c1b42;
-}
-
-body[data-page="datahub"] .dh-compare-rank-side[data-rank-edge="leading"] .dh-compare-rank-side__fill {
-  box-shadow: inset 0 1px 1px #effbff51, inset 0 -2px 3px #080c1b36, 0 0 13px color-mix(in srgb, var(--season-accent) 19%, transparent);
-}
-
-body[data-page="datahub"] .dh-compare-rank-side[data-rank-edge="trailing"] .dh-compare-rank-side__fill { opacity: 0.46; }
-
-body[data-page="datahub"] .dh-compare-matchups__board[data-player-count="1"] .dh-compare-matchups__legend { display: block; }
-body[data-page="datahub"] .dh-compare-matchups__board[data-player-count="1"] .dh-compare-rank-row {
-  grid-template-columns: minmax(0, 1fr) var(--rank-center);
-}
-
-/* Scoring Distribution uses one PPR scale for both players. The dashed
-   marker and diamond label identify each published season ceiling. */
-body[data-page="datahub"] .dh-compare-spread__rows {display: grid;gap: 2px;min-width: 0;padding: 8px 5px 5px;border: 0px solid #aab5;border-radius: 9px;background: linear-gradient( 161deg, #3b4a5710, #28334b86 62%, #191c2550);}
-body[data-page="datahub"] .dh-compare-spread__identity {display: flex;flex-wrap: nowrap;align-items: baseline;justify-content: space-between;gap: 3px 8px;border-top: 1px solid #3345;padding-top: 1px;}
-body[data-page="datahub"] .dh-compare-spread__facts {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: baseline;
-  gap: 3px 7px;
-  color: var(--compare-muted);
-  font-size: 0.67rem;
-  line-height: 1.4;
-  text-wrap-mode: nowrap;
-}
-
-body[data-page="datahub"] .dh-compare-spread__ceiling-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 4px;
-  border: 1px solid color-mix(in srgb, var(--season-accent) 29%, transparent);
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--season-accent) 12%, var(--compare-inset-fill));
-  color: var(--season-light);
-  white-space: nowrap;
-}
-
-body[data-page="datahub"] .dh-compare-spread__ceiling-label i,
-body[data-page="datahub"] .dh-compare-spread__ceiling::before {
-  width: 7px;
-  height: 7px;
-  border: 1px solid var(--season-light);
-  border-radius: 1px;
-  background: var(--compare-inset-fill);
-  transform: rotate(45deg);
-}
-
-body[data-page="datahub"] .dh-compare-spread__ceiling {
-  position: absolute;
-  inset-block: 4px;
-  width: 1px;
-  border-left: 1px dashed var(--season-light);
-  transform: translateX(-50%);
-}
-
-body[data-page="datahub"] .dh-compare-spread__ceiling::before {
-  content: "";
-  position: absolute;
-  inset-block-start: -2px;
-  inset-inline-start: -3.5px;
-}
-body[data-page="datahub"] .dh-compare-spread__strip {position: relative;height: 33px;margin-inline: 9px;background: linear-gradient(#adbfdf34, #adbfdf34) center / 100% 1px no-repeat;}
-body[data-page="datahub"] .dh-compare-spread__gridline {position: absolute;inset-block: 4px;border-left: 1px dotted #a2b9df25;}
-body[data-page="datahub"] .dh-compare-spread__band {position: absolute;top: 8px;height: 16px;border-radius: 4px;border: 0px solid var(--season-accent);background: var(--season-gradient);opacity: 0.7;}
-body[data-page="datahub"] .dh-compare-spread__median { position: absolute; inset-block: 7px; width: 1.5px; background: var(--season-light); transform: translateX(-50%); opacity: 0.82; }
-body[data-page="datahub"] .dh-compare-spread__point {position: absolute;top: calc(50% + 7px * var(--spread-lane));width: 7px;height: 7px;border: 0px solid var(--season-light);border-radius: 50%;background: var(--season-gradient);box-shadow: 0 0 0 1px var(--compare-inset-fill);transform: translate(-50%, -50%);}
-body[data-page="datahub"] .dh-compare-spread__row[data-season-slot="1"] .dh-compare-spread__point {width: 6px;height: 6px;border-radius: 0px;transform: translate(-50%, -50%) rotate(45deg);}
-body[data-page="datahub"] .dh-compare-spread__point[data-count] { outline: 1px solid var(--season-accent); outline-offset: 1px; }
-body[data-page="datahub"] .dh-compare-spread__axis {position: relative;height: 13px;margin-inline: 9px;border-top: 1px solid #adc5f041;}
-body[data-page="datahub"] .dh-compare-spread__axis span {position: absolute;top: 2px;color: var(--compare-muted);font-size: 0.62rem;transform: translateX(-50%);white-space: nowrap;}
-
-body[data-page="datahub"] .dh-compare-radars__grid { display: grid; gap: 8px; min-width: 0; }
-
-@media (min-width: 840px) {
-  body[data-page="datahub"] :is(.dh-compare-season-panel, .dh-compare-scoring) { padding: 13px 15px; }
-}
-
-/* The dark Game Logs surfaces are the permanent Compare theme. */
 
 body[data-page="datahub"] .dh-compare-modal .dh-compare-modal__overlay {
   background:
@@ -2803,11 +1064,6 @@ body[data-page="datahub"] .dh-compare-modal .dh-compare-modal__dialog {
 body[data-page="datahub"] .dh-compare-modal .dh-compare-modal__dialog::before {
   background: radial-gradient(ellipse at 54% 0, #b3c5ff13, transparent 47%),
     linear-gradient(180deg, #73f4ff07, transparent 22%, transparent 78%, #db6dff08);
-}
-
-body[data-page="datahub"] .dh-compare-modal .dh-compare-header {
-  background: linear-gradient(180deg, #121b2c, #0b111e);
-  border-bottom-color: #90adf233;
 }
 
 body[data-page="datahub"] .dh-compare-modal .dh-compare-body {
@@ -2845,14 +1101,324 @@ body[data-page="datahub"] .dh-compare-modal :is(
   background: linear-gradient(145deg, color-mix(in srgb, var(--compare-player-color) 9%, #10192b), #08101d);
 }
 
-body[data-page="datahub"] .dh-compare-modal .dh-compare-weekly-card {
-  background: linear-gradient(162deg, #0f1a2d, #070d18 78%);
-}
-
-body[data-page="datahub"] .dh-compare-modal .dh-compare-week-readout {
-  background: #050a14;
-}
-
 body[data-page="datahub"] .dh-compare-modal .dh-compare-empty__panel {
   background: radial-gradient(ellipse at 45% 24%, #20345f5e, transparent 72%), linear-gradient(160deg, #0a1424, #050a13);
+}
+
+/* Keep the Data Hub picker fixed above the same result panels as Rosters.
+   The eyebrow and close share the top row, leaving the full title row free. */
+body[data-page="datahub"] .dh-compare-modal--report {
+  padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
+    max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+}
+
+body[data-page="datahub"] .dh-compare-modal--report .dh-compare-modal__dialog {
+  display: flex;
+  width: min(1420px, 100%);
+  height: 100%;
+  border-radius: 23px;
+  background: linear-gradient(150deg, #121b2b, #090e1a 60%) padding-box,
+    linear-gradient(135deg, #80dcefa6, #7c9eb335 26%, #7381c861 66%, #b08ae7ab) border-box;
+}
+
+body[data-page="datahub"] .dh-compare-modal--report .dh-compare-modal__dialog::before {
+  display: none;
+}
+
+body[data-page="datahub"] .dh-compare-shell[data-ss-theme] .ss-dashboard-header {
+  position: relative;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: 29px max-content minmax(0, 1fr);
+  grid-template-rows: 16px 28px;
+  justify-content: stretch;
+  gap: 0 7px;
+  padding: 5px 10px 6px;
+}
+
+body[data-page="datahub"] .dh-compare-shell .ss-app-mark {
+  grid-area: 1 / 1 / 3;
+}
+
+body[data-page="datahub"] .dh-compare-shell .dh-compare-heading {
+  display: contents;
+}
+
+body[data-page="datahub"] .dh-compare-kicker {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  grid-area: 1 / 2 / 2 / 4;
+}
+
+body[data-page="datahub"] .dh-compare-shell[data-ss-theme] .ss-dashboard-header .ss-eyebrow {
+  margin: 0;
+  font-size: 8px;
+  letter-spacing: .5px;
+}
+
+body[data-page="datahub"] .dh-compare-shell[data-ss-theme] .ss-dashboard-header .ss-season-pill {
+  margin: 0;
+  padding: 1px 3px;
+  font-size: 8px;
+}
+
+body[data-page="datahub"] .dh-compare-shell[data-ss-theme] h1 {
+  grid-area: 2 / 2;
+  font-size: 20px;
+  letter-spacing: -.7px;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+body[data-page="datahub"] .dh-compare-shell[data-ss-theme] .ss-dashboard-close {
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  width: 24px;
+  height: 20px;
+  border-radius: 7px;
+}
+
+body[data-page="datahub"] .dh-compare-shell[data-ss-theme] .ss-dashboard-close .ss-icon {
+  width: 14px;
+  height: 14px;
+}
+
+body[data-page="datahub"] .dh-compare-shell .dh-compare-search {
+  position: static;
+  grid-area: 2 / 3;
+  justify-self: end;
+  width: min(176px, 100%);
+}
+
+body[data-page="datahub"] .dh-compare-search__control {
+  position: relative;
+  display: flex;
+}
+
+body[data-page="datahub"] .dh-compare-shell :is(.dh-compare-search__launcher, .dh-compare-search__input) {
+  height: 28px;
+}
+
+body[data-page="datahub"] .dh-compare-shell .dh-compare-search__launcher {
+  gap: 4px;
+  padding: 0 7px;
+}
+
+body[data-page="datahub"] .dh-compare-shell .dh-compare-search__launcher-label {
+  font-size: 9px;
+  letter-spacing: .025em;
+}
+
+body[data-page="datahub"] .dh-compare-shell :is(.dh-compare-search__launcher-icon, .dh-compare-search__launcher-chevron, .dh-compare-search__icon) {
+  width: 12px;
+  height: 12px;
+}
+
+body[data-page="datahub"] .dh-compare-shell .dh-compare-search__input {
+  padding: 0 26px 0 25px;
+  font-size: 16px;
+}
+
+body[data-page="datahub"] .dh-compare-shell .dh-compare-search__input::placeholder {
+  font-size: 11px;
+}
+
+body[data-page="datahub"] .dh-compare-shell .dh-compare-search__icon {
+  left: 8px;
+}
+
+body[data-page="datahub"] .dh-compare-shell .dh-compare-search__toggle {
+  right: 2px;
+  width: 24px;
+  height: 24px;
+}
+
+body[data-page="datahub"] .dh-compare-shell .dh-compare-search__menu {
+  inset: calc(100% + 3px) 8px auto auto;
+  width: min(416px, calc(100% - 16px));
+  min-width: 0;
+  max-height: min(420px, 50dvh, var(--compare-empty-menu-space, 420px));
+}
+
+body[data-page="datahub"] .dh-compare-shell .ss-dashboard-scroll {
+  display: block;
+  font-variant-numeric: proportional-nums;
+}
+
+body[data-page="datahub"] .dh-compare-shell .dh-compare-selected {
+  margin-bottom: 7px;
+  overflow: visible;
+}
+
+body[data-page="datahub"] .dh-compare-shell .dh-compare-selected--pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+
+body[data-page="datahub"] .dh-compare-selected--pair .dh-compare-player-chip {
+  max-width: none;
+}
+
+body[data-page="datahub"] .dh-compare-shell .dh-compare-player-chip__remove {
+  margin-left: auto;
+}
+
+/* The outer shell supplies the background so the report shares one surface.
+   Data Hub's point labels retain proportional numerals. */
+body[data-page="datahub"] .dh-compare-report .ss-dashboard[data-ss-theme] {
+  background: transparent;
+}
+
+body[data-page="datahub"] .dh-compare-report .ss-dashboard[data-ss-theme] .ss-score-label {
+  font-variant-numeric: proportional-nums;
+}
+
+body[data-page="datahub"] .dh-compare-report .ss-hero .ss-defense-footer {
+  justify-content: center;
+  min-height: 17px;
+  padding-bottom: 2px;
+}
+
+body[data-page="datahub"] .dh-compare-report .ss-dashboard[data-ss-start-sit] > .ss-positional-heading {
+  margin-top: 12px;
+}
+
+/* Game Logs still uses its page-owned modal when opened from either hero. */
+body[data-page="datahub"] #game-logs-modal.dh-compare-game-logs-open {
+  z-index: 1700;
+}
+
+/* Two full-width Data Hub chips keep their accents, team marks and remove
+   buttons. Tighten the contents so names fit the side-by-side phone columns. */
+@media (max-width: 480px) {
+  body[data-page="datahub"] .dh-compare-selected--pair .dh-compare-player-chip {
+    gap: 4px;
+    padding-inline: 6px 4px;
+  }
+
+  body[data-page="datahub"] .dh-compare-selected--pair .dh-compare-player-chip__dot {
+    width: 6px;
+    height: 6px;
+  }
+
+  body[data-page="datahub"] .dh-compare-selected--pair .dh-compare-player-chip__logo {
+    width: 14px;
+    height: 14px;
+  }
+
+  body[data-page="datahub"] .dh-compare-selected--pair .dh-compare-player-chip__name {
+    font-size: 10px;
+  }
+
+  body[data-page="datahub"] .dh-compare-selected--pair .dh-compare-player-chip__remove {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+@media (max-width: 360px) {
+  body[data-page="datahub"] .dh-compare-shell[data-ss-theme] .ss-dashboard-header {
+    grid-template-columns: 27px max-content minmax(0, 1fr);
+    padding-inline: 6px;
+    column-gap: 4px;
+  }
+
+  body[data-page="datahub"] .dh-compare-shell[data-ss-theme] .ss-dashboard-header .ss-app-mark {
+    display: grid;
+    width: 27px;
+  }
+
+  body[data-page="datahub"] .dh-compare-shell .dh-compare-search__launcher {
+    gap: 3px;
+    padding-inline: 5px;
+  }
+
+  body[data-page="datahub"] .dh-compare-shell :is(.dh-compare-search__launcher-icon, .dh-compare-search__launcher-chevron) {
+    width: 10px;
+    height: 10px;
+  }
+
+  body[data-page="datahub"] .dh-compare-shell .dh-compare-search__launcher-label {
+    font-size: 8px;
+  }
+
+  body[data-page="datahub"] .dh-compare-selected--pair .dh-compare-player-chip {
+    gap: 4px;
+    padding-inline: 5px 3px;
+  }
+
+  /* Fit the complete projection and opponent labels in the phone cards.
+     Scale the two dials together so their arcs stay inside the panel. */
+  body[data-page="datahub"] .dh-compare-report .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers {
+    gap: 6px;
+  }
+
+  body[data-page="datahub"] .dh-compare-report .ss-dashboard[data-ss-start-sit] .ss-hero-score.ss-preview-numbers > div + div {
+    padding-left: 7px;
+  }
+
+  body[data-page="datahub"] .dh-compare-report .ss-hero-score :is(span, .ss-projection-matchup) {
+    font-size: 8.5px;
+    white-space: nowrap;
+  }
+
+  body[data-page="datahub"] .dh-compare-report .ss-opponent > span:first-child {
+    gap: 4px;
+    margin-left: 0;
+  }
+
+  body[data-page="datahub"] .dh-compare-report .ss-opponent :is(b, .ss-opponent-pos) {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  body[data-page="datahub"] .dh-compare-report .ss-dashboard[data-ss-theme="dm"] .ss-dm-gauges {
+    --ss-dial-display-size: 108;
+  }
+}
+
+@media (min-width: 820px) {
+  body[data-page="datahub"] .dh-compare-modal--report {
+    padding: 18px 24px;
+  }
+
+  body[data-page="datahub"] .dh-compare-modal--report .dh-compare-modal__dialog {
+    border-radius: 27px;
+  }
+
+  body[data-page="datahub"] .dh-compare-shell[data-ss-theme] .ss-dashboard-header {
+    grid-template-columns: 35px max-content minmax(0, 1fr);
+    padding: 8px 16px 9px;
+  }
+
+  body[data-page="datahub"] .dh-compare-shell[data-ss-theme] .ss-dashboard-close {
+    top: 4px;
+    right: 8px;
+  }
+
+  body[data-page="datahub"] .dh-compare-shell .dh-compare-search {
+    position: relative;
+    width: 176px;
+    justify-self: start;
+    margin-inline-start: 8px;
+  }
+
+  body[data-page="datahub"] .dh-compare-shell .dh-compare-search__menu {
+    inset: calc(100% + 12px) auto auto 0;
+    width: min(416px, 50vw);
+  }
+
+  body[data-page="datahub"] .dh-compare-shell .dh-compare-selected {
+    max-width: 710px;
+    margin-bottom: 10px;
+  }
+
+  body[data-page="datahub"] .dh-compare-shell .dh-compare-selected--pair {
+    gap: 8px;
+    margin-inline: auto;
+  }
 }

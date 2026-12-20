@@ -221,7 +221,8 @@ export async function load2026WeeklySourceData({
   return {
     ...build2026SourceData({ seasonRows, weeklyRows: localSource.weeklyRows,
       projectionRows: projectionSource?.projectionRows, scheduleRows: scheduleSource.rows, defenseRows, matchupRankRows }),
-    matchupRankError,
+    // Compare cards read per-game allowances and expected offense from this same calculation.
+    matchupSummary: matchups?.summary, matchupRankError,
     weekErrors: localSource.weekErrors, projectionErrors: projectionSource?.projectionErrors || {},
   };
 }
