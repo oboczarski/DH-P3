@@ -1914,12 +1914,12 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
     align-items:center;
     justify-content:space-between;
     gap:8px;
-    padding:9px 10px 0;
+    padding: 5px 10px 0;
   }
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-heading"]) :is(.fieldLabel, .expandedDesktopTitle, .panelSubtitle, .iconButton) { display:none; }
   :where(body[data-page="matchups"]) :where([data-matchups-area="expanded-heading"]) h2 {
     margin:0;
-    font-size:clamp(14px,4.4vw,17px);
+    font-size: clamp(14px,4.4vw,15px);
     font-weight:550;
     line-height:1.2;
     letter-spacing:-.3px;
@@ -1928,8 +1928,8 @@ linear-gradient(90deg, #74efff 0%, #7297ff 19%, #d97dff 54%) text;
     display:grid;
     place-items:center;
     flex:none;
-    width:32px;
-    height:32px;
+    width: 26px;
+    height: 26px;
     padding:0;
     border:1px solid var(--border);
     border-radius:8px;
