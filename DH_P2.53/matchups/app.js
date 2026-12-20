@@ -218,15 +218,11 @@
 
   function renderProfile() {
     const c = comparison(), stat = View.defenseMetric(c.actual);
-    $("defenseLogo").innerHTML = logo(state.team);
-    $("defenseTitle").textContent = Data.TEAM_NAMES[state.team];
-    // Emphasize the selected game range after the position in the defense subtitle.
-    $("defenseSubtitle").innerHTML = `vs. ${esc(LABELS[state.pos])} · <strong>${esc(rangeLabel())}</strong>`;
-    $("selectedPosition").textContent = state.pos; $("selectedPosition").dataset.pos = state.pos;
-    // Mirror RANK's defense-strength rank for this team, position and period. Keep
-    // the existing styled position badge as the final part of "14th vs. QB".
-    $("defenseRank").textContent = `${ordinalRank(stat.rank)} vs.`;
-    $("defenseRank").title = `Defense rank vs. ${LABELS[state.pos]} · ${rangeLabel()} · Rank 1 = best defense / fewest FPA per game`;
+    const teamLogo = logo(state.team);
+    const teamName = Data.TEAM_NAMES[state.team];
+    const subtitle = `vs. ${esc(LABELS[state.pos])} · <strong>${esc(rangeLabel())}</strong>`;
+    const rank = `${ordinalRank(stat.rank)} vs.`;
+    const rankTitle = `Defense rank vs. ${LABELS[state.pos]} · ${rangeLabel()} · Rank 1 = best defense / fewest FPA per game`;
     // Summary copy controls its own case; the percent unit is sized separately.
     const deltaValue = c.deltaPct !== null ? `${signed(c.deltaPct)}<span class="metricPercent">%</span>` : signed(c.delta, 2);
     // The SOS card keeps the period's opposing-offense rank and its low-rank/easy color
@@ -242,12 +238,28 @@
     const actualColor = Number.isFinite(stat.avg) ? heatColor(stat) : '#7b81a5';
     const expectedColor = Number.isFinite(c.expectedAvg) ? sosColor : '#7b81a5';
     // Defense rank leads the summary in reading order at every breakpoint.
-    $("metrics").innerHTML = `
+    const metrics = `
       <div class="metric"><div class="metricLabel" title="Defense rank: 1 = best defense / fewest FPA per game">RANK</div><div class="metricValue" style="color:${heatColor(stat)}">${stat.rank ?? "—"}${stat.rank === null ? "" : `<small>/ ${stat.pool}</small>`}</div><div class="metricSub">${rankLabel(stat.rank)}</div></div>
       <div class="metric"><div class="metricLabel">FPA / G</div><div class="metricValue" style="color:${actualColor}">${fmt(stat.avg, 1)}</div><div class="metricSub"><span class="metricDesktop">${fmt(stat.total)} total</span><span class="metricMobile">${fmt(stat.total, 1)} total</span></div></div>
       <div class="metric"><div class="metricLabel">OPP AVG PPG</div><div class="metricValue" style="color:${expectedColor}">${fmt(c.expectedAvg, 1)}</div><div class="metricSub">${fmt(c.expectedTotal, 1)} total</div></div>
-      <div class="metric"><div class="metricLabel">vs OPP AVG</div><div class="metricValue ${direction(c.delta)}">${deltaValue}</div><div class="metricSub">${c.delta === null ? "Comparison unavailable" : `${signed(c.delta, 2)} points`}</div></div>
+      <div class="metric metric--delta"><div class="metricLabel">vs OPP AVG</div><div class="metricValue ${direction(c.delta)}">${deltaValue}</div><div class="metricSub">${c.delta === null ? "Comparison unavailable" : `${signed(c.delta, 2)} points`}</div></div>
       <div class="metric metric--sos" title="${rangeLabel()} strength of opponents faced vs. ${LABELS[state.pos]}. Opponent offense scoring: 1 = easiest schedule, 32 = toughest."><div class="metricLabel">SOS RK</div><div class="metricValue" style="color:${sosColor}">${c.sosRank ?? "—"}${c.sosRank === null ? "" : `<small>/ ${Data.TEAMS.length}</small>`}</div><div class="metricSub">${sosLabel(c.sosRank)}</div></div>`;
+    // Both defense summaries use the same scores and labels. Each view owns
+    // its markup and styling so the expanded layout can be edited separately.
+    const summaries = [
+      ["defenseLogo", "defenseTitle", "defenseSubtitle", "defenseRank", "selectedPosition", "metrics"],
+      ["expandedDefenseLogo", "expandedDefenseTitle", "expandedDefenseSubtitle", "expandedDefenseRank", "expandedSelectedPosition", "expandedMetrics"],
+    ];
+    for (const [logoId, titleId, subtitleId, rankId, positionId, metricsId] of summaries) {
+      $(logoId).innerHTML = teamLogo;
+      $(titleId).textContent = teamName;
+      $(subtitleId).innerHTML = subtitle;
+      $(rankId).textContent = rank;
+      $(rankId).title = rankTitle;
+      $(positionId).textContent = state.pos;
+      $(positionId).dataset.pos = state.pos;
+      $(metricsId).innerHTML = metrics;
+    }
   }
   // Describe the opposing-offense SOS rank within the selected period.
   function sosLabel(rank) {
