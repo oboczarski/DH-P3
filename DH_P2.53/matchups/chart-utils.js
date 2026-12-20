@@ -1,4 +1,4 @@
-/* Shared Matchups scatter presentation, independent of scoring calculations. */
+/* Matchups chart presentation, independent of scoring calculations. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -25,6 +25,31 @@
     const first = Math.ceil((low - step * 1e-9) / step), last = Math.floor((high + step * 1e-9) / step);
     const ticks = Array.from({ length: last - first + 1 }, (_, index) => clean((first + index) * step));
     return { low, high, step, ticks };
+  }
+
+  // The weekly FPA ceiling rounds from the highest bar or expected marker.
+  // Grid spacing is chosen afterward so it cannot add a full interval above the data.
+  function weeklyScoreBounds(values) {
+    const finite = values.filter(Number.isFinite);
+    const minimum = Math.min(0, ...finite);
+    const maximum = Math.max(0, ...finite);
+    const ceilingIncrement = maximum < 5 ? 1 : maximum < 60 ? 5 : 10;
+    const high = minimum === 0 && maximum === 0 ? 1 : Math.ceil(maximum / ceilingIncrement) * ceilingIncrement;
+    const span = high - minimum;
+    const gridIncrement = span < 20 ? 1 : span < 60 ? 5 : 10;
+
+    // Prefer 3–5 equal, round-number intervals. When the ceiling falls between
+    // ticks, label it directly and omit an interior tick that would sit too close.
+    const evenStep = [4, 3, 5].map(count => high / count)
+      .find(candidate => Number.isInteger(candidate / gridIncrement) && span / candidate <= 5);
+    const step = evenStep ?? Math.max(gridIncrement, Math.round(span / (4 * gridIncrement)) * gridIncrement);
+    const low = Math.floor(minimum / step) * step || 0;
+    const ticks = [low];
+    for (let value = low + step; value < high; value += step) {
+      if (value === 0 || high - value >= step / 2) ticks.push(value);
+    }
+    ticks.push(high);
+    return { low, high, ticks };
   }
 
   // Clip the two comparison regions to y=x in data coordinates. Different axis
@@ -126,5 +151,5 @@
     return placed;
   }
 
-  return Object.freeze({ pointBounds, comparisonGeometry, spreadScatterPoints, plotWidth, scatterPlot, scatterLeaders });
+  return Object.freeze({ pointBounds, weeklyScoreBounds, comparisonGeometry, spreadScatterPoints, plotWidth, scatterPlot, scatterLeaders });
 });

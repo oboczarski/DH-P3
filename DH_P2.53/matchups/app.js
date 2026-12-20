@@ -272,17 +272,6 @@
     const element = $(id), style = getComputedStyle(element);
     return Charts.plotWidth(element.clientWidth, style);
   }
-  function scale(values) {
-    const finite = values.filter(value => value !== null && Number.isFinite(value));
-    let low = Math.min(0, ...finite), high = Math.max(0, ...finite);
-    if (high - low < 1) high = low + 1;
-    const rough = (high - low) / 4, magnitude = 10 ** Math.floor(Math.log10(rough));
-    const step = ([1, 2, 5, 10].find(value => value * magnitude >= rough) || 10) * magnitude;
-    low = Math.floor(low / step) * step; high = Math.ceil(high / step) * step;
-    const ticks = [];
-    for (let n = low; n <= high + step / 100; n += step) ticks.push(Math.abs(n) < 1e-9 ? 0 : n);
-    return { low, high, ticks, step };
-  }
   const tick = (value, bounds) => fmt(value, bounds.step ? Math.max(0, -Math.floor(Math.log10(bounds.step))) : 0);
   const frame = (W, H, label, content) => `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(label)}">${content}</svg>`;
 
@@ -298,11 +287,11 @@
     // responsive CSS sets minimum insets; chips reuse these exact plot bounds.
     const chartStyle = getComputedStyle($("weeklyChart"));
     const setting = (name, fallback) => Number.parseFloat(chartStyle.getPropertyValue(name)) || fallback;
-    const bounds = scale(entries.flatMap(entry => [entry.actual, entry.expected]));
+    const bounds = Charts.weeklyScoreBounds(entries.flatMap(entry => [entry.actual, entry.expected]));
     const axisLabelGap = setting('--weekly-label-gap', 4);
     const measure = document.createElement('canvas').getContext('2d');
     measure.font = `9px ${chartStyle.fontFamily}`;
-    const widestTick = Math.max(...bounds.ticks.map(value => measure.measureText(tick(value, bounds)).width));
+    const widestTick = Math.max(...bounds.ticks.map(value => measure.measureText(String(value)).width));
     const left = Math.max(setting('--weekly-axis-inset', 18), Math.ceil(widestTick) + axisLabelGap + 1);
     const W = width("weeklyChart"), H = 196, right = W - 9, top = 22, bottom = H - 19;
     // Percentage insets mirror the SVG viewBox even at fractional CSS widths.
@@ -320,7 +309,7 @@
     // Widen regular-season FPA bars within their existing week slots and width cap.
     const barWidth = Math.min(49, slot * .4 * (state.range === "season" ? 4 / 3 : 1));
     let content = `<defs><linearGradient id="weekly-bar" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${COLORS[state.pos]}" stop-opacity=".83"/><stop offset="1" stop-color="${COLORS[state.pos]}" stop-opacity=".24"/></linearGradient><linearGradient id="weekly-expected-line" gradientUnits="userSpaceOnUse" x1="${left}" y1="0" x2="${right}" y2="0"><stop stop-color="#8af7ff" stop-opacity=".71"/><stop offset="1" stop-color="#e3b3ff" stop-opacity=".66"/></linearGradient></defs>`;
-    content += bounds.ticks.map(n => `<line class="${n === 0 ? "zeroLine" : "gridLine"}" x1="${left}" x2="${right}" y1="${y(n)}" y2="${y(n)}"/><text x="${left - axisLabelGap}" y="${y(n) + 3}" text-anchor="end">${tick(n, bounds)}</text>`).join("");
+    content += bounds.ticks.map(n => `<line class="${n === 0 ? "zeroLine" : "gridLine"}" x1="${left}" x2="${right}" y1="${y(n)}" y2="${y(n)}"/><text x="${left - axisLabelGap}" y="${y(n) + 3}" text-anchor="end">${n}</text>`).join("");
     let segment = [];
     const finish = () => {
       if (segment.length > 1) content += `<polyline class="expectedLine" points="${segment.join(" ")}"/>`;

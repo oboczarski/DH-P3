@@ -151,6 +151,23 @@ test('QB, RB, WR, TE and ALL domains fit their distinct actual/expected ranges w
   }
 });
 
+test('weekly FPA ceilings stay close to the peak and use readable tick intervals', () => {
+  assert.deepEqual(Charts.weeklyScoreBounds([22, 42.48, null]), { low: 0, high: 45, ticks: [0, 15, 30, 45] });
+  assert.deepEqual(Charts.weeklyScoreBounds([60, 54]), { low: 0, high: 60, ticks: [0, 20, 40, 60] });
+  for (const [maximum, expectedCeiling] of [[.48, 1], [35.02, 40], [55.01, 60], [60.01, 70], [161.18, 170]]) {
+    const { high, ticks } = Charts.weeklyScoreBounds([maximum]);
+    assert.equal(high, expectedCeiling);
+    assert.ok(high - maximum <= (maximum < 60 ? 5 : 10));
+    assert.equal(ticks.at(-1), high);
+  }
+});
+
+test('weekly FPA bounds include zero and negative scores with a usable all-zero scale', () => {
+  assert.deepEqual(Charts.weeklyScoreBounds([-2, 29.78]), { low: -10, high: 30, ticks: [-10, 0, 10, 20, 30] });
+  assert.deepEqual(Charts.weeklyScoreBounds([-3, -1.6]), { low: -3, high: 0, ticks: [-3, -2, -1, 0] });
+  assert.deepEqual(Charts.weeklyScoreBounds([0, null, NaN]), { low: 0, high: 1, ticks: [0, 1] });
+});
+
 // Exercise the actual page renderers with source-shaped analysis while keeping
 // DOM/network setup out of these numeric and presentation regression checks.
 function renderPage(analysis, mode = 'points', venue = 'all') {
