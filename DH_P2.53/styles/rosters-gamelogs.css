@@ -7355,7 +7355,7 @@ body[data-page="rosters"] #game-logs-modal #glOwnershipBody .ownership-league-ow
    endpoint and recessed core. Each renderer supplies its own progress.
    The unitless diameter lets Start/Sit scale every layer together. */
 body[data-page="rosters"] :is(#game-logs-modal .consistency-hud, #player-comparison-modal .ss-dm-gauges) .progress-circle {
-  --dial-diameter: 78;
+  --dial-diameter: 82;
   --dial-inset: 3px;
   --dial-width: 4px;
   --dial-core-gap: 4px;

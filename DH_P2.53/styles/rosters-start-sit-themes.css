@@ -112,9 +112,14 @@ body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chart-legend i {heigh
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-timeline-chart { height: 198px; background: none; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-weekly-table summary { padding: 6px 10px; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-chart-caption { padding-inline: 10px; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-rings {padding: 0px 4px 0px;gap: 8px;margin: 0;}
+body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-rings {
+  padding: 0 4px;
+  gap: 8px;
+  margin: 0;
+  /* Center the divider in the grid gap and keep both columns the same width. */
+  background: linear-gradient(#a7bce317, #a7bce317) center / 1px 100% no-repeat content-box;
+}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-player { min-width: 0; }
-body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-player + .ss-consistency-player { border-left: 1px solid #a7bce317; }
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-player > strong {display: flex;gap: 5px;align-items: center;max-width: 100%;margin: 0 0 1px;font-size: 15px;font-weight: 400;overflow-wrap: anywhere;letter-spacing: -0.02em;font-family: 'Google Sans Flex';}
 body[data-page="rosters"] .ss-dashboard[data-ss-theme] .ss-consistency-player > strong i { width: 4px; height: 4px; border-radius: 50%; flex-shrink: 0; background: var(--ss-player); }
 
@@ -800,7 +805,7 @@ body[data-page="rosters"] .ss-dashboard[data-ss-start-sit] .ss-spectrum-rail {
   font-family: 'Google Sans Flex', system-ui, sans-serif;
   font-variant-numeric: proportional-nums;
 }
-body[data-page="rosters"] .ss-spectrum-rail .ss-rail-key {font-size: 8.5px;font-weight: 500;letter-spacing: -.04em;}
+body[data-page="rosters"] .ss-spectrum-rail .ss-rail-key {font-size: 8.5px;font-weight: 500;letter-spacing: -.04em;transform: translate(0px, 2px);}
 body[data-page="rosters"] .ss-spectrum-rail .ss-rail-value { font-size: 16px; font-weight: 730; letter-spacing: -.025em; }
 body[data-page="rosters"] .ss-spectrum-rail .ss-rail-extreme { font-size: 8.5px; font-weight: 620; letter-spacing: .025em; }
 body[data-page="rosters"] .ss-spectrum-rail .ss-rail-tick { font-size: 11.5px; font-weight: 510; }
