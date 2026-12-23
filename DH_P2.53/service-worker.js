@@ -193,7 +193,7 @@
 // Refresh the mobile expanded Matchups title and close button layout.
 // Refresh the mobile expanded FPTS filter labels.
 // Refresh the Matchups weekly FPA axis with its tighter upper bounds.
-const CACHE_NAME = 'DH4.27-matchups-weekly-axis';
+const CACHE_NAME = 'DH4.27-matchups-weekly-axis_dataupdate215';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install
