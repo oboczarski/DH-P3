@@ -196,7 +196,8 @@
 // Refresh the Rosters Start/Sit preview height controls and responsive tray.
 // Refresh the Rosters Start/Sit preview header icon styling.
 // Refresh the expanded Rosters Start/Sit preview collapse icon.
-const CACHE_NAME = 'DH4.30-start-sit-expanded-collapse_dataupdate215';
+// Refresh the size of the expanded Start/Sit preview chevron.
+const CACHE_NAME = 'DH4.31-start-sit-chevron-size_dataupdate215';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install
