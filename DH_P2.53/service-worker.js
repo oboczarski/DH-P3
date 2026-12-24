@@ -194,7 +194,8 @@
 // Refresh the mobile expanded FPTS filter labels.
 // Refresh the Matchups weekly FPA axis with its tighter upper bounds.
 // Refresh the Rosters Start/Sit preview height controls and responsive tray.
-const CACHE_NAME = 'DH4.28-start-sit-preview_dataupdate215';
+// Refresh the Rosters Start/Sit preview header icon styling.
+const CACHE_NAME = 'DH4.29-start-sit-preview-icons_dataupdate215';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install
