@@ -57,10 +57,21 @@ body[data-page="rosters"].ss-workspace :is(#stars, #stars1, #stars2, #stars3) { 
   box-shadow: inset 0 1px 2px #def4ff1a, inset 0 -2px 9px #1d284b, 0 0 13px #71c3dd0c;
 }
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-season-pill {
-  display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
-  padding: 2px 6px; margin-left: 7px; border-radius: 5px; border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  padding: 2px 6px;
+  margin-left: 7px;
+  border-radius: 5px;
+  border: 1px solid transparent;
   background: linear-gradient(105deg, #234452, #40335f) padding-box, linear-gradient(100deg, #61d8e88c, #b18af5aa) border-box;
-  color: #b7d6f9; font-size: 10px; line-height: 1.3; font-weight: 500; letter-spacing: .3px;
+  color: #b7d6f9;
+  font-size: 10px;
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: .3px;
+  margin-top: -5px;
 }
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-icon-button { display: inline-grid; width: 40px; height: 40px; place-items: center; color: #b4c2d6; border: 1px solid #ffffff17; border-radius: 50%; background: linear-gradient(140deg, #e0efff0b, #a1a6d003); }
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-primary {
@@ -102,13 +113,13 @@ body[data-page="rosters"] .ss-preview.ss-expanded {
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-header {display: flex;align-items: center;justify-content: space-between;padding: 6px 13px 6px;border-bottom: 1px solid var(--ss-line);gap: 6px;}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-header h3 { color: #ecf1fa; font-size: 19px; letter-spacing: -.5px; font-weight: 500; }
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-header h3 > span:first-child { color: #8aa9cc; padding: 0 2px; font-weight: 300; }
-:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-header .ss-eyebrow { font-size: 7px; letter-spacing: 1.2px; margin-bottom: 2px; }
-:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-tools { display: flex; gap: 2px; }
-:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-tools button { width: 32px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: #b7d6ff07; border: 1px solid #b7d6ff0e; color: #aabbd2; }
-:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-tools .ss-icon { width: 16px; height: 16px; }
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-header .ss-eyebrow {font-size: 7px;letter-spacing: 0.5px;margin-bottom: 0px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-tools {display: flex;gap: 4px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-tools button {width: 32px;height: 32px;display: grid;place-items: center;border-radius: 20px;background: #b7d6ff07;border: 0px solid #b7d6ff0e;color: #aabbd2;box-shadow: 0 2px 9px #05060747;border: 0px solid transparent;background: linear-gradient(105deg, #23445208, #40335f08) padding-box, linear-gradient(100deg, #61d8e81c, #b18af51a) border-box;color: #b7d6f9;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-tools .ss-icon {width: 18px;height: 18px;}
 /* Keep icons centered inside all four preview buttons on narrow phones. */
 body[data-page="rosters"] .ss-preview-tools button { padding: 0; }
-body[data-page="rosters"] .ss-preview-tools [aria-expanded="true"] { background: #94caff14; border-color: #94caff42; }
+body[data-page="rosters"] .ss-preview-tools [aria-expanded="true"] {background: #94caff14;border-color: #94caff42;border: 0px solid transparent;background: linear-gradient(105deg, #234452, #40335f) padding-box, linear-gradient(100deg, #61d8e88c, #b18af5aa) border-box;color: #b7d6f9;box-shadow: 0 2px 8px #05060797;}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-scroll { padding: 0 10px 9px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #7581a544 transparent; min-height: 0; }
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-intro {display: flex;justify-content: space-between;align-items: center;padding: 3px 2px;font-size: 10px;color: #afbdd1;}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-selection-count { font-size: 13px; letter-spacing: 1px; color: #e1e5f1; }
@@ -163,10 +174,10 @@ body[data-page="rosters"] .ss-preview-tools [aria-expanded="true"] { background:
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-numbers span {font-size: 9px;letter-spacing: 0;color: #a6b8d1;}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-numbers strong {color: var(--ss-player-bright);font-size: 22px;letter-spacing: -1px;font-weight: 400;line-height: 1;text-shadow: 0 0 16px rgba(var(--ss-player-rgb),.13);}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-numbers b { font-size: 17px; font-weight: 500; color: #d9e1ef; }
-:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-numbers small {font-size: 12px;color: #91a2bc;margin-top: -3px;word-spacing: -3px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-numbers small {font-size: 12px;color: #91a2bc;margin-top: -4px;word-spacing: -3px;}
 /* Weekly matchup sits directly below projection, using schedule venue/rank.
    Muted green/rose distinguish higher and lower available projections. */
-:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-numbers .ss-projection-matchup {margin-top: 0px;font-size: 10px;line-height: 0.9;overflow-wrap: anywhere;font-weight: 600;word-spacing: 0;margin-left: 2px;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-numbers .ss-projection-matchup {margin-top: 0px;font-size: 10px;line-height: 1.2;overflow-wrap: anywhere;font-weight: 600;word-spacing: 0;margin-left: 2px;}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-projection.ss-leading strong {color: #b0e2cb;text-shadow: 0 0 12px #91cbb61c;}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-projection.ss-trailing strong {color: #c5a6b5;text-shadow: none;}
 /* Give the preview plot just 2px more width; its measured SVG keeps the same
@@ -176,7 +187,7 @@ body[data-page="rosters"] .ss-preview-tools [aria-expanded="true"] { background:
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-spark { display: block; width: 100%; height: 48px; overflow: visible; }
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-spark-value {font-size: 7.3px;font-weight: 500;}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-spark-week {font-size: 5.8px;fill: #8fa4be;}
-:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-mini-timeline > span {display: block;color: #8fa4be;font-size: 7px;letter-spacing: .5px;font-weight: 500;text-align: center;border-top: 1px solid #a0c6ef17;padding: 1px 0 0 0;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-mini-timeline > span {display: block;color: #8fa4be;font-size: 7px;letter-spacing: .5px;font-weight: 500;text-align: center;border-top: 1px solid #a0c6ef17;padding: 1px 0 0 0;margin: -2px 0 0 0;}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-spark-empty { min-height: 35px; display: flex; align-items: center; color: #8899b4; font-size: 9px; }
 /* Shade the complete preview matchup area from its divider through the button
    with that player's assigned color, extending to the card's clipped edges. */
@@ -626,7 +637,7 @@ body[data-page="rosters"] #player-comparison-modal.ss-comparison-modal #comparis
    without pushing the team logo or matchup labels out of the card. */
 body[data-page="rosters"] .ss-preview.ss-expanded .ss-preview-identity h4 { min-width: 0; }
 body[data-page="rosters"] .ss-preview.ss-expanded .ss-player-name-button { text-wrap: balance; }
-body[data-page="rosters"] .ss-expanded .ss-preview-grid { padding-block: 8px; }
+body[data-page="rosters"] .ss-expanded .ss-preview-grid {padding-block: 0px;}
 
 /* Fit the complete opponent line on narrow phones and in landscape columns. */
 @media (max-width: 389px), (max-height: 540px) {
