@@ -83,7 +83,17 @@ body[data-page="rosters"].ss-workspace :is(#stars, #stars1, #stars2, #stars3) { 
 
 /* Mobile selection tray: a scrollable dashboard above the unchanged roster
    cards. Safe-area spacing keeps controls above the phone's home indicator. */
-body[data-page="rosters"] #tradeSimulator.ss-preview-mount { left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); max-width: 620px; }
+body[data-page="rosters"] #tradeSimulator.ss-preview-mount {
+  --ss-tray-gap: 8px;
+  --ss-tray-bottom: max(var(--ss-tray-gap), env(safe-area-inset-bottom));
+  left: 8px; right: 8px; bottom: var(--ss-tray-bottom); max-width: 620px;
+}
+/* Let two complete rows grow above the fixed roster header when needed.
+   The player list still scrolls if a third row exceeds the safe viewport. */
+body[data-page="rosters"] #tradeSimulator.ss-preview-mount:not(.collapsed):has(.ss-expanded) { z-index: 1001; }
+body[data-page="rosters"] .ss-preview.ss-expanded {
+  max-height: calc(100dvh - var(--ss-tray-bottom) - max(var(--ss-tray-gap), env(safe-area-inset-top)));
+}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview {display: flex;flex-direction: column;max-height: 66dvh;border-radius: 21px;overflow: hidden;position: relative;isolation: isolate;}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview::before {
   content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none;
@@ -96,6 +106,9 @@ body[data-page="rosters"] #tradeSimulator.ss-preview-mount { left: 8px; right: 8
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-tools { display: flex; gap: 2px; }
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-tools button { width: 32px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: #b7d6ff07; border: 1px solid #b7d6ff0e; color: #aabbd2; }
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-tools .ss-icon { width: 16px; height: 16px; }
+/* Keep icons centered inside all four preview buttons on narrow phones. */
+body[data-page="rosters"] .ss-preview-tools button { padding: 0; }
+body[data-page="rosters"] .ss-preview-tools [aria-expanded="true"] { background: #94caff14; border-color: #94caff42; }
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-scroll { padding: 0 10px 9px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #7581a544 transparent; min-height: 0; }
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-intro {display: flex;justify-content: space-between;align-items: center;padding: 3px 2px;font-size: 10px;color: #afbdd1;}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-selection-count { font-size: 13px; letter-spacing: 1px; color: #e1e5f1; }
@@ -493,7 +506,7 @@ body[data-page="rosters"] #player-comparison-modal.ss-comparison-modal #comparis
   :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-loading-copy h2 {font-size: 30px;}
   :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-loading-player {padding: 20px;}
   :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-loading-player strong {font-size: 18px;}
-  body[data-page="rosters"] #tradeSimulator.ss-preview-mount { max-width: 760px; bottom: 16px; }
+  body[data-page="rosters"] #tradeSimulator.ss-preview-mount { --ss-tray-gap: 16px; max-width: 760px; }
   :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview { max-height: 50dvh; border-radius: 24px; }
   :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-header { padding: 14px 18px 12px; }
   :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-header h3 { font-size: 22px; }
@@ -607,4 +620,59 @@ body[data-page="rosters"] #player-comparison-modal.ss-comparison-modal #comparis
   :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-hero-score .ss-eyebrow { font-size: 8px; }
   :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-hero-baseline { max-width: 310px; }
   :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-hero-baseline b { font-size: 22px; }
+}
+
+/* Expanded Start/Sit gives the grid breathing room and lets long names wrap
+   without pushing the team logo or matchup labels out of the card. */
+body[data-page="rosters"] .ss-preview.ss-expanded .ss-preview-identity h4 { min-width: 0; }
+body[data-page="rosters"] .ss-preview.ss-expanded .ss-player-name-button { text-wrap: balance; }
+body[data-page="rosters"] .ss-expanded .ss-preview-grid { padding-block: 8px; }
+
+/* Fit the complete opponent line on narrow phones and in landscape columns. */
+@media (max-width: 389px), (max-height: 540px) {
+  body[data-page="rosters"] .ss-expanded .ss-preview-scroll { padding-inline: 6px; }
+  body[data-page="rosters"] .ss-expanded .ss-preview-player { --ss-preview-inset: 5px; }
+  body[data-page="rosters"] .ss-expanded .ss-preview-identity h4 { font-size: clamp(11px, 3.5vw, 13px); }
+  body[data-page="rosters"] .ss-expanded .ss-preview-numbers { margin: 0; gap: 2px; }
+  body[data-page="rosters"] .ss-expanded .ss-opponent > span:first-child { gap: 3px; margin-left: 0; }
+  body[data-page="rosters"] .ss-expanded .ss-rank-pill { margin-right: 0; }
+}
+/* Short screens reclaim space from the frame first, then tighten the rows.
+   Keep the chart, matchup actions and Compare button available. */
+@media (max-height: 685px) {
+  body[data-page="rosters"] .ss-expanded .ss-preview-header { padding-block: 2px; }
+  body[data-page="rosters"] .ss-expanded .ss-preview-intro { padding-block: 0; }
+  body[data-page="rosters"] .ss-expanded .ss-preview-scroll { padding-bottom: 4px; }
+  body[data-page="rosters"] .ss-expanded .ss-preview-grid { gap: 4px; }
+  body[data-page="rosters"] .ss-expanded .ss-preview-grid:has(> :nth-child(3)) { padding-block: 0; }
+  body[data-page="rosters"] .ss-expanded .ss-preview-footer { padding-block: 2px; }
+  body[data-page="rosters"] .ss-expanded .ss-primary { min-height: 34px; padding-block: 4px; }
+}
+@media (max-height: 640px) {
+  body[data-page="rosters"] .ss-expanded .ss-preview-player { line-height: 1.1; padding-top: 0; }
+  body[data-page="rosters"] .ss-expanded .ss-remove { height: 24px; }
+  body[data-page="rosters"] .ss-expanded .ss-preview-identity .ss-logo { width: 18px; height: 18px; }
+  body[data-page="rosters"] .ss-expanded .ss-mini-timeline { margin-block: 0; }
+  body[data-page="rosters"] .ss-expanded .ss-opponent { padding-block: 1px; }
+  body[data-page="rosters"] .ss-expanded .ss-defense-grid { margin-bottom: 0; padding-block: 1px; }
+}
+/* A landscape phone has room for four cards across instead of two rows. */
+@media (min-width: 568px) and (max-height: 540px) {
+  body[data-page="rosters"] #tradeSimulator.ss-preview-mount:has(.ss-expanded) { max-width: 760px; --ss-tray-gap: 8px; }
+  body[data-page="rosters"] .ss-expanded .ss-preview-grid { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
+  body[data-page="rosters"] .ss-expanded .ss-preview-player { display: flex; }
+  body[data-page="rosters"] .ss-expanded .ss-preview-identity { min-height: 18px; }
+  body[data-page="rosters"] .ss-expanded .ss-preview-numbers { padding-block: 0; }
+  body[data-page="rosters"] .ss-expanded .ss-preview-numbers strong { font-size: 22px; }
+  body[data-page="rosters"] .ss-expanded .ss-mini-timeline { align-self: stretch; }
+  body[data-page="rosters"] .ss-expanded .ss-defense-footer { flex-direction: column; margin: 0; padding: 0; }
+}
+/* Make room for one full row and both sets of controls on the shortest
+   landscape screens. Keep the five-game chart and matchup details visible. */
+@media (min-width: 568px) and (max-height: 340px) {
+  body[data-page="rosters"] .ss-expanded .ss-spark { height: 39px; }
+  body[data-page="rosters"] .ss-expanded .ss-preview-numbers strong { font-size: 19px; }
+  body[data-page="rosters"] .ss-expanded .ss-preview-numbers b { font-size: 15px; }
+  body[data-page="rosters"] .ss-expanded .ss-defense-footer button { min-height: 23px; }
+  body[data-page="rosters"] .ss-expanded .ss-primary { min-height: 30px; }
 }

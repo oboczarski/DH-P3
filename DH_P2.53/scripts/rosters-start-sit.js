@@ -114,6 +114,9 @@
   const CONTEXT = new Set(['ttt', 'prs_pct', 'blitz_pct', 'dp_pct', 'team_pass_pct', 'age', 'games_played', 'position', 'player_name', 'team']);
   let chartPromise;
   let previewObserver = null;
+  // Keep the chosen height through selection updates and collapse/reopen,
+  // only for the duration of this Start/Sit workspace.
+  let previewExpanded = false;
   let mounted = null;
   let sequence = 0;
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -254,6 +257,15 @@
     </div>`;
   }
 
+  // Keep the supplied shapes and inherit the existing preview toolbar color
+  // and size. Other views still use their existing line icons.
+  const previewIconPaths = {
+    expand: 'M8,11.5h8l-4-4l-4,4ZM5,21q-0.83,0-1.41-0.59T3,19V5Q3,4.17 3.59,3.59T5,3H19q0.83,0 1.41,0.59T21,5V19q0,0.82-0.59,1.41T19,21H5Zm0-5v3H19V16H5Zm0-2H19V5H5v9Zm0,2v3V16Z',
+    restore: 'M12,11.5l4-4H8l4,4ZM19,3q0.83,0 1.41,0.59T21,5V19q0,0.82-0.59,1.41T19,21H5q-0.83,0-1.41-0.59T3,19V5Q3,4.17 3.59,3.59T5,3H19ZM5,16v3H19V16H5Zm14-2V5H5v9H19ZM5,16v3V16Z',
+    collapse: 'M12,15.5L16.5,11L15.08,9.6L12,12.68L8.93,9.6L7.5,11L12,15.5ZM12,22q-2.07,0-3.9-0.79q-1.82-0.79-3.17-2.14Q3.58,17.73 2.79,15.9T2,12Q2,9.92 2.79,8.1Q3.58,6.27 4.93,4.93Q6.28,3.57 8.1,2.79Q9.93,2 12,2t3.9,0.79t3.17,2.14q1.35,1.35 2.14,3.17Q22,9.92 22,12t-0.79,3.9t-2.14,3.17q-1.35,1.35-3.17,2.14T12,22Zm0-2q3.35,0 5.68-2.32T20,12T17.68,6.32T12,4T6.33,6.32T4,12t2.33,5.68T12,20Zm0-8Z',
+  };
+  const previewIcon = name => `<svg class="ss-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="${previewIconPaths[name]}"/></svg>`;
+
   function renderPreview(model) {
     const { mount, players, week, collapsed, onClear, onClose, onCollapse, onRemove } = model;
     mount.classList.add('ss-preview-mount');
@@ -269,12 +281,36 @@
         ${previewMatchup(player)}
       </article>`;
     }).join('');
-    mount.innerHTML = `<section class="ss-preview ss-frame" aria-label="Start/Sit preview"><header class="ss-preview-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">LINEUP WORKSPACE</span><h3>Start<span>/</span>Sit <span class="ss-season-pill">WK ${week || '—'}</span></h3></div></div><div class="ss-preview-tools"><button type="button" data-ss-clear aria-label="Clear selections" title="Clear selections"${players.length ? '' : ' disabled'}>${icon('clear')}</button><button type="button" data-ss-collapse aria-label="Collapse Start/Sit preview" title="Collapse preview">${icon('down')}</button><button type="button" data-ss-close aria-label="Exit Start/Sit" title="Exit Start/Sit">${icon('close')}</button></div></header>
-      <div class="ss-preview-scroll"><div class="ss-preview-intro"><span>${players.length ? 'Your options, in focus.' : 'Make room for a better decision.'}</span><span class="ss-selection-count">${String(players.length).padStart(2, '0')}<small>/ 06</small></span></div><div class="ss-preview-grid">${cards}</div></div>
+    mount.innerHTML = `<section class="ss-preview ss-frame" aria-label="Start/Sit preview"><header class="ss-preview-header"><div class="ss-title-lockup"><span class="ss-app-mark">${icon('layers')}</span><div><span class="ss-eyebrow">LINEUP WORKSPACE</span><h3>Start<span>/</span>Sit <span class="ss-season-pill">WK ${week || '—'}</span></h3></div></div>
+      <div class="ss-preview-tools">
+        <button type="button" data-ss-clear aria-label="Clear selections" title="Clear selections"${players.length ? '' : ' disabled'}>${icon('clear')}</button>
+        <button type="button" data-ss-expand aria-controls="ss-preview-players"></button>
+        <button type="button" data-ss-collapse aria-label="Collapse Start/Sit preview" title="Collapse preview">${previewIcon('collapse')}</button>
+        <button type="button" data-ss-close aria-label="Exit Start/Sit" title="Exit Start/Sit">${icon('close')}</button>
+      </div></header>
+      <div class="ss-preview-scroll" id="ss-preview-players"><div class="ss-preview-intro"><span>${players.length ? 'Your options, in focus.' : 'Make room for a better decision.'}</span><span class="ss-selection-count">${String(players.length).padStart(2, '0')}<small>/ 06</small></span></div><div class="ss-preview-grid">${cards}</div></div>
       <footer class="ss-preview-footer"><span>${players.length < 2 ? 'Select two players to explore' : 'Scoring. Usage. Matchup.'}<small>FPA · Fantasy Points Allowed</small></span><button id="comparePlayersButton" class="ss-primary${players.length >= 2 ? ' enabled' : ''}" type="button"${players.length < 2 ? ' disabled' : ''}>Compare${icon('arrow')}</button></footer></section>
       <button class="ss-reopen ss-frame" type="button" data-ss-reopen>${icon('layers')}<span>Start / Sit</span><span class="ss-season-pill">WK ${week || '—'}</span><b>${players.length} selected</b>${icon('plus')}</button>`;
     mount.querySelector('[data-ss-clear]')?.addEventListener('click', onClear);
     mount.querySelector('[data-ss-close]')?.addEventListener('click', onClose);
+    // Resize in place to retain keyboard focus, the player cards and their charts.
+    // The existing ResizeObserver updates the space reserved below the roster.
+    const expandButton = mount.querySelector('[data-ss-expand]');
+    const preview = mount.querySelector('.ss-preview');
+    function updatePreviewHeight() {
+      preview.classList.toggle('ss-expanded', previewExpanded);
+      expandButton.setAttribute('aria-expanded', String(previewExpanded));
+      expandButton.title = previewExpanded ? 'Restore preview height' : 'Expand preview';
+      expandButton.setAttribute('aria-label', expandButton.title);
+      expandButton.innerHTML = previewIcon(previewExpanded ? 'restore' : 'expand');
+    }
+    if (expandButton) {
+      updatePreviewHeight();
+      expandButton.addEventListener('click', () => {
+        previewExpanded = !previewExpanded;
+        updatePreviewHeight();
+      });
+    }
     mount.querySelector('[data-ss-collapse]')?.addEventListener('click', () => onCollapse(true));
     mount.querySelector('[data-ss-reopen]')?.addEventListener('click', () => onCollapse(false));
     mount.querySelectorAll('[data-ss-remove]').forEach(button => button.addEventListener('click', () => onRemove(button.dataset.ssRemove)));
@@ -296,7 +332,11 @@
     previewObserver = new ResizeObserver(resizePreview);
     previewObserver.observe(mount);
   }
-  function disposePreview() { previewObserver?.disconnect(); previewObserver = null; }
+  function disposePreview() {
+    previewObserver?.disconnect();
+    previewObserver = null;
+    previewExpanded = false;
+  }
 
   // Comparison loading retains the dashboard's frame, real player identities
   // and an immediate exit. Skeleton bars are decorative, never invented stats
