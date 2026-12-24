@@ -30,7 +30,7 @@ body[data-page="rosters"].ss-workspace :is(#stars, #stars1, #stars2, #stars3) { 
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) :is(.ss-preview, .ss-dashboard, .ss-reopen) :is(button,select,summary):focus-visible { outline: 2px solid #b6f4ff; outline-offset: 3px; }
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-side-0 { --ss-player: #76e8ef; --ss-player-bright: #d0fcff; --ss-player-rgb: 102,224,239; --ss-player-deep: #247893; }
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-side-1 {--ss-player: #9bc5ff;--ss-player-bright: #dfe3ff;--ss-player-rgb: 84,147,250;--ss-player-deep: #517fb2;}
-:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-icon {display: inline-block;width: 19px;height: 19px;flex: 0 0 auto;vertical-align: middle;color: #9f97fb;filter: drop-shadow(0px 0px 2px #fff5);}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-icon {display: inline-block;width: 19px;height: 19px;flex: 0 0 auto;vertical-align: middle;color: #9f97fb;filter: drop-shadow(0px 0px 2px #fff2);}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-logo { display: block; width: 26px; height: 26px; object-fit: contain; flex: 0 0 auto; }
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-eyebrow { display: block; font-size: 8px; font-weight: 500; letter-spacing: 1.55px; color: #a3b1ca; }
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-micro-label {color: #98a8bf;font-size: 9px;letter-spacing: 1px;white-space: nowrap;}
@@ -63,7 +63,7 @@ body[data-page="rosters"].ss-workspace :is(#stars, #stars1, #stars2, #stars3) { 
   vertical-align: middle;
   padding: 2px 6px;
   margin-left: 7px;
-  border-radius: 5px;
+  border-radius: 7px;
   border: 1px solid transparent;
   background: linear-gradient(105deg, #234452, #40335f) padding-box, linear-gradient(100deg, #61d8e88c, #b18af5aa) border-box;
   color: #b7d6f9;
@@ -115,11 +115,11 @@ body[data-page="rosters"] .ss-preview.ss-expanded {
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-header h3 > span:first-child { color: #8aa9cc; padding: 0 2px; font-weight: 300; }
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-header .ss-eyebrow {font-size: 7px;letter-spacing: 0.5px;margin-bottom: 0px;}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-tools {display: flex;gap: 4px;}
-:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-tools button {width: 32px;height: 32px;display: grid;place-items: center;border-radius: 20px;background: #b7d6ff07;border: 0px solid #b7d6ff0e;color: #aabbd2;box-shadow: 0 2px 9px #05060747;border: 0px solid transparent;background: linear-gradient(105deg, #23445208, #40335f08) padding-box, linear-gradient(100deg, #61d8e81c, #b18af51a) border-box;color: #b7d6f9;}
+:is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-tools button {width: 32px;height: 32px;display: grid;place-items: center;border-radius: 20px;background: #b7d6ff07;border: 0px solid #b7d6ff0e;color: #aabbd2;box-shadow: 0 2px 9px #05060727;border: 0px solid transparent;color: #b7d6f9;background: linear-gradient( 161deg, #3b4a5780, #28334be6 62%, #191c2580);box-shadow: inset 0 1px 0 #e3faff12, 1px 2px 6px #00000050;}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-tools .ss-icon {width: 18px;height: 18px;}
 /* Keep icons centered inside all four preview buttons on narrow phones. */
 body[data-page="rosters"] .ss-preview-tools button { padding: 0; }
-body[data-page="rosters"] .ss-preview-tools [aria-expanded="true"] {background: #94caff14;border-color: #94caff42;border: 0px solid transparent;background: linear-gradient(105deg, #234452, #40335f) padding-box, linear-gradient(100deg, #61d8e88c, #b18af5aa) border-box;color: #b7d6f9;box-shadow: 0 2px 8px #05060797;}
+body[data-page="rosters"] .ss-preview-tools [aria-expanded="true"] {background: #94caff14;border-color: #94caff42;border: 0px solid transparent;background: linear-gradient(100deg, #5198b85c, #704f7fda) border-box, radial-gradient(ellipse at 40% 40%, #6fe4e75e, transparent 53%);color: #b7d6f9;box-shadow: 0 2px 8px #05060727;background: radial-gradient(ellipse at 10% 0%, #6fe4e75e, transparent 65%), linear-gradient(155deg, #5a79922b, #58418aa6);box-shadow: inset 0 1px 2px #def4ff1a, inset 0 -2px 9px #1d284b, 0 3px 8px 0px #05060757;filter: saturate(1);}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-scroll { padding: 0 10px 9px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #7581a544 transparent; min-height: 0; }
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-preview-intro {display: flex;justify-content: space-between;align-items: center;padding: 3px 2px;font-size: 10px;color: #afbdd1;}
 :is(body[data-page="rosters"], body[data-page="datahub"] :where(.dh-compare-modal)) .ss-selection-count { font-size: 13px; letter-spacing: 1px; color: #e1e5f1; }
