@@ -1,12 +1,13 @@
 import {
   auditLeague, biggestProjectionGap, displaySlot, displayStatus, displayUsername,
   getStartingSlots, needsAttention, projectionSeverity, PROJECTION_TIERS,
-} from './lineup-audit-analysis.js?v=DH4.33-lineup-audit-moves';
+} from './lineup-audit-analysis.js?v=DH4.34-lineup-audit-week';
 
 const SLEEPER = 'https://api.sleeper.app';
 const USERNAME_KEY = 'sleeper_username';
 const LEAGUE_KEY = 'dh_lineup_audit_league:';
 const ROSTERS_LEAGUE_KEY = 'dh_rosters_last_league:';
+const LOCKED_SWAP_NOTE = 'Locked after kickoff · Review only';
 const byId = id => document.getElementById(`audit-${id}`);
 const connectForm = byId('connect');
 const handleInput = byId('handle');
@@ -291,10 +292,6 @@ async function inspectLeague(leagueId, refresh = false) {
     showMessage('The weekly audit opens when Sleeper’s NFL regular season begins.');
     return;
   }
-  if (league.status === 'complete') {
-    showMessage('This league’s season is complete. Choose an active league to run the audit.');
-    return;
-  }
   if (['pre_draft', 'drafting'].includes(league.status) || Number(league.settings?.start_week) > week) {
     showMessage('This league is still setting up its season. Check back once weekly matchups begin.');
     return;
@@ -322,6 +319,12 @@ async function inspectLeague(leagueId, refresh = false) {
     // league that requested it, so it must never replace a newer selection.
     if (request !== requestVersion) return;
     if (!Array.isArray(rosters) || !Array.isArray(matchups)) throw new Error('Invalid Sleeper matchup or roster data.');
+    // A fantasy season can finish while its final matchup is still in the
+    // current Sleeper week. Keep that audit until the week advances.
+    if (league.status === 'complete' && !matchups.some(matchup => matchup?.matchup_id)) {
+      showMessage('This league’s season is complete. Choose an active league to run the audit.');
+      return;
+    }
     if (!rosters.length || !matchups.length) {
       showMessage(`Sleeper hasn’t published Week ${week} lineups for this league yet.`);
       return;
@@ -374,6 +377,9 @@ function findingName(swap) {
 // The finding's slot chip shows where the bench player enters the lineup.
 const findingSlot = swap => displaySlot(swap.moves.at(-1).slot);
 
+// A chained swap locks when a game starts for any player in the chain.
+const isLockedSwap = swap => swap.outgoing?.lock === 'locked' || swap.moves.some(({ player }) => player.lock === 'locked');
+
 function swapInstruction(swap) {
   // Moves are ordered from the outgoing starter's slot to the bench player's
   // destination. Each intermediate starter vacates the slot filled next.
@@ -424,6 +430,7 @@ function renderSwap(swap) {
   row.append(head);
   if (chained) row.append(element('p', 'audit-moves', swapInstruction(swap)));
   row.append(comparison);
+  if (isLockedSwap(swap)) row.append(element('p', 'audit-lock-note', LOCKED_SWAP_NOTE));
   return row;
 }
 
@@ -511,7 +518,8 @@ function renderTeam(team) {
   card.dataset.flagTone = findings.length ? findingTone(findings[0]) : team.status;
   const head = element('header', 'audit-team-head');
   const identity = element('h3', 'audit-team-title', teamLabel(team));
-  const status = team.status === 'projection' ? findingName(findings[0]) : teamStatuses[team.status];
+  const status = team.status === 'projection' ? findingName(findings[0])
+    : team.status === 'fix' && team.fixes.every(isLockedSwap) ? 'Lineup gap' : teamStatuses[team.status];
   head.append(renderTeamTile(team), identity, element('span', 'audit-team-status', status));
   card.append(head);
 
@@ -605,6 +613,10 @@ function renderFlagSummary(teams) {
         benched.title = `${benched.title} · ${instruction}`;
         benched.append(moves, element('span', 'audit-sr-only', `. ${instruction}`));
       }
+      if (isLockedSwap(swap)) {
+        benched.title += ` · ${LOCKED_SWAP_NOTE}`;
+        benched.append(element('span', 'audit-sr-only', `. ${LOCKED_SWAP_NOTE}`));
+      }
       const gap = element('td', 'audit-summary-gap', Number.isFinite(swap.gain) ? gapText(swap.gain, swap.severity) : '—');
       if (swap.gain !== null) gap.title = `${gap.textContent} projected points`;
       gap.dataset.flagTone = tone;
@@ -642,7 +654,7 @@ function renderTeams() {
     host.replaceChildren(...visible.map(renderTeam));
   } else {
     const empty = element('p', 'audit-empty', filter === 'flagged'
-      ? 'No fixable gaps or projection flags found.' : 'No lineups need additional review.');
+      ? 'No lineup gaps or projection flags found.' : 'No lineups need additional review.');
     host.replaceChildren(empty);
   }
   if (!flagSummary.hidden) renderFlagSummary(visible);
@@ -676,7 +688,7 @@ function renderReport(now, playersAvailable) {
   byId('updated').textContent = `Updated ${clock.format(now)}`;
   renderTeams();
   byId('results').hidden = false;
-  byId('announcement').textContent = `${checked} teams checked. ${flagged} flagged. ${fixes} fixable slots.`;
+  byId('announcement').textContent = `${checked} teams checked. ${flagged} flagged. ${fixes} lineup gaps.`;
 }
 
 connectForm.addEventListener('submit', event => {

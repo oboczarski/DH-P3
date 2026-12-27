@@ -199,7 +199,8 @@
 // Refresh the size of the expanded Start/Sit preview chevron.
 // Refresh Lineup Audit's QB eligibility and chained swap labels.
 // Refresh the Lineup Audit move instructions and one finding per starter.
-const CACHE_NAME = 'DH4.33-lineup-audit-moves_dataupdate215';
+// Keep Lineup Audit findings available after kickoff through the current week.
+const CACHE_NAME = 'DH4.34-lineup-audit-week_dataupdate215';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install

@@ -474,7 +474,8 @@ body[data-page="lineup-audit"] {
   overflow-wrap: anywhere;
   font-weight: 600;
 }
-.audit-gap-overlap { margin-top: 0.2rem; color: var(--audit-muted); font-size: 0.64rem; }
+/* Keep post-kickoff findings visible with a compact review note. */
+.audit-gap-overlap, .audit-lock-note { margin-top: 0.2rem; color: var(--audit-muted); font-size: 0.64rem; }
 .audit-alternatives { margin-top: 0.23rem; border-top: 1px solid var(--audit-flag-border); }
 .audit-alternative-swaps { display: grid; gap: 0.22rem; padding: 0 0 0.09rem; list-style: none; }
 .audit-team-notes { padding: 0.18rem 0.52rem 0.33rem 1.26rem; color: #ddc49e; font-size: 0.69rem; overflow-wrap: anywhere; }

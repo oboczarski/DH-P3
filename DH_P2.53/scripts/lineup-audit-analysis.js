@@ -78,7 +78,7 @@ function gameLock(game, score, now, easternDate) {
   const kickoff = Number(score?.start_time) || Date.parse(meta?.date_time);
   if (kickoff > 0 && meta?.status !== 'flex-schedule') return kickoff <= now ? 'locked' : 'open';
   // The schedule's date is enough ahead of game day. On game day, require a
-  // kickoff timestamp or a started signal to avoid suggesting a locked player.
+  // kickoff timestamp or a started signal to verify the slot's lock status.
   const date = game.date || score?.date;
   return /^\d{4}-\d{2}-\d{2}$/.test(date) && date > easternDate ? 'open' : 'unknown';
 }
@@ -187,8 +187,8 @@ function describePlayer(id, player, stats, scoring, scoreProjection, weekSchedul
   return { ...base, availability: 'available', status: projectedReturn ? 'IR · projected to play' : '', lock, projectedReturn };
 }
 
-// Search through unlocked starter slots. An incoming RB can fill FLEX and move
-// the current FLEX RB to an open RB slot. Each slot is visited once per player.
+// Review the full week's lineup, including moves that are now locked. An
+// incoming RB can fill FLEX and move the current FLEX RB to an RB slot.
 function findSwapPaths(lineup, slots, benchPlayer) {
   const paths = [];
   const queue = [{ player: benchPlayer, moves: [] }];
@@ -196,7 +196,7 @@ function findSwapPaths(lineup, slots, benchPlayer) {
   for (const { player, moves } of queue) {
     for (const [index, slot] of slots.entries()) {
       const outgoing = lineup[index];
-      if (visited.has(index) || !canFill(player, slot) || (outgoing && outgoing.lock !== 'open')) continue;
+      if (visited.has(index) || !canFill(player, slot) || outgoing?.lock === 'unknown') continue;
       visited.add(index);
       const next = [...moves, { index, player }];
       paths.push({ index, outgoing, moves: next });
@@ -208,7 +208,7 @@ function findSwapPaths(lineup, slots, benchPlayer) {
 
 function planAvailabilityFixes(starters, slots, bench) {
   const lineup = [...starters];
-  const candidates = bench.filter(player => player.availability === 'available' && player.lock === 'open').sort(byProjection);
+  const candidates = bench.filter(player => player.availability === 'available' && player.lock !== 'unknown').sort(byProjection);
   const originalSlots = new Map(starters.flatMap((player, index) => player ? [[player.id, index]] : []));
   const fixes = [];
 
@@ -242,7 +242,7 @@ function findProjectionFlags(starters, slots, bench) {
   // players, including swaps that require moving another starter first.
   for (const incoming of bench) {
     const canPlay = incoming.availability === 'available' || (incoming.availability === 'watch' && incoming.projection > 0);
-    if (incoming.lock !== 'open' || incoming.projection === null || !canPlay) continue;
+    if (incoming.lock === 'unknown' || incoming.projection === null || !canPlay) continue;
 
     for (const { index, outgoing, moves } of findSwapPaths(starters, slots, incoming)) {
       if (isGap(outgoing) || outgoing.availability === 'unknown' || outgoing.projection === null) continue;
@@ -273,9 +273,23 @@ function auditTeam(team, roster, matchup, slots, getPlayer) {
     return { ...team, status: 'review', notes: ['Sleeper has not published a complete starting lineup.'] };
   }
 
-  // Sleeper's starters are ordered by the league's starting slots. Its zero
-  // placeholder is an empty slot. Use the same week's roster and exclude IR/taxi.
-  const starters = matchup.starters.map(playerId).map(id => id ? getPlayer(id) : null);
+  const getMatchupPlayer = (id, starterPoints) => {
+    const player = getPlayer(id);
+    // A nonzero matchup score confirms participation if Sleeper marked the
+    // player out after kickoff. Keep their forecast for like-for-like review.
+    const points = starterPoints ?? matchup.players_points?.[id];
+    if (player.lock === 'locked' && player.availability === 'out' && Number.isFinite(points) && points !== 0) {
+      return { ...player, availability: 'available', status: '' };
+    }
+    return player;
+  };
+
+  // Sleeper orders starters by the league's starting slots, with zero as the
+  // empty slot placeholder. Use scores and roster membership from this matchup.
+  const starters = matchup.starters.map((value, index) => {
+    const id = playerId(value);
+    return id ? getMatchupPlayer(id, matchup.starters_points?.[index]) : null;
+  });
   const starterIds = starters.filter(Boolean).map(player => player.id);
   if (starterIds.length !== new Set(starterIds).size) {
     return { ...team, status: 'review', notes: ['Sleeper returned a duplicate starter. Refresh to check again.'] };
@@ -285,7 +299,7 @@ function auditTeam(team, roster, matchup, slots, getPlayer) {
   const rosterIds = Array.isArray(roster.players) ? new Set(roster.players.map(playerId)) : null;
   const benchIds = (matchup.players || roster.players || []).map(playerId);
   const bench = [...new Set(benchIds)].filter(id => id && !excluded.has(id) && (!rosterIds || rosterIds.has(id)))
-    .map(getPlayer).sort(byProjection);
+    .map(id => getMatchupPlayer(id)).sort(byProjection);
 
   const fixes = planAvailabilityFixes(starters, slots, bench);
   const projectionFlags = findProjectionFlags(starters, slots, bench);
@@ -297,23 +311,19 @@ function auditTeam(team, roster, matchup, slots, getPlayer) {
     starters.forEach((player, index) => {
       const where = `${displaySlot(slots[index])} · ${player?.name || 'Empty slot'}`;
       if (isGap(player) && !filled.has(index)) {
-        const reason = player?.lock === 'locked' ? 'Lineup locked after kickoff.' : player?.lock === 'unknown'
-          ? 'Kickoff could not be verified.' : 'No eligible, unlocked bench replacement.';
-        // A player can pick up an injury designation after already playing this week.
-        const playedPoints = matchup.starters_points?.[index];
-        const scored = Number.isFinite(playedPoints) && playedPoints !== 0;
-        if (!(scored && player?.lock === 'locked')) notes.push(`${where}${player ? ` (${displayStatus(player.status)})` : ''} · ${reason}`);
-      } else if (player?.availability === 'watch' && player.lock !== 'locked') {
+        const reason = player?.lock === 'unknown' ? 'Kickoff could not be verified.' : 'No eligible bench replacement.';
+        notes.push(`${where}${player ? ` (${displayStatus(player.status)})` : ''} · ${reason}`);
+      } else if (player?.availability === 'watch') {
         notes.push(`${where} (${displayStatus(player.status)})`);
       }
     });
   }
-  if (starters.some(player => player && !isGap(player) && player.lock !== 'locked'
+  if (starters.some(player => !isGap(player)
       && (player.lock === 'unknown' || player.availability === 'unknown'))) {
     notes.push('Availability or kickoff is unverified for one or more starters.');
   }
-  const missingProjection = starters.some(player => player?.lock === 'open'
-    && !isGap(player) && player.projection === null);
+  const missingProjection = starters.some(player => !isGap(player)
+    && player.lock !== 'unknown' && player.projection === null);
   const status = fixes.length ? 'fix' : projectionFlags.length ? 'projection' : notes.length || missingProjection ? 'review' : 'clear';
   return { ...team, status, fixes, projectionFlags, notes, missingProjection, starters, bench, reserved: reserved.size };
 }
@@ -347,8 +357,11 @@ export function auditLeague({ league, rosters, users, matchups, players, schedul
   // ahead of the smaller projection tiers.
   teams.sort((a, b) => teamPriority(a) - teamPriority(b) || biggestProjectionGap(b) - biggestProjectionGap(a)
     || (b.fixes?.length || 0) - (a.fixes?.length || 0) || a.username.localeCompare(b.username) || a.id - b.id);
-  return { teams, slots, byesVerified: weekSchedule.fullSchedules.size >= 32,
-    projectionsAvailable: [...playerCache.values()].some(player => !isGap(player) && player.projection !== null) };
+  // Check matchup-adjusted players so forecasts for players who participated
+  // still count when their current roster status is Out.
+  const hasProjection = player => !isGap(player) && player.projection !== null;
+  const projectionsAvailable = teams.some(team => team.starters?.some(hasProjection) || team.bench?.some(hasProjection));
+  return { teams, slots, byesVerified: weekSchedule.fullSchedules.size >= 32, projectionsAvailable };
 }
 
 function teamPriority(team) {

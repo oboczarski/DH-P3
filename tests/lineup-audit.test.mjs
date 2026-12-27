@@ -130,7 +130,7 @@ test('moves a dual-position starter to flex by WR eligibility and starts the ben
   assert.deepEqual(best.moves.map(move => [move.slot, move.player.id]), [['FLEX', 'hunter'], ['SUPER_FLEX', 'qb']]);
 });
 
-test('moves a healthy starter from superflex to a QB gap and excludes IR, taxi and locked players', () => {
+test('moves a healthy starter from superflex to a QB gap and excludes IR, taxi and out players', () => {
   const early = { ...game, game_id: 'early', home: 'BAL', away: 'CIN' };
   const { teams } = audit({
     slots: ['QB', 'SUPER_FLEX'], starters: ['out', 'qb'], bench: ['rb', 'early', 'doubtful'], reserve: ['ir'], taxi: ['taxi'],
@@ -138,7 +138,7 @@ test('moves a healthy starter from superflex to a QB gap and excludes IR, taxi a
     players: {
       out: player('Out QB', 'QB', { injury_status: 'Out' }), qb: player('Flex QB', 'QB'), rb: player('Bench RB', 'RB'),
       ir: player('Reserve QB', 'QB', { injury_status: 'IR', status: 'Inactive', active: false }),
-      taxi: player('Taxi QB', 'QB'), early: player('Locked QB', 'QB', { team: 'BAL' }),
+      taxi: player('Taxi QB', 'QB'), early: player('Out QB after kickoff', 'QB', { team: 'BAL', injury_status: 'Out' }),
       doubtful: player('Doubtful QB', 'QB', { injury_status: 'Doubtful' }),
     },
     projections: { out: yardage(22), qb: yardage(20), ir: yardage(19), taxi: yardage(18), early: yardage(17), doubtful: yardage(16) },
@@ -215,19 +215,42 @@ test('IR still needs a nonzero projection and a confirmed Out designation stays 
   assert.equal(ruledOut.starters[0].projection, 0);
 });
 
-test('keeps locked starters and unresolved kickoff times out of actionable swaps', () => {
-  const early = { ...game, game_id: 'early', home: 'BAL', away: 'CIN' };
-  const { teams } = audit({
-    slots: ['WR', 'QB'], starters: ['locked', 'out'], bench: ['wrBench', 'qbBench'],
-    schedule: [game, early], scores: [score, { game_id: 'early', start_time: now - 5 }],
-    players: { locked: player('Locked WR', 'WR', { team: 'BAL' }), out: player('Locked out QB', 'QB', { team: 'CIN', injury_status: 'Out' }),
-      wrBench: player('WR', 'WR'), qbBench: player('QB', 'QB') },
-    projections: { locked: yardage(0), wrBench: yardage(18) },
-  });
-  assert.equal(teams[0].status, 'review');
-  assert.equal(teams[0].projectionFlags.length, 0);
-  assert.equal(teams[0].fixes.length, 0);
-  assert.match(teams[0].notes[0], /locked after kickoff/);
+test('keeps the current week’s upgrades and gaps during and after games', () => {
+  const data = {
+    slots: ['WR', 'QB', 'TE'], starters: ['wr', 'out', '0'], bench: ['wrBench', 'qbBench', 'teBench'],
+    players: {
+      wr: player('Starting WR', 'WR', { injury_status: 'Questionable' }), out: player('Out QB', 'QB', { injury_status: 'Out' }),
+      wrBench: player('Bench WR', 'WR'), qbBench: player('Bench QB', 'QB'), teBench: player('Bench TE', 'TE'),
+    },
+    projections: { wr: yardage(4), wrBench: yardage(18), qbBench: yardage(14), teBench: yardage(10) },
+  };
+  for (const status of ['in_progress', 'final']) {
+    const [team] = audit({ ...data, now: kickoff + 3_600_000, scores: [{ ...score, status }] }).teams;
+    assert.equal(team.status, 'fix');
+    assert.deepEqual(team.fixes.map(swap => [swap.slot, swap.incoming.id]), [['QB', 'qbBench'], ['TE', 'teBench']]);
+    assert.deepEqual(team.projectionFlags.map(swap => [swap.incoming.id, swap.outgoing.id, swap.gain]), [['wrBench', 'wr', 14]]);
+    assert.equal(team.projectionFlags[0].incoming.lock, 'locked');
+    assert.equal(team.projectionFlags[0].outgoing.lock, 'locked');
+    assert.deepEqual(team.notes, ['WR · Starting WR (Q.)']);
+  }
+});
+
+test('current matchup scoring distinguishes players injured after playing from players who were out', () => {
+  const [team] = audit({
+    slots: ['WR'], starters: ['wr'], bench: ['wrBench', 'out'], now: kickoff + 3_600_000,
+    matchup: { starters_points: [2], players_points: { wrBench: 8, out: 0 } },
+    players: {
+      wr: player('Injured starter', 'WR', { injury_status: 'Out' }),
+      wrBench: player('Injured bench WR', 'WR', { injury_status: 'Out' }),
+      out: player('Inactive bench WR', 'WR', { injury_status: 'Out' }),
+    },
+    projections: { wr: yardage(4), wrBench: yardage(12), out: yardage(20) },
+  }).teams;
+  assert.deepEqual(team.fixes, []);
+  assert.deepEqual(team.projectionFlags.map(swap => [swap.incoming.id, swap.outgoing.id, swap.gain]), [['wrBench', 'wr', 8]]);
+});
+
+test('keeps unresolved kickoff times in review', () => {
   const [uncertain] = audit({
     slots: ['WR'], starters: ['wr'], bench: ['sub'], schedule: [{ ...game, date: '2026-12-05' }], scores: [],
     players: { wr: player('WR', 'WR'), sub: player('Bench WR', 'WR') }, projections: { wr: yardage(4), sub: yardage(12) },

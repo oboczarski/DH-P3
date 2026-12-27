@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bruno+Ace+SC&amp;family=Urbanist:wght@500..850&amp;display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-  <link rel="stylesheet" href="../styles/lineup-audit.css?v=DH4.33-lineup-audit-moves">
+  <link rel="stylesheet" href="../styles/lineup-audit.css?v=DH4.34-lineup-audit-week">
   <script defer src="../scripts/leaguehub-analysis.js?v=DH3.96-lineup-audit"></script>
-  <script type="module" src="../scripts/lineup-audit.js?v=DH4.33-lineup-audit-moves"></script>
+  <script type="module" src="../scripts/lineup-audit.js?v=DH4.34-lineup-audit-week"></script>
 </head>
 <body data-page="lineup-audit">
   <div class="audit-shell">
@@ -100,7 +100,7 @@
             <dd class="audit-metric-note" id="audit-checked"></dd>
           </div>
           <div class="audit-metric audit-metric-gaps">
-            <dt>Fixable slots</dt>
+            <dt>Lineup gaps</dt>
             <dd><strong id="audit-gaps"></strong></dd>
             <dd class="audit-metric-note">Bye, out or empty</dd>
           </div>
@@ -141,7 +141,7 @@
 
         <details class="audit-method audit-panel">
           <summary>How flags are calculated</summary>
-          <p>A lineup gap is flagged when an eligible bench player with a game still to play can fill a bye, out or empty slot. FLX moves can free up another position. Kickoff locks, injured reserve and taxi slots are enforced.</p>
+          <p>A lineup gap is flagged when an eligible bench player could fill a bye, out or empty slot. FLX moves can free up another position. Injured reserve and taxi slots are excluded. Swaps that lock at kickoff stay visible for review through the current week.</p>
           <p>Bench options are compared with the submitted lineup using this league’s scoring. Lineup Warning starts at 3 points, Lineup Error at 5, Major Lineup Error at 7.5 and Severe Lineup Oversight at 10. Each comparison is independent. Each starter is shown with their largest eligible upgrade.</p>
           <p>Questionable and doubtful bench players with positive projections can appear in comparisons. An NFL player on IR with a nonzero projection is treated as expected to play. Starting injury concerns and gaps without a verified replacement appear under Review.</p>
         </details>
