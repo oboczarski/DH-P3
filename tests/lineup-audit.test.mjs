@@ -59,7 +59,7 @@ test('uses inclusive 3, 5, 7.5 and 10 point thresholds for the four projection f
   assert.deepEqual(gains.map(projectionSeverity), [null, 'warning', 'warning', 'error', 'error', 'major', 'major', 'severe', 'severe']);
 });
 
-test('surfaces a questionable +10.82 ahead of smaller options for the same starter', () => {
+test('shows only the largest eligible upgrade for the same starter', () => {
   const { teams } = audit({
     slots: ['WR'], starters: ['starter'], bench: ['small', 'major', 'questionable', 'out', 'pending'],
     players: {
@@ -73,19 +73,23 @@ test('surfaces a questionable +10.82 ahead of smaller options for the same start
   });
   const [team] = teams;
   assert.deepEqual(team.projectionFlags.map(swap => [swap.incoming.id, swap.severity, Math.round(swap.gain * 100) / 100]), [
-    ['questionable', 'severe', 10.82], ['major', 'error', 5], ['small', 'warning', 3.8],
+    ['questionable', 'severe', 10.82],
   ]);
   assert.equal(team.projectionFlags[0].incoming.status, 'Questionable');
-  assert.equal(team.projectionFlags[1].incoming.status, 'Doubtful');
+  assert.deepEqual(team.projectionFlags[0].alternatives, []);
   assert.equal(team.bench.find(candidate => candidate.id === 'out').projection, 0);
 });
 
-test('keeps each eligible starter comparison and ranks the largest edge first', () => {
+test('keeps distinct starter comparisons and ranks the largest edge first', () => {
   const { teams } = audit({
-    slots: ['WR', 'FLEX'], starters: ['wr', 'flex'], bench: ['candidate'],
-    players: { wr: player('Wide receiver', 'WR'), flex: player('Flex WR', 'WR'), candidate: player('Bench WR', 'WR') },
-    projections: { wr: yardage(4), flex: yardage(6), candidate: yardage(16) },
+    slots: ['WR', 'FLEX'], starters: ['wr', 'flex'], bench: ['candidate', 'other'],
+    players: {
+      wr: player('Wide receiver', 'WR'), flex: player('Flex WR', 'WR'),
+      candidate: player('Bench WR', 'WR'), other: player('Bench TE', 'TE'),
+    },
+    projections: { wr: yardage(4), flex: yardage(6), candidate: yardage(16), other: yardage(14) },
   });
+  assert.equal(teams[0].projectionFlags.length, 1);
   const [best] = teams[0].projectionFlags;
   assert.equal(best.gain, 12);
   assert.equal(best.outgoing.id, 'wr');
@@ -258,7 +262,7 @@ test('uses the live matchup starters, handles an idle team, and checks pending i
   assert.equal(audit({ ...data, matchup: { starters: [] } }).teams[0].status, 'review');
 });
 
-test('keeps the summary player surname intact with a first initial and suffix', () => {
+test('keeps surnames and suffixes intact in the move instructions and summary', () => {
   const { teams } = audit({
     slots: ['WR', 'FLEX', 'SUPER_FLEX'], starters: ['wr', 'flex', 'qb'], bench: ['te'],
     players: {
@@ -268,8 +272,10 @@ test('keeps the summary player surname intact with a first initial and suffix', 
       te: player('James Lewis IV', 'TE', { first_name: 'James', last_name: 'Lewis' }),
     },
   });
-  assert.deepEqual([...teams[0].starters, ...teams[0].bench].map(result => result.shortName),
-    ['A. St. Brown', 'M. Harrison Jr.', 'K. Dorf III', 'J. Lewis IV']);
+  assert.deepEqual([...teams[0].starters, ...teams[0].bench].map(result => [result.lastName, result.shortName]), [
+    ['St. Brown', 'A. St. Brown'], ['Harrison Jr.', 'M. Harrison Jr.'],
+    ['Dorf III', 'K. Dorf III'], ['Lewis IV', 'J. Lewis IV'],
+  ]);
 });
 
 test('preserves handle capitalization without substituting a nickname', () => {

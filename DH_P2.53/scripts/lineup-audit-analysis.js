@@ -130,20 +130,19 @@ function buildWeekSchedule(schedule, scores, week, now) {
 
 const NAME_SUFFIX = /\s(Jr\.?|Sr\.?|II|III|IV|V)$/i;
 
-function abbreviatedPlayerName(player, name, team) {
-  if (!player) return name;
-  if (player.position === 'DEF') return team || name;
-  if (!player.full_name && !player.first_name && !player.last_name) return name;
+function playerNames(player, name, team) {
+  if (player?.position === 'DEF') return { lastName: team || name, shortName: team || name };
+  if (!player?.full_name && !player?.first_name && !player?.last_name) return { lastName: name, shortName: name };
 
-  // Prefer Sleeper's surname field for names such as St. Brown. Keep a suffix
-  // supplied only in full_name, and fall back to full_name for partial profiles.
+  // Use the same surname in move instructions and the initial-based summary.
+  // Prefer Sleeper's surname field and preserve suffixes supplied in full_name.
   const [first, ...rest] = name.trim().split(/\s+/);
   const given = player.first_name?.trim() || first;
   const family = player.last_name?.trim() || rest.join(' ');
-  if (!family) return name;
+  if (!family) return { lastName: name, shortName: name };
   const suffix = name.match(NAME_SUFFIX)?.[1];
-  const surname = suffix && !NAME_SUFFIX.test(family) ? `${family} ${suffix}` : family;
-  return `${[...given][0]}. ${surname}`;
+  const lastName = suffix && !NAME_SUFFIX.test(family) ? `${family} ${suffix}` : family;
+  return { lastName, shortName: `${[...given][0]}. ${lastName}` };
 }
 
 function describePlayer(id, player, stats, scoring, scoreProjection, weekSchedule, injuryKey) {
@@ -155,7 +154,7 @@ function describePlayer(id, player, stats, scoring, scoreProjection, weekSchedul
   const name = player?.full_name?.trim() || [player?.first_name, player?.last_name].filter(Boolean).join(' ') || `Player ${id}`;
   const base = {
     id, position, positions, team, projection: Number.isFinite(projection) ? projection : null,
-    name, shortName: abbreviatedPlayerName(player, name, team),
+    name, ...playerNames(player, name, team),
   };
 
   if (!game && weekSchedule.fullSchedules.has(team)) {
@@ -238,28 +237,34 @@ function planAvailabilityFixes(starters, slots, bench) {
 }
 
 function findProjectionFlags(starters, slots, bench) {
-  const flags = [];
-  // Every projected bench option is compared against the submitted lineup.
-  // Lineup fixes and competing bench options can share a player or target.
+  const bestByStarter = new Map();
+  // Keep the strongest legal upgrade per outgoing starter across all bench
+  // players, including swaps that require moving another starter first.
   for (const incoming of bench) {
     const canPlay = incoming.availability === 'available' || (incoming.availability === 'watch' && incoming.projection > 0);
     if (incoming.lock !== 'open' || incoming.projection === null || !canPlay) continue;
 
-    const comparisons = [];
     for (const { index, outgoing, moves } of findSwapPaths(starters, slots, incoming)) {
       if (isGap(outgoing) || outgoing.availability === 'unknown' || outgoing.projection === null) continue;
       const gain = incoming.projection - outgoing.projection;
       const severity = projectionSeverity(gain);
-      if (!severity) continue;
-      comparisons.push({
+      if (!severity || gain <= (bestByStarter.get(outgoing.id)?.gain ?? 0)) continue;
+      bestByStarter.set(outgoing.id, {
         slot: slots[index], outgoing, incoming, gain, severity,
         moves: moves.slice().reverse().map(move => ({ slot: slots[move.index], player: move.player })),
       });
     }
-    const [best, ...alternatives] = comparisons.sort(byGain);
-    if (best) flags.push({ ...best, alternatives });
   }
-  return flags.sort(byGain);
+
+  // The largest gain for each bench player heads their card. Comparisons with
+  // other starters stay expandable, with each outgoing starter appearing once.
+  const flagsByBenchPlayer = new Map();
+  for (const swap of [...bestByStarter.values()].sort(byGain)) {
+    const primary = flagsByBenchPlayer.get(swap.incoming.id);
+    if (primary) primary.alternatives.push(swap);
+    else flagsByBenchPlayer.set(swap.incoming.id, { ...swap, alternatives: [] });
+  }
+  return [...flagsByBenchPlayer.values()];
 }
 
 function auditTeam(team, roster, matchup, slots, getPlayer) {

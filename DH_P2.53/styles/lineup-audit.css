@@ -462,7 +462,18 @@ body[data-page="lineup-audit"] {
   /* Make room for the outgoing role label beside Current on narrow audit cards. */
   .audit-comparison { grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr); column-gap: 0.25rem; }
 }
-.audit-moves { margin-top: 0.28rem; padding-top: 0.23rem; border-top: 1px solid var(--audit-flag-border); color: var(--audit-text); font-size: 0.68rem; overflow-wrap: anywhere; }
+/* Frame prerequisite lineup moves above the player comparison. */
+.audit-moves {
+  font-style: italic;
+  margin: 0.28rem;
+  padding: 0.23rem;
+  border-top: 1px solid var(--audit-flag-border);
+  border-bottom: 1px solid var(--audit-flag-border);
+  color: var(--audit-text);
+  font-size: 0.6rem;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
 .audit-gap-overlap { margin-top: 0.2rem; color: var(--audit-muted); font-size: 0.64rem; }
 .audit-alternatives { margin-top: 0.23rem; border-top: 1px solid var(--audit-flag-border); }
 .audit-alternative-swaps { display: grid; gap: 0.22rem; padding: 0 0 0.09rem; list-style: none; }

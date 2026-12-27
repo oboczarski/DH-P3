@@ -1,7 +1,7 @@
 import {
   auditLeague, biggestProjectionGap, displaySlot, displayStatus, displayUsername,
   getStartingSlots, needsAttention, projectionSeverity, PROJECTION_TIERS,
-} from './lineup-audit-analysis.js?v=DH4.32-lineup-audit-slots';
+} from './lineup-audit-analysis.js?v=DH4.33-lineup-audit-moves';
 
 const SLEEPER = 'https://api.sleeper.app';
 const USERNAME_KEY = 'sleeper_username';
@@ -371,9 +371,18 @@ function findingName(swap) {
   return swap.severity ? PROJECTION_TIERS[swap.severity].label : displayStatus(swap.outgoing?.status) || 'Empty slot';
 }
 
+// The finding's slot chip shows where the bench player enters the lineup.
+const findingSlot = swap => displaySlot(swap.moves.at(-1).slot);
+
 function swapInstruction(swap) {
-  return swap.moves.map(({ slot, player }, index) =>
-    `${index === swap.moves.length - 1 ? 'Start' : 'Move'} ${player.name} at ${displaySlot(slot)}`).join(' → ');
+  // Moves are ordered from the outgoing starter's slot to the bench player's
+  // destination. Each intermediate starter vacates the slot filled next.
+  return swap.moves.map(({ slot, player }, index) => {
+    const next = swap.moves[index + 1];
+    if (!next) return `Start ${player.lastName} at ${displaySlot(slot)}`;
+    const outgoing = index === 0 && swap.outgoing ? ` for ${swap.outgoing.lastName}` : '';
+    return `Move ${player.lastName} from ${displaySlot(next.slot)} to ${displaySlot(slot)}${outgoing}`;
+  }).join(' → ');
 }
 
 function renderComparisonPlayer(player, role, showProjection) {
@@ -401,21 +410,20 @@ function renderSwap(swap) {
   const head = element('div', 'audit-finding-head');
   const type = element('span', 'audit-finding-type', findingName(swap));
   if (!swap.severity && swap.outgoing?.status) type.title = swap.outgoing.status;
-  head.append(element('span', 'audit-slot', displaySlot(swap.slot)), type);
+  head.append(element('span', 'audit-slot', findingSlot(swap)), type);
   if (swap.severity) head.append(element('strong', 'audit-finding-gain', `${gapText(swap.gain, swap.severity)} pts`));
 
   const comparison = element('div', 'audit-comparison');
   const chained = swap.moves.length > 1;
-  // On a chained swap, the header names the slot being vacated. Show the
-  // bench player's own destination beside their role and mark the outgoing side.
-  const incomingRole = chained ? `Bench option · ${displaySlot(swap.moves.at(-1).slot)}`
-    : swap.severity ? 'Bench option' : 'Start';
+  const incomingRole = swap.severity || chained ? 'Bench option' : 'Start';
   const arrow = element('span', 'audit-swap-arrow', '→');
   arrow.setAttribute('aria-hidden', 'true');
   comparison.append(renderComparisonPlayer(swap.outgoing, 'Current [Needs Replacement]', Boolean(swap.severity)), arrow,
     renderComparisonPlayer(swap.incoming, incomingRole, true));
-  row.append(head, comparison);
+  // Show prerequisite moves immediately below the slot chip, before the players.
+  row.append(head);
   if (chained) row.append(element('p', 'audit-moves', swapInstruction(swap)));
+  row.append(comparison);
   return row;
 }
 
@@ -579,7 +587,7 @@ function renderFlagSummary(teams) {
       const tone = findingTone(swap);
       const label = findingName(swap);
       const slot = element('td', 'audit-summary-slot');
-      slot.title = displaySlot(swap.slot);
+      slot.title = findingSlot(swap);
       slot.append(element('span', 'audit-slot', slot.title));
       const flag = element('td', 'audit-summary-flag');
       const tag = element('span', 'audit-flag-tag', swap.severity ? summaryFlags[swap.severity] : label);

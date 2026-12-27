@@ -198,7 +198,8 @@
 // Refresh the expanded Rosters Start/Sit preview collapse icon.
 // Refresh the size of the expanded Start/Sit preview chevron.
 // Refresh Lineup Audit's QB eligibility and chained swap labels.
-const CACHE_NAME = 'DH4.32-lineup-audit-slots_dataupdate215';
+// Refresh the Lineup Audit move instructions and one finding per starter.
+const CACHE_NAME = 'DH4.33-lineup-audit-moves_dataupdate215';
 
 // ============================================================================
 // CORE ASSETS — Pre-cached during install
