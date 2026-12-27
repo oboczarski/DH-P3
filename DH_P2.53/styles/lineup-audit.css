@@ -458,6 +458,10 @@ body[data-page="lineup-audit"] {
 .audit-comparison-player small { margin-top: 0.09rem; color: var(--audit-muted); font-size: 0.62rem; line-height: 1.2; }
 .audit-player-injury { color: #ffe1a6; font-weight: 690; text-decoration: none; }
 .audit-swap-arrow { color: var(--audit-flag-ink); font: 750 0.95rem/1 var(--audit-heading-font); }
+@media (max-width: 379px) {
+  /* Make room for the outgoing role label beside Current on narrow audit cards. */
+  .audit-comparison { grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr); column-gap: 0.25rem; }
+}
 .audit-moves { margin-top: 0.28rem; padding-top: 0.23rem; border-top: 1px solid var(--audit-flag-border); color: var(--audit-text); font-size: 0.68rem; overflow-wrap: anywhere; }
 .audit-gap-overlap { margin-top: 0.2rem; color: var(--audit-muted); font-size: 0.64rem; }
 .audit-alternatives { margin-top: 0.23rem; border-top: 1px solid var(--audit-flag-border); }

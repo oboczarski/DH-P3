@@ -64,6 +64,9 @@ export function getStartingSlots(rosterPositions = []) {
 }
 
 function canFill(player, slot) {
+  // Restrict quarterbacks to QB and SFLX in every audit swap, even when
+  // Sleeper supplies an extra fantasy position. Other players can use theirs.
+  if (player.position === 'QB') return slot === 'QB' || slot === 'SUPER_FLEX';
   const eligible = FLEX_POSITIONS[slot] || (slot === 'K/P' ? ['K/P', 'K', 'P'] : [slot]);
   return eligible.some(position => player.positions.includes(position));
 }

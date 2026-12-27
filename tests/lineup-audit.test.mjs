@@ -92,6 +92,40 @@ test('keeps each eligible starter comparison and ranks the largest edge first', 
   assert.deepEqual(best.alternatives.map(swap => [swap.outgoing.id, swap.gain, swap.severity]), [['flex', 10, 'severe']]);
 });
 
+test('only recommends quarterbacks in QB and superflex even with extra fantasy positions', () => {
+  for (const [slot, starterPosition, expected] of [
+    ['FLEX', 'WR', 0], ['WR', 'WR', 0], ['REC_FLEX', 'WR', 0], ['QB', 'QB', 1], ['SUPER_FLEX', 'WR', 1],
+  ]) {
+    const [team] = audit({
+      slots: [slot, slot], starters: ['starter', '0'], bench: ['qb'],
+      players: {
+        starter: player('Starter', starterPosition),
+        qb: player('Bench QB', 'QB', { fantasy_positions: ['QB', 'WR'] }),
+      },
+      projections: { starter: yardage(4), qb: yardage(18) },
+    }).teams;
+    assert.equal(team.fixes.length, expected, `${slot} availability fixes`);
+    assert.equal(team.projectionFlags.length, expected, `${slot} projection flags`);
+  }
+});
+
+test('moves a dual-position starter to flex by WR eligibility and starts the bench QB in superflex', () => {
+  const [team] = audit({
+    slots: ['FLEX', 'SUPER_FLEX'], starters: ['wr', 'hunter'], bench: ['qb'],
+    players: {
+      wr: player('Starting WR', 'WR'),
+      hunter: player('Travis Hunter', 'DB', { fantasy_positions: ['DB', 'WR'] }),
+      qb: player('Bench QB', 'QB'),
+    },
+    projections: { wr: yardage(4), hunter: yardage(9), qb: yardage(18) },
+  }).teams;
+  const [best] = team.projectionFlags;
+  assert.equal(best.slot, 'FLEX');
+  assert.equal(best.outgoing.id, 'wr');
+  assert.equal(best.gain, 14);
+  assert.deepEqual(best.moves.map(move => [move.slot, move.player.id]), [['FLEX', 'hunter'], ['SUPER_FLEX', 'qb']]);
+});
+
 test('moves a healthy starter from superflex to a QB gap and excludes IR, taxi and locked players', () => {
   const early = { ...game, game_id: 'early', home: 'BAL', away: 'CIN' };
   const { teams } = audit({

@@ -1,7 +1,7 @@
 import {
   auditLeague, biggestProjectionGap, displaySlot, displayStatus, displayUsername,
   getStartingSlots, needsAttention, projectionSeverity, PROJECTION_TIERS,
-} from './lineup-audit-analysis.js?v=DH4.00-lineup-audit-summary';
+} from './lineup-audit-analysis.js?v=DH4.32-lineup-audit-slots';
 
 const SLEEPER = 'https://api.sleeper.app';
 const USERNAME_KEY = 'sleeper_username';
@@ -406,10 +406,14 @@ function renderSwap(swap) {
 
   const comparison = element('div', 'audit-comparison');
   const chained = swap.moves.length > 1;
+  // On a chained swap, the header names the slot being vacated. Show the
+  // bench player's own destination beside their role and mark the outgoing side.
+  const incomingRole = chained ? `Bench option · ${displaySlot(swap.moves.at(-1).slot)}`
+    : swap.severity ? 'Bench option' : 'Start';
   const arrow = element('span', 'audit-swap-arrow', '→');
   arrow.setAttribute('aria-hidden', 'true');
-  comparison.append(renderComparisonPlayer(swap.outgoing, 'Current', Boolean(swap.severity)), arrow,
-    renderComparisonPlayer(swap.incoming, swap.severity || chained ? 'Bench option' : 'Start', true));
+  comparison.append(renderComparisonPlayer(swap.outgoing, 'Current [Needs Replacement]', Boolean(swap.severity)), arrow,
+    renderComparisonPlayer(swap.incoming, incomingRole, true));
   row.append(head, comparison);
   if (chained) row.append(element('p', 'audit-moves', swapInstruction(swap)));
   return row;
