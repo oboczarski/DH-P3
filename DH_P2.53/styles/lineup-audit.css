@@ -453,7 +453,7 @@ body[data-page="lineup-audit"] {
 .audit-finding-gain { margin-left: auto; color: var(--audit-flag-ink); font: 850 0.82rem/1.1 var(--audit-heading-font); white-space: nowrap; }
 .audit-comparison {display: grid;grid-template-columns: minmax(0, 1fr) 0.2fr minmax(0, 1fr);align-items: center;gap: 0.35rem;}
 .audit-comparison-player { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.audit-player-role { color: var(--audit-muted); font: 750 0.59rem/1.11 var(--audit-heading-font); }
+.audit-player-role {color: var(--audit-muted);font: 750 0.69rem/1.11 var(--audit-heading-font);}
 .audit-comparison-player strong { margin-top: 0.06rem; color: #edf4ff; font: 850 0.85rem/1.11 var(--audit-heading-font); }
 .audit-comparison-player small { margin-top: 0.09rem; color: var(--audit-muted); font-size: 0.62rem; line-height: 1.2; }
 .audit-player-injury { color: #ffe1a6; font-weight: 690; text-decoration: none; }
